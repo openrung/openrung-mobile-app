@@ -104,8 +104,6 @@ resources in the device language.
 
 ## Not carried over from iOS
 
-- **Lock-screen redaction.** Phones show no widgets on the lock screen, so nothing hides
-  the relay line.
 - **Exact geometry.** Launchers choose cell sizes. Android 12+ uses the launcher's corner
   radius (`system_app_widget_background_radius`).
 - **A widget left stale by a killed process.** If Android kills the app (and with it the
