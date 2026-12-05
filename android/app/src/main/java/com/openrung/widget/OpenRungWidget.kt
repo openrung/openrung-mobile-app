@@ -100,7 +100,8 @@ object OpenRungWidget {
         if (started) {
             backgroundStartRefused = false
             pendingConnect = SystemClock.elapsedRealtime() to state.status
-            main.postDelayed({ render(context) }, PENDING_CONNECT_MS)
+            val app = context.applicationContext
+            main.postDelayed({ render(app) }, PENDING_CONNECT_MS)
         }
         render(context)
         return started

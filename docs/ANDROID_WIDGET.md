@@ -77,7 +77,7 @@ A dropped connect restores the notification text and hands its start id to the o
 so the service can still stop.
 
 Only the provider is exported, for the launcher, and it acts on nothing but the
-system's update broadcasts. The receiver and the activity are not exported, so no other
+system's update and locale-change broadcasts, which only redraw. The receiver and the activity are not exported, so no other
 app can start a tunnel through the widget.
 
 ## Disconnect
@@ -93,7 +93,9 @@ The widget renders in the in-app language. `OpenRungWidgetModule` (`OpenRungWidg
 preferences and redraws when it changed. `WidgetLanguage.resolve` ports the app's
 resolution: the stored tag, then the device language, then English. `zh-Hant`, TW, HK and
 MO resolve to `zh-TW`. Strings come from a configuration context in that locale. Persian
-and Arabic set the root's layout direction to right-to-left.
+and Arabic set the root's layout direction to right-to-left. The provider also receives
+the system's `LOCALE_CHANGED` broadcast and redraws, so a widget following the system
+language changes with it.
 
 `res/values*/widget_strings.xml` is rendered from `src/i18n/strings/*.ts` by
 `npm run widget:strings`, alongside the iOS table. `__tests__/core/widgetStrings.test.ts`
