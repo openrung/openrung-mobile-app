@@ -12,7 +12,7 @@ OpenRung helps people living behind internet censorship reach blocked websites
 and apps. It connects your phone to a nonprofit relay network operated by the
 OpenRung Foundation and community volunteers.
 
-[Android](https://github.com/openrung/openrung-mobile-app/releases/latest) · [iOS beta](https://testflight.apple.com/join/RMTt4UfQ) · [Website](https://openrung.org) · [Report an issue](https://github.com/openrung/openrung-mobile-app/issues)
+[Android](https://github.com/openrung/openrung-mobile-app/releases/latest) · [iOS](https://apps.apple.com/app/id6791778805) · [Website](https://openrung.org) · [Report an issue](https://github.com/openrung/openrung-mobile-app/issues)
 
 </div>
 
@@ -26,7 +26,7 @@ OpenRung Foundation and community volunteers.
 
 1. **Install the app.** On Android, download the APK from the
    [latest release](https://github.com/openrung/openrung-mobile-app/releases/latest).
-   On iPhone, join the [TestFlight beta](https://testflight.apple.com/join/RMTt4UfQ).
+   On iPhone, get it from the [App Store](https://apps.apple.com/app/id6791778805).
 2. **Tap Connect** and allow the VPN connection when your phone asks.
 3. **Browse as usual.** OpenRung chooses a relay automatically. To choose one
    yourself, tap a location on the map or switch to the relay list.
@@ -41,7 +41,7 @@ Tap **Disconnect** whenever you want to stop.
   selected Iranian or Chinese services connect directly. Android also lets you
   exclude individual apps.
 - **Share OpenRung.** Send the installed Android APK to someone nearby without
-  internet access, or share the iOS TestFlight invitation from Settings.
+  internet access, or share the iOS App Store link from Settings.
 - **Use your language.** Choose English, Simplified or Traditional Chinese,
   Persian, Russian, Arabic, Turkish, Vietnamese, or Burmese.
 
