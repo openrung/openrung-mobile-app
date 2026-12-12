@@ -209,6 +209,7 @@ gradle.taskGraph.whenReady { graph ->
     }
 }
 
+
 dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
@@ -241,4 +242,29 @@ dependencies {
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
+}
+
+// Robolectric downloads its Android runtime jars itself at test time, straight from Maven Central,
+// with no retry or cache. Resolve them through Gradle instead (retries, and the CI Gradle cache
+// keeps them) and run Robolectric offline against that copy. These are the runtimes Robolectric
+// 4.14.1 uses for SDK 28 and 34 (@Config) and its default, 35; update them with the Robolectric
+// version, and add one when a test needs another SDK level. One configuration each, so Gradle
+// does not resolve them to a single version.
+def robolectricRuntimes = [
+        "9-robolectric-4913185-2-i7",
+        "14-robolectric-10818077-i7",
+        "15-robolectric-12650502-i7",
+].collect { version ->
+    configurations.detachedConfiguration(
+            dependencies.create("org.robolectric:android-all-instrumented:${version}@jar"))
+}
+def robolectricDependencyDir = layout.buildDirectory.dir("robolectric-runtimes")
+def copyRobolectricRuntimes = tasks.register("copyRobolectricRuntimes", Copy) {
+    from robolectricRuntimes
+    into robolectricDependencyDir
+}
+tasks.withType(Test).configureEach {
+    dependsOn copyRobolectricRuntimes
+    systemProperty "robolectric.offline", "true"
+    systemProperty "robolectric.dependency.dir", robolectricDependencyDir.get().asFile.absolutePath
 }
