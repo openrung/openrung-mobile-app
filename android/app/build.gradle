@@ -110,6 +110,16 @@ android {
         }
     }
 
+    // Google Play ships the release AAB (bundleRelease). Turn off every configuration split
+    // so Play installs ONE monolithic base.apk, as the direct-download APK does: a split
+    // install has splitSourceDirs, which offline sharing refuses (share/InstalledApkShare.kt,
+    // RELEASE.md §4). The bundle is arm64-only like the APK, so the ABI split saves nothing.
+    bundle {
+        language { enableSplit = false }
+        density { enableSplit = false }
+        abi { enableSplit = false }
+    }
+
     testOptions {
         unitTests {
             // FailureClassifierErrnoTest runs under Robolectric, which needs the merged
@@ -152,7 +162,7 @@ preBuild.dependsOn "copyOpenRungRuleSets"
 // real Android phone this app can install on (minSdk 26 / Android 8.0, 2017 — the 32-bit
 // era predates that; broker telemetry confirmed ~0 genuinely 32-bit devices). armeabi-v7a
 // is 32-bit-only legacy hardware; x86/x86_64 are emulator-only. Shipping any of them to
-// every direct-download user (this app is not on Play — no per-device split delivery) is
+// every user (the Play bundle disables splits too, so there is no per-device delivery) is
 // dead weight. Scoped to the release variant, so debug keeps all four ABIs (from
 // reactNativeArchitectures) and any emulator still runs the engine. Stays ONE monolithic
 // base.apk (no splitSourceDirs), so offline APK sharing still accepts it (see
