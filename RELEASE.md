@@ -401,6 +401,16 @@ App Store, TestFlight and Google Play builds follow the same
 corresponding-source steps as every other channel (§1–4). Do not use the
 sing-box name in store listings or imply association with SagerNet.
 
+**Google Play.** The release workflow builds the Play bundle (`bundleRelease`)
+next to the APK, from the same commit, flag and upload key. It checks the
+bundle's signer and that it carries `arm64-v8a` native libraries only, then
+attaches it to the workflow run as the `…-release-aab` artifact (kept 90 days;
+it is not a public release asset). Download it from the run and upload it to
+Play Console by hand. `android/app/build.gradle` turns off the bundle's
+language, density and ABI splits, so Play installs one monolithic `base.apk`
+and offline sharing (§4) keeps working for Play installs. After a Play install,
+`adb shell pm path com.openrung.mobile` must still report exactly one path.
+
 ## 7. Retention
 
 OpenRung provides the corresponding source for at least **three (3) years**

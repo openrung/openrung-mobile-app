@@ -1,4 +1,4 @@
-name: Release Android APK
+name: Release Android APK and AAB
 
 # Version-gated: runs on every push to main, but only builds + publishes a GitHub
 # Release when package.json's version CHANGED in that push (i.e. a version-bump PR
@@ -142,7 +142,7 @@ jobs:
           fi
           echo "$KEYSTORE_B64" | base64 --decode > android/app/upload.keystore
 
-      - name: Build signed release APK
+      - name: Build signed release APK and AAB
         working-directory: android
         env:
           ORG_GRADLE_PROJECT_OPENRUNG_UPLOAD_STORE_FILE: upload.keystore
@@ -155,7 +155,9 @@ jobs:
         # armeabi-v7a/x86/x86_64. Together → one arm64-only universal APK (~89 MB, down from
         # ~360 MB), still offline-share-safe (see RELEASE.md §2/§4). Broker telemetry showed
         # ~0 genuinely 32-bit devices (all API >= 26, all arm64); x86/x86_64 are emulator-only.
-        run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon --stacktrace
+        # bundleRelease builds the Google Play AAB in the same Gradle run, with the same flag
+        # and key; build.gradle turns off its splits so Play installs one monolithic APK.
+        run: ./gradlew :app:assembleRelease :app:bundleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon --stacktrace
 
       - name: Verify signing (must be the real upload key, not the debug key)
         run: |
@@ -163,6 +165,18 @@ jobs:
           certs=$("$BT/apksigner" verify --print-certs android/app/build/outputs/apk/release/app-release.apk)
           echo "$certs" | grep -i "certificate DN"
           echo "$certs" | grep -qi "CN=OpenRung" || { echo "::error::APK is not signed with the OpenRung upload key"; exit 1; }
+
+      # Play rejects an AAB that is not signed with the registered upload key, and a bundle
+      # with other-ABI slices would put them back on every install (no splits).
+      - name: Verify AAB (upload key, arm64-only)
+        run: |
+          aab=android/app/build/outputs/bundle/release/app-release.aab
+          certs=$(keytool -printcert -jarfile "$aab")
+          echo "$certs" | grep -i "owner:"
+          echo "$certs" | grep -qi "CN=OpenRung" || { echo "::error::AAB is not signed with the OpenRung upload key"; exit 1; }
+          libs=$(unzip -Z1 "$aab" | grep '^base/lib/' | cut -d/ -f3 | sort -u)
+          echo "AAB native ABIs: $libs"
+          [ "$libs" = "arm64-v8a" ] || { echo "::error::AAB must contain arm64-v8a native libs only"; exit 1; }
 
       # Two names: a versioned asset for history, and a STABLE openrung-android.apk so that
       # https://github.com/openrung/openrung-mobile-app/releases/latest/download/openrung-android.apk
@@ -172,6 +186,16 @@ jobs:
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk "$ASSET"
           cp android/app/build/outputs/apk/release/app-release.apk openrung-android.apk
+
+      # The AAB is for manual upload to Google Play, so it is a workflow artifact rather than a
+      # public release asset: users install the APK, never a bundle.
+      - name: Upload AAB for Google Play
+        uses: actions/upload-artifact@v4
+        with:
+          name: openrung-mobile-${{ env.VERSION }}-${{ env.VERSION_CODE }}-release-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 90
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
