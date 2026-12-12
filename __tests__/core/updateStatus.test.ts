@@ -54,7 +54,7 @@ function derive(
     dismissedBannerVersion: null,
     dismissedNoticeIds: [],
     blockOverridden: false,
-    storeInstall: false,
+    playInstall: false,
     nowMs: NOW,
     ...overrides,
   });
@@ -193,7 +193,7 @@ describe('deriveUpdateUiState — notice platforms', () => {
   });
 });
 
-describe('deriveUpdateUiState — store installs', () => {
+describe('deriveUpdateUiState — Play installs', () => {
   const apkLinks = [
     'https://github.com/openrung/openrung-mobile-app/releases/latest/download/openrung-android.apk',
     'https://github.com/openrung/openrung-mobile-app/releases/latest',
@@ -203,7 +203,7 @@ describe('deriveUpdateUiState — store installs', () => {
   it('hides a notice that links to an APK download from a Play install', () => {
     for (const url of apkLinks) {
       const m = verified(manifest({ notice: notice({ url }) }));
-      expect(derive(m, { storeInstall: true }).notice).toBeNull();
+      expect(derive(m, { playInstall: true }).notice).toBeNull();
       // Every other install keeps it, link and all.
       expect(derive(m).notice?.url).toBe(url);
     }
@@ -211,9 +211,9 @@ describe('deriveUpdateUiState — store installs', () => {
 
   it('keeps every other notice on a Play install', () => {
     const plain = verified(manifest({ notice: notice() }));
-    expect(derive(plain, { storeInstall: true }).notice?.id).toBe('n1');
+    expect(derive(plain, { playInstall: true }).notice?.id).toBe('n1');
     const blog = verified(manifest({ notice: notice({ url: 'https://openrung.org/blog/outage' }) }));
-    expect(derive(blog, { storeInstall: true }).notice?.url).toBe('https://openrung.org/blog/outage');
+    expect(derive(blog, { playInstall: true }).notice?.url).toBe('https://openrung.org/blog/outage');
   });
 });
 

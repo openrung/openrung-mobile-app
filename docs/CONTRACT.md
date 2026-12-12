@@ -707,14 +707,22 @@ used as evidence that Reality or WSS carried end-to-end traffic.
   and `getInstalledApps()` resolves `[]`.
 - `bridge/OpenRungInstallSourceModule.kt` — separate module
   **`OpenRungInstallSource`** (registered in OpenRungVpnPackage; does not widen
-  this §3 contract): `getStoreUpdateUrls()` resolves the pinned Play listing
-  URLs, `market://` first and the `https://play.google.com` page second, when
-  the installing package (`getInstallSourceInfo().installingPackageName` on API
-  30+, `getInstallerPackageName` below) is `com.android.vending`, and `[]` for
-  any other install (`update/UpdateDestination.kt`). TS
-  (`src/native/OpenRungInstallSource.ts`) resolves `[]` on iOS, on the desktop
-  client, when the module is absent and when the call fails. `openAppUpdate`
-  opens the store URLs in order when there are any, else `APP_UPDATE_URL`.
+  this §3 contract; logic in `update/UpdateDestination.kt`):
+  - `isPlayInstall(): Promise<boolean>` is true when the installing package
+    (`getInstallSourceInfo().installingPackageName` on API 30+,
+    `getInstallerPackageName` below) is `com.android.vending`. It rejects when
+    the lookup fails, so a failure never reads as "no store owns this install".
+  - `openPlayListing(): Promise<void>` opens the pinned
+    `market://details?id=com.openrung.mobile` with the intent's package set to
+    `com.android.vending`, because another store can handle `market://` links.
+    It falls back to `https://play.google.com/store/apps/details?id=com.openrung.mobile`,
+    and rejects when nothing can open either.
+
+  TS (`src/native/OpenRungInstallSource.ts`) maps the answer to `'play'`,
+  `'default'` or `'unknown'`. It keeps a definite answer for the session and
+  asks again after a failure. iOS and the desktop client are always
+  `'default'`. `openAppUpdate` opens `APP_UPDATE_URL` only for `'default'`;
+  `'play'` and `'unknown'` open the Play listing.
 - Home-screen widget (`widget/`; design and device checklist in
   [ANDROID_WIDGET.md](ANDROID_WIDGET.md)): `ConnectWidgetProvider` (exported for the
   launcher only), with the non-exported `WidgetActionReceiver` (Connect and Disconnect

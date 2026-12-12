@@ -9,7 +9,7 @@ import {
   type DecodedUpdateManifest,
   type UpdatePlatformInfo,
 } from '../net/updateManifestClient';
-import { storeUpdateUrls } from '../native/OpenRungInstallSource';
+import { installSource, openPlayListing } from '../native/OpenRungInstallSource';
 import { applyUpdateUiState } from './store';
 
 /**
@@ -39,9 +39,11 @@ let lastAttemptAtMs = 0; // in-memory: failed-attempt backoff resets each app se
 let dismissedBannerVersion: string | null = null;
 let dismissedNoticeIds: string[] = [];
 let blockOverridden = false; // session-scoped "Continue anyway"
-// Google Play installed this build. Android assumes so until the native answer arrives, so a
-// notice linking to an APK download never flashes on a Play install.
-let storeInstall = Platform.OS === 'android';
+// Google Play installed this build, or Android has not said otherwise: such a build is never shown
+// a notice that links to an APK download. Android assumes Play until the lookup answers, and a
+// failed lookup is retried on the next foreground.
+let playInstall = Platform.OS === 'android';
+let installSourceKnown = false;
 let fetchInFlight = false;
 let started = false;
 let lifecycleGeneration = 0;
@@ -105,7 +107,7 @@ function recompute(): void {
     dismissedBannerVersion,
     dismissedNoticeIds,
     blockOverridden,
-    storeInstall,
+    playInstall,
     nowMs,
   });
   applyUpdateUiState(update);
@@ -120,6 +122,12 @@ function recompute(): void {
       recompute();
     }, delayMs);
   }
+}
+
+async function resolveInstallSource(): Promise<void> {
+  const source = await installSource();
+  installSourceKnown = source !== 'unknown';
+  playInstall = source !== 'default';
 }
 
 async function hydrate(generation: number): Promise<void> {
@@ -264,8 +272,7 @@ export function startUpdateCheck(): () => void {
   started = true;
   const generation = ++lifecycleGeneration;
   (async () => {
-    const [, storeUrls] = await Promise.all([hydrate(generation), storeUpdateUrls()]);
-    storeInstall = storeUrls.length > 0;
+    await Promise.all([hydrate(generation), resolveInstallSource()]);
     // A stopped startup must not resume when storage resolves, even if a new mount started.
     if (generation !== lifecycleGeneration) {
       return;
@@ -280,6 +287,15 @@ export function startUpdateCheck(): () => void {
           // foreground even when the network refresh is still inside its six-hour throttle.
           recompute();
           refreshUpdateManifest().catch(() => {});
+          if (!installSourceKnown) {
+            resolveInstallSource()
+              .then(() => {
+                if (generation === lifecycleGeneration) {
+                  recompute();
+                }
+              })
+              .catch(() => {});
+          }
         }
       });
     }
@@ -304,20 +320,20 @@ export function startUpdateCheck(): () => void {
 }
 
 /**
- * The "Update" buttons: opens the store listing on a store install, because Google Play lets a
- * Play app update only through Play, and APP_UPDATE_URL everywhere else. Both are pinned, never
- * a manifest-supplied URL. Each destination is tried in order (the Play website when the Play
- * Store app is missing). Never throws.
+ * The "Update" buttons. A build that Google Play installed opens its Play listing, because Play
+ * lets a Play app update only through Play; so does a build whose install source Android could
+ * not report, so a failed lookup never offers the direct download. Every other build opens
+ * APP_UPDATE_URL. All destinations are pinned, never a manifest-supplied URL. Never throws.
  */
 export async function openAppUpdate(): Promise<void> {
-  const storeUrls = await storeUpdateUrls();
-  for (const url of storeUrls.length > 0 ? storeUrls : [APP_UPDATE_URL]) {
-    try {
-      await Linking.openURL(url);
-      return;
-    } catch {
-      // No handler for this destination (or no browser at all): try the next one.
+  try {
+    if ((await installSource()) === 'default') {
+      await Linking.openURL(APP_UPDATE_URL);
+    } else {
+      await openPlayListing();
     }
+  } catch {
+    // Best-effort: nothing on the device can open the destination.
   }
 }
 
@@ -365,7 +381,8 @@ export function resetUpdateCheckForTests(): void {
   dismissedBannerVersion = null;
   dismissedNoticeIds = [];
   blockOverridden = false;
-  storeInstall = Platform.OS === 'android';
+  playInstall = Platform.OS === 'android';
+  installSourceKnown = false;
   fetchInFlight = false;
   started = false;
   appStateSubscription?.remove();

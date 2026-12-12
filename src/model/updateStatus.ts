@@ -32,7 +32,7 @@ export interface UpdateUiState {
   verified: boolean;
   /**
    * The notice to show (already filtered: verified, for this platform, undismissed, unexpired, and
-   * no APK link on a store install), or null.
+   * no APK link on a Play install), or null.
    */
   notice: UpdateNotice | null;
 }
@@ -76,10 +76,10 @@ export interface DeriveUpdateInputs {
   /** Session-scoped "Continue anyway" on the blocking screen. */
   blockOverridden: boolean;
   /**
-   * A store that owns this build's updates installed it (Google Play). Such a build must update
-   * only through the store, so a notice linking to an APK download is not shown.
+   * Google Play installed this build, or Android could not say. Such a build must update only
+   * through Play, so a notice linking to an APK download is not shown.
    */
-  storeInstall: boolean;
+  playInstall: boolean;
   nowMs: number;
 }
 
@@ -138,7 +138,7 @@ export function deriveUpdateUiState(inputs: DeriveUpdateInputs): UpdateUiState {
       (platformKey !== null && manifest.notice.platforms.includes(platformKey))) &&
     !inputs.dismissedNoticeIds.includes(manifest.notice.id) &&
     (manifest.notice.expiresMs === null || manifest.notice.expiresMs > inputs.nowMs) &&
-    !(inputs.storeInstall && manifest.notice.url !== null && isApkDownloadUrl(manifest.notice.url))
+    !(inputs.playInstall && manifest.notice.url !== null && isApkDownloadUrl(manifest.notice.url))
       ? manifest.notice
       : null;
 

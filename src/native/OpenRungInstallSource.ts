@@ -3,30 +3,58 @@ import { NativeModules, Platform } from 'react-native';
 import { isDesktop } from './OpenRungDesktop';
 
 interface OpenRungInstallSourceModule {
-  getStoreUpdateUrls(): Promise<unknown>;
+  isPlayInstall(): Promise<unknown>;
+  openPlayListing(): Promise<void>;
 }
 
 const nativeModule = (NativeModules as Record<string, unknown>)
   .OpenRungInstallSource as OpenRungInstallSourceModule | null | undefined;
 
-let storeUrls: Promise<readonly string[]> | null = null;
+/**
+ * Where this build updates from:
+ * - 'play'    — Google Play installed it, so it must update through its Play listing;
+ * - 'default' — the build's pinned APP_UPDATE_URL (iOS, the desktop client, and Android installs
+ *               that no store owns);
+ * - 'unknown' — Android could not say. Callers treat it like 'play' and never offer the direct
+ *               download.
+ */
+export type InstallSource = 'play' | 'default' | 'unknown';
+
+let known: 'play' | 'default' | null = null;
 
 /**
- * The store listing URLs, in the order to try them, when the store that installed this build owns
- * its updates (Google Play on Android). Empty for every other install, so it keeps its pinned
- * direct download. Android-only: iOS, the desktop client, Jest and a binary without the module
- * resolve empty. The installer cannot change while the app runs, so the first answer is kept.
+ * Asks Android once per session for the install source. A definite answer is kept, because the
+ * installer cannot change while the app runs; a failed lookup is not, so the next call retries.
  */
-export function storeUpdateUrls(): Promise<readonly string[]> {
-  if (storeUrls === null) {
-    storeUrls =
-      Platform.OS !== 'android' || isDesktop || nativeModule == null
-        ? Promise.resolve([])
-        : nativeModule.getStoreUpdateUrls().then(
-            urls =>
-              Array.isArray(urls) && urls.every(url => typeof url === 'string') ? urls : [],
-            () => [],
-          );
+export async function installSource(): Promise<InstallSource> {
+  if (Platform.OS !== 'android' || isDesktop) {
+    return 'default';
   }
-  return storeUrls;
+  if (known !== null) {
+    return known;
+  }
+  if (nativeModule == null) {
+    return 'unknown';
+  }
+  try {
+    const play = await nativeModule.isPlayInstall();
+    if (typeof play === 'boolean') {
+      known = play ? 'play' : 'default';
+      return known;
+    }
+  } catch {
+    // Fall through: the lookup failed, which is not the same as "no store owns this install".
+  }
+  return 'unknown';
+}
+
+/**
+ * Opens the pinned Play listing: in the Play Store app by name (another store can handle market://
+ * links), else on the Play website. Rejects when the module is missing or nothing can open it.
+ */
+export async function openPlayListing(): Promise<void> {
+  if (nativeModule == null) {
+    throw new Error('the Play listing cannot be opened on this platform');
+  }
+  await nativeModule.openPlayListing();
 }

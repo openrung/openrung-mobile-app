@@ -1,7 +1,9 @@
 package com.openrung.update
 
+import android.content.ActivityNotFoundException
 import android.content.Context
-import android.content.pm.PackageManager
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 
 /**
@@ -12,43 +14,50 @@ import android.os.Build
  * update destinations never come from the update manifest.
  */
 internal object UpdateDestination {
-    const val PLAY_STORE_INSTALLER = "com.android.vending"
+    const val PLAY_STORE_PACKAGE = "com.android.vending"
     const val PLAY_LISTING_MARKET_URL = "market://details?id=com.openrung.mobile"
     const val PLAY_LISTING_WEB_URL =
         "https://play.google.com/store/apps/details?id=com.openrung.mobile"
 
-    /**
-     * The store URLs to try in order for an app installed by [installerPackageName]: the Play
-     * Store app first, then the Play website for a device without it. Empty when no store owns
-     * this install's updates, so the caller keeps its direct download.
-     */
-    fun storeUpdateUrls(installerPackageName: String?): List<String> =
-        if (installerPackageName == PLAY_STORE_INSTALLER) {
-            listOf(PLAY_LISTING_MARKET_URL, PLAY_LISTING_WEB_URL)
-        } else {
-            emptyList()
-        }
-
-    fun storeUpdateUrls(context: Context): List<String> =
-        storeUpdateUrls(installerPackageName(context))
+    /** Whether Google Play installed the app, so it must update through its Play listing. */
+    fun isPlayInstall(installerPackageName: String?): Boolean =
+        installerPackageName == PLAY_STORE_PACKAGE
 
     /**
-     * The package that installed this app, or null when Android does not know one (adb, or a file
-     * manager or browser that did not declare itself).
+     * The package that installed this app, or null when Android records none (adb, or a file
+     * manager or browser that did not declare itself). Throws when Android cannot answer, so the
+     * caller can tell a failed lookup from an install that no store owns.
      */
     fun installerPackageName(context: Context): String? {
         val packageManager = context.packageManager
-        return try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                packageManager.getInstallSourceInfo(context.packageName).installingPackageName
-            } else {
-                @Suppress("DEPRECATION")
-                packageManager.getInstallerPackageName(context.packageName)
-            }
-        } catch (_: PackageManager.NameNotFoundException) {
-            null
-        } catch (_: IllegalArgumentException) {
-            null
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            packageManager.getInstallSourceInfo(context.packageName).installingPackageName
+        } else {
+            @Suppress("DEPRECATION")
+            packageManager.getInstallerPackageName(context.packageName)
         }
+    }
+
+    /**
+     * The intents that open the Play listing, in order. The first names the Play Store app,
+     * because another store can also handle `market://` links; the second is the Play website,
+     * for a device without the Play Store app.
+     */
+    fun playListingIntents(): List<Intent> = listOf(
+        Intent(Intent.ACTION_VIEW, Uri.parse(PLAY_LISTING_MARKET_URL)).setPackage(PLAY_STORE_PACKAGE),
+        Intent(Intent.ACTION_VIEW, Uri.parse(PLAY_LISTING_WEB_URL)),
+    )
+
+    /** Starts the first Play listing intent that has a handler; false when none does. */
+    fun openPlayListing(start: (Intent) -> Unit): Boolean {
+        for (intent in playListingIntents()) {
+            try {
+                start(intent)
+                return true
+            } catch (_: ActivityNotFoundException) {
+                // Try the next destination.
+            }
+        }
+        return false
     }
 }

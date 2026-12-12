@@ -8,7 +8,8 @@
 
 const mockMemoryStore = new Map<string, string>();
 const mockFetchUpdateManifest = jest.fn();
-const mockStoreUpdateUrls = jest.fn<Promise<readonly string[]>, []>();
+const mockInstallSource = jest.fn<Promise<'play' | 'default' | 'unknown'>, []>();
+const mockOpenPlayListing = jest.fn<Promise<void>, []>();
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
   __esModule: true,
@@ -24,7 +25,8 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 }));
 
 jest.mock('../../src/native/OpenRungInstallSource', () => ({
-  storeUpdateUrls: () => mockStoreUpdateUrls(),
+  installSource: () => mockInstallSource(),
+  openPlayListing: () => mockOpenPlayListing(),
 }));
 
 jest.mock('../../src/net/updateManifestClient', () => ({
@@ -88,8 +90,10 @@ beforeEach(() => {
   resetUpdateCheckForTests();
   setManifestSigningKeysForTests([TEST_MANIFEST_KEY]);
   mockFetchUpdateManifest.mockReset();
-  mockStoreUpdateUrls.mockReset();
-  mockStoreUpdateUrls.mockResolvedValue([]);
+  mockInstallSource.mockReset();
+  mockInstallSource.mockResolvedValue('default');
+  mockOpenPlayListing.mockReset();
+  mockOpenPlayListing.mockResolvedValue();
 });
 
 afterEach(() => {
@@ -503,13 +507,7 @@ describe('dismissals and the block override', () => {
   });
 });
 
-// What the native module resolves for a Google Play install (UpdateDestination.kt).
-const PLAY_URLS = [
-  'market://details?id=com.openrung.mobile',
-  'https://play.google.com/store/apps/details?id=com.openrung.mobile',
-];
-
-describe('store installs', () => {
+describe('Play installs', () => {
   const apkNotice = {
     id: 'new-build',
     level: 'info',
@@ -519,25 +517,52 @@ describe('store installs', () => {
     expires: null,
   };
 
-  it('never shows a Play install a notice that links to an APK download', async () => {
-    mockStoreUpdateUrls.mockResolvedValue(PLAY_URLS);
+  async function startWithApkNotice(): Promise<void> {
     mockFetchReturning(envelopeFor(iosPayload({ latest: '9.9.9' }, { notice: apkNotice })));
-
     startUpdateCheck();
     await flush();
-
     expect(mockFetchUpdateManifest).toHaveBeenCalledTimes(1);
+  }
+
+  it('never shows a Play install a notice that links to an APK download', async () => {
+    mockInstallSource.mockResolvedValue('play');
+    await startWithApkNotice();
     expect(getSnapshot().update.tier).toBe('available');
     expect(getSnapshot().update.notice).toBeNull();
   });
 
-  it('shows the same notice to every other install', async () => {
-    mockFetchReturning(envelopeFor(iosPayload({ latest: '9.9.9' }, { notice: apkNotice })));
-
-    startUpdateCheck();
-    await flush();
-
+  it('shows the same notice to an install no store owns', async () => {
+    await startWithApkNotice();
     expect(getSnapshot().update.notice?.url).toBe(apkNotice.url);
+  });
+
+  it('hides it while the lookup fails, and asks again on the next foreground', async () => {
+    let onChange: ((status: string) => void) | undefined;
+    const listener = jest.spyOn(AppState, 'addEventListener').mockImplementation(((
+      _type: string,
+      handler: (status: string) => void,
+    ) => {
+      onChange = handler;
+      return { remove: jest.fn() };
+    }) as unknown as typeof AppState.addEventListener);
+    try {
+      mockInstallSource.mockResolvedValue('unknown');
+      await startWithApkNotice();
+      expect(getSnapshot().update.notice).toBeNull();
+
+      mockInstallSource.mockResolvedValue('default');
+      onChange?.('active');
+      await flush();
+      expect(mockInstallSource).toHaveBeenCalledTimes(2);
+      expect(getSnapshot().update.notice?.url).toBe(apkNotice.url);
+
+      // A definite answer is not asked for again.
+      onChange?.('active');
+      await flush();
+      expect(mockInstallSource).toHaveBeenCalledTimes(2);
+    } finally {
+      listener.mockRestore();
+    }
   });
 });
 
@@ -556,25 +581,31 @@ describe('openAppUpdate', () => {
     await openAppUpdate();
     // Jest runs as iOS, whose pinned destination is the App Store page.
     expect(openURL.mock.calls).toEqual([[AppConfig.APP_STORE_URL]]);
+    expect(mockOpenPlayListing).not.toHaveBeenCalled();
   });
 
-  it('opens the Play Store app on a Play install', async () => {
-    mockStoreUpdateUrls.mockResolvedValue(PLAY_URLS);
+  it('opens the Play listing on a Play install', async () => {
+    mockInstallSource.mockResolvedValue('play');
     await openAppUpdate();
-    expect(openURL.mock.calls).toEqual([[PLAY_URLS[0]]]);
+    expect(mockOpenPlayListing).toHaveBeenCalledTimes(1);
+    expect(openURL).not.toHaveBeenCalled();
   });
 
-  it('falls back to the Play website when the Play Store app cannot open', async () => {
-    mockStoreUpdateUrls.mockResolvedValue(PLAY_URLS);
-    openURL.mockRejectedValueOnce(new Error('no handler'));
+  it('opens the Play listing, never the direct download, when the lookup failed', async () => {
+    mockInstallSource.mockResolvedValue('unknown');
     await openAppUpdate();
-    expect(openURL.mock.calls).toEqual([[PLAY_URLS[0]], [PLAY_URLS[1]]]);
+    expect(mockOpenPlayListing).toHaveBeenCalledTimes(1);
+    expect(openURL).not.toHaveBeenCalled();
   });
 
-  it('never sends a Play install to the direct download, even when nothing opens', async () => {
-    mockStoreUpdateUrls.mockResolvedValue(PLAY_URLS);
-    openURL.mockRejectedValue(new Error('no handler'));
+  it('never throws, and never falls back to the direct download, when nothing opens', async () => {
+    mockInstallSource.mockResolvedValue('play');
+    mockOpenPlayListing.mockRejectedValue(new Error('no handler'));
     await expect(openAppUpdate()).resolves.toBeUndefined();
-    expect(openURL.mock.calls).toEqual([[PLAY_URLS[0]], [PLAY_URLS[1]]]);
+    expect(openURL).not.toHaveBeenCalled();
+
+    mockInstallSource.mockResolvedValue('default');
+    openURL.mockRejectedValue(new Error('no browser'));
+    await expect(openAppUpdate()).resolves.toBeUndefined();
   });
 });

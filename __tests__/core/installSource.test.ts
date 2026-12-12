@@ -1,25 +1,22 @@
 /**
- * The install-source accessor (src/native/OpenRungInstallSource.ts): store update URLs come only
- * from the Android native module, and every other case, failures included, resolves empty so the
- * build keeps its pinned direct download.
+ * The install-source accessor (src/native/OpenRungInstallSource.ts): only the Android native
+ * module can report a Play install, a failed lookup reads as 'unknown' (never as an install no
+ * store owns) and is retried, and every other platform uses its pinned update URL.
  */
 import { NativeModules, Platform } from 'react-native';
 
 type Accessor = typeof import('../../src/native/OpenRungInstallSource');
 
-const PLAY_URLS = [
-  'market://details?id=com.openrung.mobile',
-  'https://play.google.com/store/apps/details?id=com.openrung.mobile',
-];
-
 const originalOs = Platform.OS;
 
 /** Loads a fresh copy of the accessor, which reads the native module once, at import. */
-function load(os: string, getStoreUpdateUrls?: jest.Mock): Accessor {
+function load(os: string, isPlayInstall?: jest.Mock): Accessor {
   Object.defineProperty(Platform, 'OS', { value: os, configurable: true });
   const modules = NativeModules as Record<string, unknown>;
   modules.OpenRungInstallSource =
-    getStoreUpdateUrls === undefined ? undefined : { getStoreUpdateUrls };
+    isPlayInstall === undefined
+      ? undefined
+      : { isPlayInstall, openPlayListing: jest.fn(async () => {}) };
   let accessor: Accessor | undefined;
   jest.isolateModules(() => {
     accessor = require('../../src/native/OpenRungInstallSource');
@@ -32,31 +29,47 @@ afterEach(() => {
   delete (NativeModules as Record<string, unknown>).OpenRungInstallSource;
 });
 
-describe('storeUpdateUrls', () => {
-  it('resolves the URLs the Android module reports, asking it once', async () => {
-    const native = jest.fn(async () => PLAY_URLS);
-    const { storeUpdateUrls } = load('android', native);
+describe('installSource', () => {
+  it('keeps a definite Android answer for the session', async () => {
+    const play = jest.fn(async () => true);
+    const playAccessor = load('android', play);
+    await expect(playAccessor.installSource()).resolves.toBe('play');
+    await expect(playAccessor.installSource()).resolves.toBe('play');
+    expect(play).toHaveBeenCalledTimes(1);
 
-    await expect(storeUpdateUrls()).resolves.toEqual(PLAY_URLS);
-    await expect(storeUpdateUrls()).resolves.toEqual(PLAY_URLS);
-    expect(native).toHaveBeenCalledTimes(1);
+    await expect(load('android', jest.fn(async () => false)).installSource()).resolves.toBe(
+      'default',
+    );
   });
 
-  it('resolves empty when the module fails or answers something unexpected', async () => {
-    await expect(
-      load('android', jest.fn(async () => Promise.reject(new Error('boom')))).storeUpdateUrls(),
-    ).resolves.toEqual([]);
-    await expect(load('android', jest.fn(async () => null)).storeUpdateUrls()).resolves.toEqual([]);
-    await expect(
-      load('android', jest.fn(async () => [PLAY_URLS[0], 7])).storeUpdateUrls(),
-    ).resolves.toEqual([]);
+  it('reads a failed lookup as unknown and asks again next time', async () => {
+    const native = jest
+      .fn()
+      .mockRejectedValueOnce(new Error('lookup failed'))
+      .mockResolvedValueOnce('yes')
+      .mockResolvedValueOnce(true);
+    const { installSource } = load('android', native);
+
+    await expect(installSource()).resolves.toBe('unknown');
+    await expect(installSource()).resolves.toBe('unknown'); // malformed answer
+    await expect(installSource()).resolves.toBe('play');
+    expect(native).toHaveBeenCalledTimes(3);
   });
 
-  it('resolves empty without the module, and off Android', async () => {
-    await expect(load('android').storeUpdateUrls()).resolves.toEqual([]);
-    const native = jest.fn(async () => PLAY_URLS);
-    await expect(load('ios', native).storeUpdateUrls()).resolves.toEqual([]);
-    await expect(load('web', native).storeUpdateUrls()).resolves.toEqual([]);
+  it('is unknown on Android without the module', async () => {
+    await expect(load('android').installSource()).resolves.toBe('unknown');
+  });
+
+  it('uses the pinned update URL off Android without asking native', async () => {
+    const native = jest.fn(async () => true);
+    await expect(load('ios', native).installSource()).resolves.toBe('default');
+    await expect(load('web', native).installSource()).resolves.toBe('default');
     expect(native).not.toHaveBeenCalled();
+  });
+});
+
+describe('openPlayListing', () => {
+  it('rejects without the module', async () => {
+    await expect(load('android').openPlayListing()).rejects.toThrow();
   });
 });
