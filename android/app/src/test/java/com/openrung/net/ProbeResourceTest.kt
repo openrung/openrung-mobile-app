@@ -5,6 +5,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import java.net.DatagramPacket
 import java.net.DatagramSocket
+import java.net.SocketException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -24,6 +25,27 @@ class ProbeResourceTest {
         withTimeout(2000) { task.cancelAndJoin() }
         assertTrue(socket.isClosed)
         assertTrue(exited.get())
+    }
+
+    @Test fun `exchange woken by the cancellation close reports cancellation while its job is still active`() = runBlocking {
+        val entered = CountDownLatch(1)
+        val closed = CountDownLatch(1)
+        var outcome: Result<Unit>? = null
+        val task = launch(Dispatchers.Default) {
+            outcome = runCatching {
+                withProbeResource({ closed }, CountDownLatch::countDown) { latch ->
+                    entered.countDown()
+                    latch.await()
+                    throw SocketException("Socket closed")
+                }
+            }
+        }
+        assertTrue(entered.await(2, TimeUnit.SECONDS))
+        // Cancel only the closer: the resource is closed while the exchange's
+        // own job is still active, the order a cancellation can produce.
+        task.children.single().children.first().cancel()
+        withTimeout(2000) { task.join() }
+        assertTrue(outcome?.exceptionOrNull() is CancellationException)
     }
 
     @Test fun `success and exception both release the probe resource`() = runBlocking {
