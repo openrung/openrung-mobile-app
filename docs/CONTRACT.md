@@ -705,6 +705,16 @@ used as evidence that Reality or WSS carried end-to-end traffic.
   `src/native/OpenRungAppList.ts` follows the OpenRungApkShare optional-module
   pattern: on iOS or when the module is absent, `isAppListAvailable` is false
   and `getInstalledApps()` resolves `[]`.
+- `bridge/OpenRungInstallSourceModule.kt` — separate module
+  **`OpenRungInstallSource`** (registered in OpenRungVpnPackage; does not widen
+  this §3 contract): `getStoreUpdateUrls()` resolves the pinned Play listing
+  URLs, `market://` first and the `https://play.google.com` page second, when
+  the installing package (`getInstallSourceInfo().installingPackageName` on API
+  30+, `getInstallerPackageName` below) is `com.android.vending`, and `[]` for
+  any other install (`update/UpdateDestination.kt`). TS
+  (`src/native/OpenRungInstallSource.ts`) resolves `[]` on iOS, on the desktop
+  client, when the module is absent and when the call fails. `openAppUpdate`
+  opens the store URLs in order when there are any, else `APP_UPDATE_URL`.
 - Home-screen widget (`widget/`; design and device checklist in
   [ANDROID_WIDGET.md](ANDROID_WIDGET.md)): `ConnectWidgetProvider` (exported for the
   launcher only), with the non-exported `WidgetActionReceiver` (Connect and Disconnect

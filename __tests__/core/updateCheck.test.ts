@@ -8,6 +8,7 @@
 
 const mockMemoryStore = new Map<string, string>();
 const mockFetchUpdateManifest = jest.fn();
+const mockStoreUpdateUrls = jest.fn<Promise<readonly string[]>, []>();
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
   __esModule: true,
@@ -22,13 +23,17 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   },
 }));
 
+jest.mock('../../src/native/OpenRungInstallSource', () => ({
+  storeUpdateUrls: () => mockStoreUpdateUrls(),
+}));
+
 jest.mock('../../src/net/updateManifestClient', () => ({
   ...jest.requireActual('../../src/net/updateManifestClient'),
   fetchUpdateManifest: (...args: unknown[]) => mockFetchUpdateManifest(...args),
 }));
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { AppState } from 'react-native';
+import { AppState, Linking } from 'react-native';
 
 import { AppConfig } from '../../src/config';
 import {
@@ -44,6 +49,7 @@ import {
   continueDespiteBlock,
   dismissUpdateBanner,
   dismissUpdateNotice,
+  openAppUpdate,
   refreshUpdateManifest,
   resetUpdateCheckForTests,
   startUpdateCheck,
@@ -82,6 +88,8 @@ beforeEach(() => {
   resetUpdateCheckForTests();
   setManifestSigningKeysForTests([TEST_MANIFEST_KEY]);
   mockFetchUpdateManifest.mockReset();
+  mockStoreUpdateUrls.mockReset();
+  mockStoreUpdateUrls.mockResolvedValue([]);
 });
 
 afterEach(() => {
@@ -492,5 +500,81 @@ describe('dismissals and the block override', () => {
 
     continueDespiteBlock();
     expect(getSnapshot().update.tier).toBe('available');
+  });
+});
+
+// What the native module resolves for a Google Play install (UpdateDestination.kt).
+const PLAY_URLS = [
+  'market://details?id=com.openrung.mobile',
+  'https://play.google.com/store/apps/details?id=com.openrung.mobile',
+];
+
+describe('store installs', () => {
+  const apkNotice = {
+    id: 'new-build',
+    level: 'info',
+    title: { en: 'New build' },
+    body: { en: 'Download the new APK.' },
+    url: 'https://github.com/openrung/openrung-mobile-app/releases/latest/download/openrung-android.apk',
+    expires: null,
+  };
+
+  it('never shows a Play install a notice that links to an APK download', async () => {
+    mockStoreUpdateUrls.mockResolvedValue(PLAY_URLS);
+    mockFetchReturning(envelopeFor(iosPayload({ latest: '9.9.9' }, { notice: apkNotice })));
+
+    startUpdateCheck();
+    await flush();
+
+    expect(mockFetchUpdateManifest).toHaveBeenCalledTimes(1);
+    expect(getSnapshot().update.tier).toBe('available');
+    expect(getSnapshot().update.notice).toBeNull();
+  });
+
+  it('shows the same notice to every other install', async () => {
+    mockFetchReturning(envelopeFor(iosPayload({ latest: '9.9.9' }, { notice: apkNotice })));
+
+    startUpdateCheck();
+    await flush();
+
+    expect(getSnapshot().update.notice?.url).toBe(apkNotice.url);
+  });
+});
+
+describe('openAppUpdate', () => {
+  let openURL: jest.SpyInstance;
+
+  beforeEach(() => {
+    openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+  });
+
+  afterEach(() => {
+    openURL.mockRestore();
+  });
+
+  it('opens the pinned update URL when no store installed the app', async () => {
+    await openAppUpdate();
+    // Jest runs as iOS, whose pinned destination is the App Store page.
+    expect(openURL.mock.calls).toEqual([[AppConfig.APP_STORE_URL]]);
+  });
+
+  it('opens the Play Store app on a Play install', async () => {
+    mockStoreUpdateUrls.mockResolvedValue(PLAY_URLS);
+    await openAppUpdate();
+    expect(openURL.mock.calls).toEqual([[PLAY_URLS[0]]]);
+  });
+
+  it('falls back to the Play website when the Play Store app cannot open', async () => {
+    mockStoreUpdateUrls.mockResolvedValue(PLAY_URLS);
+    openURL.mockRejectedValueOnce(new Error('no handler'));
+    await openAppUpdate();
+    expect(openURL.mock.calls).toEqual([[PLAY_URLS[0]], [PLAY_URLS[1]]]);
+  });
+
+  it('never sends a Play install to the direct download, even when nothing opens', async () => {
+    mockStoreUpdateUrls.mockResolvedValue(PLAY_URLS);
+    openURL.mockRejectedValue(new Error('no handler'));
+    await expect(openAppUpdate()).resolves.toBeUndefined();
+    expect(openURL.mock.calls).toEqual([[PLAY_URLS[0]], [PLAY_URLS[1]]]);
   });
 });

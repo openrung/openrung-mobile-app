@@ -38,7 +38,6 @@ import { RecentsSection } from '../components/RecentsSection';
 import { RelayList } from '../components/RelayList';
 import { UpdateBanner } from '../components/UpdateBanner';
 import { ViewModeToggle } from '../components/ViewModeToggle';
-import { APP_UPDATE_URL } from '../config';
 import { nativeErrorText, resolveLanguage, useLanguage, useStrings } from '../i18n';
 import { homeSidePanelWidth, layout, useTabSceneInsets, useWideLayout } from '../layout';
 import { connectedRelayLngLat, sessionRecent } from '../model/exitNode';
@@ -50,7 +49,7 @@ import {
   useAppSelector,
   type AppState,
 } from '../state/store';
-import { dismissUpdateBanner, dismissUpdateNotice } from '../state/updateCheck';
+import { dismissUpdateBanner, dismissUpdateNotice, openAppUpdate } from '../state/updateCheck';
 import { useVpnActions } from '../state/useVpnState';
 import { monoFont, palette, tokens } from '../theme';
 
@@ -200,13 +199,6 @@ export function MainScreen(): React.JSX.Element {
     [availableRegions],
   );
 
-  const onOpenUpdate = useCallback(() => {
-    // Pinned destination only — never a manifest-supplied URL (see APP_UPDATE_URL).
-    Linking.openURL(APP_UPDATE_URL).catch(() => {
-      // Best-effort: ignore devices without a browser handler.
-    });
-  }, []);
-
   const notice = update.notice;
   const onOpenNoticeUrl = useCallback(() => {
     if (notice?.url != null) {
@@ -247,7 +239,7 @@ export function MainScreen(): React.JSX.Element {
       title={s.updateBannerTitle}
       body={s.updateBannerBody(update.latestVersion)}
       primaryLabel={s.updateActionNow}
-      onPrimary={onOpenUpdate}
+      onPrimary={openAppUpdate}
       dismissLabel={s.updateActionLater}
       onDismiss={dismissUpdateBanner}
     />

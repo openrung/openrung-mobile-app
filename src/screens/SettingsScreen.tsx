@@ -26,7 +26,7 @@ import {
 import { DesktopProxySection } from '../components/DesktopProxySection';
 import { DesktopTunnelModeSection } from '../components/DesktopTunnelModeSection';
 import { SettingPanel } from '../components/SettingPanel';
-import { APP_UPDATE_URL, APP_VERSION, AppConfig } from '../config';
+import { APP_VERSION, AppConfig } from '../config';
 import { languageOptions, useLanguage, useStrings } from '../i18n';
 import { edgePadding, layout, useTabSceneColumns } from '../layout';
 import {
@@ -36,6 +36,7 @@ import {
 } from '../native/OpenRungApkShare';
 import { OpenRungDesktop } from '../native/OpenRungDesktop';
 import { useAppSelector } from '../state/store';
+import { openAppUpdate } from '../state/updateCheck';
 import { monoFont, palette, tokens } from '../theme';
 
 export interface SettingsScreenProps {
@@ -76,13 +77,6 @@ export function SettingsScreen({
     });
   }, [s]);
 
-  const onOpenUpdate = useCallback(() => {
-    // Pinned destination only — never a manifest-supplied URL (see APP_UPDATE_URL).
-    Linking.openURL(APP_UPDATE_URL).catch(() => {
-      // Best-effort: ignore devices without a browser handler.
-    });
-  }, []);
-
   const onShareAppStore = useCallback(() => {
     Share.share(
       { message: s.shareAppStoreMessage, url: AppConfig.APP_STORE_URL },
@@ -112,7 +106,7 @@ export function SettingsScreen({
               <SettingPanel
                 title={s.updateSettingTitle}
                 subtitle={s.updateSettingSubtitle(APP_VERSION, update.latestVersion)}
-                onPress={onOpenUpdate}
+                onPress={openAppUpdate}
               />
             ) : null}
             <SettingPanel

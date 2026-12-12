@@ -441,6 +441,9 @@ in the published connectcore module (ADR-003 B2). Kotlin owns OS mechanics:
   the shared brokerapi binding. It does not orchestrate VPN sessions.
 - `bridge/OpenRungApkShareModule.kt` and `share/InstalledApkProvider.kt` expose
   the installed monolithic APK through a temporary URI grant.
+- `bridge/OpenRungInstallSourceModule.kt` and `update/UpdateDestination.kt` send
+  a Google Play install's "Update" buttons to its Play listing; every other
+  install keeps the direct download.
 - `widget/` is the home-screen widget, the counterpart of the iOS one. It runs in the
   app's process, follows `OpenRungStatusStore` and redraws when what it shows changes.
   Its Connect starts the service with no target and only while no service owns the

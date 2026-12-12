@@ -93,9 +93,10 @@ export const AppConfig = {
   ],
 
   /**
-   * Where the "Update" buttons send Android users. Deliberately a pinned constant — update
-   * destinations NEVER come from the manifest, so even a validly-signed (let alone forged)
-   * manifest cannot redirect users to a hostile download. iOS uses APP_STORE_URL.
+   * Where the "Update" buttons send Android users whom Google Play did not install; a Play install
+   * opens its Play listing instead, pinned natively (UpdateDestination.kt). Deliberately a pinned
+   * constant — update destinations NEVER come from the manifest, so even a validly-signed (let
+   * alone forged) manifest cannot redirect users to a hostile download. iOS uses APP_STORE_URL.
    */
   UPDATE_URL_ANDROID:
     'https://github.com/openrung/openrung-mobile-app/releases/latest',
@@ -134,7 +135,10 @@ export const AppConfig = {
  */
 export const APP_VERSION = OpenRungDesktop?.appVersion ?? version;
 
-/** Where the "Update" buttons send this build's users. Pinned: never taken from the manifest. */
+/**
+ * Where the "Update" buttons send this build's users, unless Google Play installed it (see
+ * openAppUpdate). Pinned: never taken from the manifest.
+ */
 export const APP_UPDATE_URL = isDesktop
   ? AppConfig.UPDATE_URL_DESKTOP
   : Platform.OS === 'ios'

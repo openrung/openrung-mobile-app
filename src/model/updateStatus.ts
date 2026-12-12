@@ -30,7 +30,10 @@ export interface UpdateUiState {
   latestVersion: string | null;
   /** Whether the manifest carried a valid pinned-key signature. */
   verified: boolean;
-  /** The notice to show (already filtered: verified, undismissed, unexpired), or null. */
+  /**
+   * The notice to show (already filtered: verified, for this platform, undismissed, unexpired, and
+   * no APK link on a store install), or null.
+   */
   notice: UpdateNotice | null;
 }
 
@@ -72,7 +75,27 @@ export interface DeriveUpdateInputs {
   dismissedNoticeIds: readonly string[];
   /** Session-scoped "Continue anyway" on the blocking screen. */
   blockOverridden: boolean;
+  /**
+   * A store that owns this build's updates installed it (Google Play). Such a build must update
+   * only through the store, so a notice linking to an APK download is not shown.
+   */
+  storeInstall: boolean;
   nowMs: number;
+}
+
+/**
+ * Pages that hand out the Android APK: the mobile app's GitHub releases and openrung.org's
+ * download page (in any locale).
+ */
+const APK_DOWNLOAD_PAGES: readonly RegExp[] = [
+  /^https:\/\/github\.com\/openrung\/openrung-mobile-app\/releases(?:[/?#]|$)/i,
+  /^https:\/\/(?:www\.)?openrung\.org(?:\/[a-z]{2,3}(?:-[a-z0-9]+)?)?\/download(?:[/?#]|$)/i,
+];
+
+/** Whether a notice link leads to an APK download: an `.apk` file or a page that offers one. */
+export function isApkDownloadUrl(url: string): boolean {
+  const path = url.split(/[?#]/, 1)[0];
+  return /\.apk$/i.test(path) || APK_DOWNLOAD_PAGES.some(page => page.test(url));
 }
 
 export function deriveUpdateUiState(inputs: DeriveUpdateInputs): UpdateUiState {
@@ -114,7 +137,8 @@ export function deriveUpdateUiState(inputs: DeriveUpdateInputs): UpdateUiState {
     (manifest.notice.platforms === null ||
       (platformKey !== null && manifest.notice.platforms.includes(platformKey))) &&
     !inputs.dismissedNoticeIds.includes(manifest.notice.id) &&
-    (manifest.notice.expiresMs === null || manifest.notice.expiresMs > inputs.nowMs)
+    (manifest.notice.expiresMs === null || manifest.notice.expiresMs > inputs.nowMs) &&
+    !(inputs.storeInstall && manifest.notice.url !== null && isApkDownloadUrl(manifest.notice.url))
       ? manifest.notice
       : null;
 

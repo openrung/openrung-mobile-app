@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { AppState, Platform, type NativeEventSubscription } from 'react-native';
+import { AppState, Linking, Platform, type NativeEventSubscription } from 'react-native';
 
-import { APP_VERSION, AppConfig } from '../config';
+import { APP_UPDATE_URL, APP_VERSION, AppConfig } from '../config';
 import { deriveUpdateUiState, updatePlatformInfo } from '../model/updateStatus';
 import {
   decodeUpdateEnvelope,
@@ -9,6 +9,7 @@ import {
   type DecodedUpdateManifest,
   type UpdatePlatformInfo,
 } from '../net/updateManifestClient';
+import { storeUpdateUrls } from '../native/OpenRungInstallSource';
 import { applyUpdateUiState } from './store';
 
 /**
@@ -38,6 +39,9 @@ let lastAttemptAtMs = 0; // in-memory: failed-attempt backoff resets each app se
 let dismissedBannerVersion: string | null = null;
 let dismissedNoticeIds: string[] = [];
 let blockOverridden = false; // session-scoped "Continue anyway"
+// Google Play installed this build. Android assumes so until the native answer arrives, so a
+// notice linking to an APK download never flashes on a Play install.
+let storeInstall = Platform.OS === 'android';
 let fetchInFlight = false;
 let started = false;
 let lifecycleGeneration = 0;
@@ -101,6 +105,7 @@ function recompute(): void {
     dismissedBannerVersion,
     dismissedNoticeIds,
     blockOverridden,
+    storeInstall,
     nowMs,
   });
   applyUpdateUiState(update);
@@ -259,7 +264,8 @@ export function startUpdateCheck(): () => void {
   started = true;
   const generation = ++lifecycleGeneration;
   (async () => {
-    await hydrate(generation);
+    const [, storeUrls] = await Promise.all([hydrate(generation), storeUpdateUrls()]);
+    storeInstall = storeUrls.length > 0;
     // A stopped startup must not resume when storage resolves, even if a new mount started.
     if (generation !== lifecycleGeneration) {
       return;
@@ -295,6 +301,24 @@ export function startUpdateCheck(): () => void {
     clearNoticeExpiryTimer();
     started = false;
   };
+}
+
+/**
+ * The "Update" buttons: opens the store listing on a store install, because Google Play lets a
+ * Play app update only through Play, and APP_UPDATE_URL everywhere else. Both are pinned, never
+ * a manifest-supplied URL. Each destination is tried in order (the Play website when the Play
+ * Store app is missing). Never throws.
+ */
+export async function openAppUpdate(): Promise<void> {
+  const storeUrls = await storeUpdateUrls();
+  for (const url of storeUrls.length > 0 ? storeUrls : [APP_UPDATE_URL]) {
+    try {
+      await Linking.openURL(url);
+      return;
+    } catch {
+      // No handler for this destination (or no browser at all): try the next one.
+    }
+  }
 }
 
 /** "Later" on the notify banner: never re-prompt for this latest version. */
@@ -341,6 +365,7 @@ export function resetUpdateCheckForTests(): void {
   dismissedBannerVersion = null;
   dismissedNoticeIds = [];
   blockOverridden = false;
+  storeInstall = Platform.OS === 'android';
   fetchInFlight = false;
   started = false;
   appStateSubscription?.remove();

@@ -145,6 +145,12 @@ Hard rules, in priority order:
    `AppConfig.APP_STORE_URL`, `AppConfig.UPDATE_URL_DESKTOP`) — never manifest-supplied, so even a signed manifest cannot
    redirect users to a hostile download. `notice.url` (https-only, verified manifests only) is the
    single server-supplied link, behind an explicit "Learn more".
+   An Android build that Google Play installed must update only through Play: its "Update" buttons
+   open the Play listing (pinned natively in `UpdateDestination.kt`) instead of
+   `UPDATE_URL_ANDROID`, and a notice whose `url` leads to an APK download (an `.apk` file, the
+   app's GitHub releases or openrung.org's download page) is not shown to it. Every other Android
+   install keeps the direct download. To reach Play installs too, broadcast a notice without an
+   APK link.
 4. **"Continue anyway" stays.** A custom-broker user on an "unsupported" build may still work;
    informing beats bricking (availability-first design).
 
