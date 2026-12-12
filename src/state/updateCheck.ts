@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { AppState, Platform, type NativeEventSubscription } from 'react-native';
+import { AppState, Linking, Platform, type NativeEventSubscription } from 'react-native';
 
-import { APP_VERSION, AppConfig } from '../config';
+import { APP_UPDATE_URL, APP_VERSION, AppConfig } from '../config';
 import { deriveUpdateUiState, updatePlatformInfo } from '../model/updateStatus';
 import {
   decodeUpdateEnvelope,
@@ -9,6 +9,7 @@ import {
   type DecodedUpdateManifest,
   type UpdatePlatformInfo,
 } from '../net/updateManifestClient';
+import { installSource, openPlayListing } from '../native/OpenRungInstallSource';
 import { applyUpdateUiState } from './store';
 
 /**
@@ -38,6 +39,11 @@ let lastAttemptAtMs = 0; // in-memory: failed-attempt backoff resets each app se
 let dismissedBannerVersion: string | null = null;
 let dismissedNoticeIds: string[] = [];
 let blockOverridden = false; // session-scoped "Continue anyway"
+// Google Play installed this build, or Android has not said otherwise: such a build is never shown
+// a notice that links to an APK download. Android assumes Play until the lookup answers, and a
+// failed lookup is retried on the next foreground.
+let playInstall = Platform.OS === 'android';
+let installSourceKnown = false;
 let fetchInFlight = false;
 let started = false;
 let lifecycleGeneration = 0;
@@ -101,6 +107,7 @@ function recompute(): void {
     dismissedBannerVersion,
     dismissedNoticeIds,
     blockOverridden,
+    playInstall,
     nowMs,
   });
   applyUpdateUiState(update);
@@ -115,6 +122,12 @@ function recompute(): void {
       recompute();
     }, delayMs);
   }
+}
+
+async function resolveInstallSource(): Promise<void> {
+  const source = await installSource();
+  installSourceKnown = source !== 'unknown';
+  playInstall = source !== 'default';
 }
 
 async function hydrate(generation: number): Promise<void> {
@@ -259,7 +272,7 @@ export function startUpdateCheck(): () => void {
   started = true;
   const generation = ++lifecycleGeneration;
   (async () => {
-    await hydrate(generation);
+    await Promise.all([hydrate(generation), resolveInstallSource()]);
     // A stopped startup must not resume when storage resolves, even if a new mount started.
     if (generation !== lifecycleGeneration) {
       return;
@@ -274,6 +287,15 @@ export function startUpdateCheck(): () => void {
           // foreground even when the network refresh is still inside its six-hour throttle.
           recompute();
           refreshUpdateManifest().catch(() => {});
+          if (!installSourceKnown) {
+            resolveInstallSource()
+              .then(() => {
+                if (generation === lifecycleGeneration) {
+                  recompute();
+                }
+              })
+              .catch(() => {});
+          }
         }
       });
     }
@@ -295,6 +317,24 @@ export function startUpdateCheck(): () => void {
     clearNoticeExpiryTimer();
     started = false;
   };
+}
+
+/**
+ * The "Update" buttons. A build that Google Play installed opens its Play listing, because Play
+ * lets a Play app update only through Play; so does a build whose install source Android could
+ * not report, so a failed lookup never offers the direct download. Every other build opens
+ * APP_UPDATE_URL. All destinations are pinned, never a manifest-supplied URL. Never throws.
+ */
+export async function openAppUpdate(): Promise<void> {
+  try {
+    if ((await installSource()) === 'default') {
+      await Linking.openURL(APP_UPDATE_URL);
+    } else {
+      await openPlayListing();
+    }
+  } catch {
+    // Best-effort: nothing on the device can open the destination.
+  }
 }
 
 /** "Later" on the notify banner: never re-prompt for this latest version. */
@@ -341,6 +381,8 @@ export function resetUpdateCheckForTests(): void {
   dismissedBannerVersion = null;
   dismissedNoticeIds = [];
   blockOverridden = false;
+  playInstall = Platform.OS === 'android';
+  installSourceKnown = false;
   fetchInFlight = false;
   started = false;
   appStateSubscription?.remove();

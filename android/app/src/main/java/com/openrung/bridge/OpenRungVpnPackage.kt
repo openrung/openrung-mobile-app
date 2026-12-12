@@ -13,6 +13,7 @@ class OpenRungVpnPackage : ReactPackage {
             OpenRungApkShareModule(reactContext),
             OpenRungAppListModule(reactContext),
             OpenRungWidgetModule(reactContext),
+            OpenRungInstallSourceModule(reactContext),
         )
 
     override fun createViewManagers(reactContext: ReactApplicationContext): List<ViewManager<*, *>> =
