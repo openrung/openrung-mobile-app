@@ -76,6 +76,7 @@ export const tr: Partial<Strings> = {
   debugSettingTitle: 'Hata ayıklama',
   debugSettingSubtitle: 'Bağlantı konsolu ve tanılama.',
   debugTitle: 'Hata ayıklama konsolu',
+  debugOtaPreview: 'Arayüz güncellemelerini önizle',
 
   // Open-source licenses screen.
   licensesSettingTitle: 'Açık kaynak lisansları',

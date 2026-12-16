@@ -133,7 +133,8 @@ func (r *OpenRungOtaResult) Action() string {
 	return r.action
 }
 
-// Seq is the descriptor's sequence number for install and tombstone.
+// Seq is the chosen descriptor's sequence number: for install and tombstone,
+// and for a failure that came after a descriptor was chosen. Otherwise 0.
 func (r *OpenRungOtaResult) Seq() int64 {
 	if r == nil {
 		return 0
@@ -278,16 +279,16 @@ func (o *openRungOtaOperation) Apply(
 	}
 
 	if err := os.MkdirAll(storeDir, 0o700); err != nil {
-		return failedOpenRungOtaResult(ctx, openRungClassifiedError("storage"))
+		return failedOpenRungOtaInstall(ctx, descriptor, openRungClassifiedError("storage"))
 	}
 	removeOpenRungOtaIncoming(storeDir)
 	archive, err := o.download(ctx, descriptor)
 	if err != nil {
-		return failedOpenRungOtaResult(ctx, err)
+		return failedOpenRungOtaInstall(ctx, descriptor, err)
 	}
 	incoming, err := os.MkdirTemp(storeDir, openRungOtaIncomingPrefix)
 	if err != nil {
-		return failedOpenRungOtaResult(ctx, openRungClassifiedError("storage"))
+		return failedOpenRungOtaInstall(ctx, descriptor, openRungClassifiedError("storage"))
 	}
 	bundleSHA256, err := unpackOpenRungOtaArchive(archive, incoming)
 	if err == nil && ctx.Err() != nil {
@@ -295,7 +296,7 @@ func (o *openRungOtaOperation) Apply(
 	}
 	if err != nil {
 		_ = os.RemoveAll(incoming)
-		return failedOpenRungOtaResult(ctx, err)
+		return failedOpenRungOtaInstall(ctx, descriptor, err)
 	}
 	directory := filepath.Join(
 		storeDir,
@@ -307,7 +308,7 @@ func (o *openRungOtaOperation) Apply(
 	}
 	if err != nil {
 		_ = os.RemoveAll(incoming)
-		return failedOpenRungOtaResult(ctx, openRungClassifiedError("storage"))
+		return failedOpenRungOtaInstall(ctx, descriptor, openRungClassifiedError("storage"))
 	}
 	syncOpenRungOtaDirectory(storeDir)
 	return &OpenRungOtaResult{
@@ -749,6 +750,20 @@ func syncOpenRungOtaDirectory(directory string) {
 	}
 	_ = handle.Sync()
 	_ = handle.Close()
+}
+
+// failedOpenRungOtaInstall is a failure after a descriptor was chosen. It
+// carries the sequence number so a host can stop asking for an archive that
+// can never unpack.
+func failedOpenRungOtaInstall(
+	ctx context.Context,
+	descriptor *openRungOtaDescriptor,
+	err error,
+) *OpenRungOtaResult {
+	result := failedOpenRungOtaResult(ctx, err)
+	result.seq = descriptor.seq
+	result.canary = descriptor.canary
+	return result
 }
 
 func failedOpenRungOtaResult(ctx context.Context, err error) *OpenRungOtaResult {

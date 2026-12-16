@@ -360,6 +360,9 @@ func TestOpenRungOtaRejectsABundleNoFrontServesIntact(t *testing.T) {
 	if result.Succeeded() || result.ErrorKind() != "integrity" || result.Directory() != "" {
 		t.Fatalf("result = %v %q %q", result.Succeeded(), result.ErrorKind(), result.Directory())
 	}
+	if result.Seq() != 3 {
+		t.Fatalf("seq = %d", result.Seq())
+	}
 	if got := testOpenRungOtaStoreEntries(t, storeDir); len(got) != 0 {
 		t.Fatalf("store holds %v after a rejected download", got)
 	}
@@ -422,7 +425,7 @@ func TestOpenRungOtaRequiresAPinnedSignature(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			front := newTestOpenRungOtaFront(t, testOpenRungOtaServe(nil))
 			result := testOpenRungOtaApply(newTestOpenRungOtaOperation(signer, front), t.TempDir(), envelope)
-			if result.Succeeded() || result.ErrorKind() != "verification" || result.Action() != "" {
+			if result.Succeeded() || result.ErrorKind() != "verification" || result.Action() != "" || result.Seq() != 0 {
 				t.Fatalf("result = %v %q %q", result.Succeeded(), result.ErrorKind(), result.Action())
 			}
 			if front.requests.Load() != 0 {
@@ -638,6 +641,9 @@ func TestOpenRungOtaRejectsUnsafeArchives(t *testing.T) {
 				signer.envelope(testOpenRungOtaInstallPayload(archive, nil)))
 			if result.Succeeded() || result.ErrorKind() != "archive" || result.Directory() != "" {
 				t.Fatalf("result = %v %q %q", result.Succeeded(), result.ErrorKind(), result.Directory())
+			}
+			if result.Seq() != 3 || result.Action() != "" {
+				t.Fatalf("a failed install must name its sequence: seq=%d action=%q", result.Seq(), result.Action())
 			}
 			if got := testOpenRungOtaStoreEntries(t, storeDir); len(got) != 0 {
 				t.Fatalf("store holds %v after a rejected archive", got)

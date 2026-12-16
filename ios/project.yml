@@ -249,6 +249,10 @@ targets:
     sources:
       - path: OpenRungTests
       - path: OpenRung/OpenRungBrokerCoordinator.swift
+      # Over-the-air bundle state rules, store and offer runner (no Libbox, no React).
+      - path: OpenRung/OtaState.swift
+      - path: OpenRung/OtaStore.swift
+      - path: OpenRung/OtaOffers.swift
       - path: PacketTunnel/PacketTunnelEngineHost.swift
       - path: PacketTunnel/EngineNetworkObserver.swift
       - path: PacketTunnel/EngineOperationRunner.swift

@@ -67,6 +67,7 @@ export const zhTW: Partial<Strings> = {
   debugSettingTitle: '除錯',
   debugSettingSubtitle: '連線主控台與診斷。',
   debugTitle: '除錯主控台',
+  debugOtaPreview: '預覽介面更新',
 
   // Open-source licenses.
   licensesSettingTitle: '開放原始碼授權',

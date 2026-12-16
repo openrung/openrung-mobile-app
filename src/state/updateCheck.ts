@@ -10,6 +10,7 @@ import {
   type UpdatePlatformInfo,
 } from '../net/updateManifestClient';
 import { installSource, openPlayListing } from '../native/OpenRungInstallSource';
+import { offerOtaBundles } from '../native/OpenRungOta';
 import { applyUpdateUiState } from './store';
 
 /**
@@ -53,6 +54,21 @@ let noticeExpiryTimer: ReturnType<typeof setTimeout> | null = null;
 
 function platformInfo(candidate: DecodedUpdateManifest | null): UpdatePlatformInfo | null {
   return candidate === null ? null : updatePlatformInfo(candidate.manifest, Platform.OS);
+}
+
+/**
+ * Hands the trusted manifest's over-the-air bundle offers to native. Only a VERIFIED manifest
+ * qualifies: an unsigned one must never start a download. Offering again is cheap and safe —
+ * native ignores a sequence number it has already acted on and retries one that failed.
+ */
+function offerOta(): void {
+  if (decoded === null || !decoded.verified) {
+    return;
+  }
+  const offers = platformInfo(decoded)?.ota;
+  if (offers != null) {
+    offerOtaBundles(offers).catch(() => {});
+  }
 }
 
 function clearNoticeExpiryTimer(): void {
@@ -254,6 +270,7 @@ export async function refreshUpdateManifest(force: boolean = false): Promise<voi
       AsyncStorage.setItem(UPDATE_MANIFEST_STORAGE_KEY, fetched.raw).catch(() => {});
       recompute();
     }
+    offerOta();
   } catch {
     // fetchUpdateManifest never throws by contract; this is belt-and-braces fail-open.
   } finally {
@@ -278,6 +295,9 @@ export function startUpdateCheck(): () => void {
       return;
     }
     recompute();
+    // The cached manifest is offered too, so a bundle download that failed last session is
+    // retried at this launch instead of waiting out the six-hour throttle.
+    offerOta();
     // Foreground re-checks only start once hydration has seeded the throttle state — an early
     // 'active' event must not bypass the persisted 6h throttle or race the cache hydration.
     if (started) {

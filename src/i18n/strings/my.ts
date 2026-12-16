@@ -78,6 +78,7 @@ export const my: Partial<Strings> = {
   debugSettingTitle: 'အမှားရှာဖွေခြင်း',
   debugSettingSubtitle: 'ချိတ်ဆက်မှု ကွန်ဆိုးလ်နှင့် စစ်ဆေးမှုများ။',
   debugTitle: 'အမှားရှာဖွေရေး ကွန်ဆိုးလ်',
+  debugOtaPreview: 'UI အပ်ဒိတ်များကို ကြိုတင်ကြည့်ရှုရန်',
 
   // Open-source licenses.
   licensesSettingTitle: 'ပွင့်လင်းအရင်းအမြစ် လိုင်စင်များ',
