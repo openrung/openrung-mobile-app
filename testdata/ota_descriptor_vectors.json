@@ -1,0 +1,25 @@
+{
+  "comment": "Over-the-air bundle descriptor signing vectors. test_key seed is 32 bytes of 0x77: TEST ONLY, never a production key, and never pinned in the binding. Ed25519 is deterministic, so any signer given this seed and payload_json must produce exactly sig. Checked by android/punchbridge/ota_binding_test.go.",
+  "schema": 1,
+  "test_key": {
+    "key_id": "d2f381d7b0b5f1d3",
+    "public_key_hex": "c853ad0f0cd2b619aea92ceec4fd56a24d6499d584ce79257e45cfd8139b60a7",
+    "seed_b64": "d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3c="
+  },
+  "vectors": [
+    {
+      "name": "install",
+      "payload_json": "{\"schema\":1,\"kind\":\"ota-bundle\",\"platform\":\"android\",\"for_build\":\"9.9.9+999\",\"seq\":7,\"sha256\":\"4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a\",\"size\":1234,\"canary\":false}",
+      "payload_b64": "eyJzY2hlbWEiOjEsImtpbmQiOiJvdGEtYnVuZGxlIiwicGxhdGZvcm0iOiJhbmRyb2lkIiwiZm9yX2J1aWxkIjoiOS45LjkrOTk5Iiwic2VxIjo3LCJzaGEyNTYiOiI0YmY1MTIyZjM0NDU1NGM1M2JkZTJlYmI4Y2QyYjdlM2QxNjAwYWQ2MzFjMzg1YTVkN2NjZTIzYzc3ODU0NTlhIiwic2l6ZSI6MTIzNCwiY2FuYXJ5IjpmYWxzZX0=",
+      "sig": "ed25519;d2f381d7b0b5f1d3;ZL9h9Lg83o5JneIwJzHQ5iI12OtBybCg0VpJVuyBHahsEcHNhsqd/QswO81ow+qfkOn95W0kEw/A7IwISEN0CA==",
+      "envelope_json": "{\"payload_b64\":\"eyJzY2hlbWEiOjEsImtpbmQiOiJvdGEtYnVuZGxlIiwicGxhdGZvcm0iOiJhbmRyb2lkIiwiZm9yX2J1aWxkIjoiOS45LjkrOTk5Iiwic2VxIjo3LCJzaGEyNTYiOiI0YmY1MTIyZjM0NDU1NGM1M2JkZTJlYmI4Y2QyYjdlM2QxNjAwYWQ2MzFjMzg1YTVkN2NjZTIzYzc3ODU0NTlhIiwic2l6ZSI6MTIzNCwiY2FuYXJ5IjpmYWxzZX0=\",\"schema\":1,\"sig\":\"ed25519;d2f381d7b0b5f1d3;ZL9h9Lg83o5JneIwJzHQ5iI12OtBybCg0VpJVuyBHahsEcHNhsqd/QswO81ow+qfkOn95W0kEw/A7IwISEN0CA==\"}"
+    },
+    {
+      "name": "tombstone",
+      "payload_json": "{\"schema\":1,\"kind\":\"ota-bundle\",\"platform\":\"ios\",\"for_build\":\"9.9.9+999\",\"seq\":8,\"sha256\":null}",
+      "payload_b64": "eyJzY2hlbWEiOjEsImtpbmQiOiJvdGEtYnVuZGxlIiwicGxhdGZvcm0iOiJpb3MiLCJmb3JfYnVpbGQiOiI5LjkuOSs5OTkiLCJzZXEiOjgsInNoYTI1NiI6bnVsbH0=",
+      "sig": "ed25519;d2f381d7b0b5f1d3;L/4PwffBACfmO5MuHn4psOzTIloShsDKUk6n0A+TtLuni5jcxCeKUrtJd3H5RwzXUTrKLakcv/9L2ZEV76rJBA==",
+      "envelope_json": "{\"payload_b64\":\"eyJzY2hlbWEiOjEsImtpbmQiOiJvdGEtYnVuZGxlIiwicGxhdGZvcm0iOiJpb3MiLCJmb3JfYnVpbGQiOiI5LjkuOSs5OTkiLCJzZXEiOjgsInNoYTI1NiI6bnVsbH0=\",\"schema\":1,\"sig\":\"ed25519;d2f381d7b0b5f1d3;L/4PwffBACfmO5MuHn4psOzTIloShsDKUk6n0A+TtLuni5jcxCeKUrtJd3H5RwzXUTrKLakcv/9L2ZEV76rJBA==\"}"
+    }
+  ]
+}

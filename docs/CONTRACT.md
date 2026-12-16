@@ -767,6 +767,8 @@ used as evidence that Reality or WSS carried end-to-end traffic.
   ordinary-TLS fallback. `BROKERAPI_SRC` is an explicit local-development
   replace only. Kotlin/Swift generated adapters serve both platform-native
   VPN clients and the dedicated React Native module without a second runtime.
+- The AAR and the XCFramework also graft `ota_binding.go`
+  ([OTA_BUNDLES.md](OTA_BUNDLES.md)). No host calls it yet.
 - The signed descriptor must advertise an explicit HTTPS punch endpoint. Bare-IP
   self-signed coordinators are accepted only when their exact certificate SHA-256
   appears in `AppConfig.PUNCH_COORDINATOR_CERT_SHA256_BY_HOST`; hostname endpoints

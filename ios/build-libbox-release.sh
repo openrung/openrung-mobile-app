@@ -279,6 +279,8 @@ cp "$binding_source/singbox_binding.go" \
   "$work_dir/source/experimental/libbox/openrung_singbox.go"
 cp "$binding_source/telemetry_binding.go" \
   "$work_dir/source/experimental/libbox/openrung_telemetry.go"
+cp "$binding_source/ota_binding.go" \
+  "$work_dir/source/experimental/libbox/openrung_ota.go"
 # The engine binding graft (file list, build-constraint guard, app-version
 # generator) is shared with the other platform's release script.
 bash "$repo_root/scripts/graft-engine-binding.sh" "$binding_source" \
