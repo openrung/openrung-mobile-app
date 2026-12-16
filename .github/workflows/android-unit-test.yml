@@ -31,9 +31,11 @@ on:
 permissions:
   contents: read
 
+# One group per pull request, so a newer push cancels the run it supersedes. Other
+# events get a group of their own: a shared group would also drop a queued main run.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   android-unit-tests:
