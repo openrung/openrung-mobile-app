@@ -56,7 +56,8 @@
           "directory": "3-abababababababab",
           "bundleSha256": "abababababababababababababababababababababababababababababababab",
           "status": "good",
-          "unconfirmedStarts": 0
+          "unconfirmedStarts": 0,
+          "canary": false
         }
       },
       "event": {
@@ -86,7 +87,8 @@
           "directory": "3-abababababababab",
           "bundleSha256": "abababababababababababababababababababababababababababababababab",
           "status": "pending",
-          "unconfirmedStarts": 0
+          "unconfirmedStarts": 0,
+          "canary": false
         }
       },
       "event": {
@@ -104,7 +106,8 @@
             "directory": "3-abababababababab",
             "bundleSha256": "abababababababababababababababababababababababababababababababab",
             "status": "trial",
-            "unconfirmedStarts": 1
+            "unconfirmedStarts": 1,
+            "canary": false
           }
         },
         "load": {
@@ -126,7 +129,8 @@
           "directory": "3-abababababababab",
           "bundleSha256": "abababababababababababababababababababababababababababababababab",
           "status": "trial",
-          "unconfirmedStarts": 1
+          "unconfirmedStarts": 1,
+          "canary": false
         }
       },
       "event": {
@@ -144,7 +148,8 @@
             "directory": "3-abababababababab",
             "bundleSha256": "abababababababababababababababababababababababababababababababab",
             "status": "trial",
-            "unconfirmedStarts": 2
+            "unconfirmedStarts": 2,
+            "canary": false
           }
         },
         "load": {
@@ -166,7 +171,8 @@
           "directory": "3-abababababababab",
           "bundleSha256": "abababababababababababababababababababababababababababababababab",
           "status": "trial",
-          "unconfirmedStarts": 2
+          "unconfirmedStarts": 2,
+          "canary": false
         }
       },
       "event": {
@@ -185,7 +191,7 @@
       }
     },
     {
-      "name": "start loads a good bundle unchanged",
+      "name": "start of a good bundle loads it and counts the start",
       "state": {
         "schema": 1,
         "build": "1.1.0+23",
@@ -196,7 +202,8 @@
           "directory": "3-abababababababab",
           "bundleSha256": "abababababababababababababababababababababababababababababababab",
           "status": "good",
-          "unconfirmedStarts": 0
+          "unconfirmedStarts": 0,
+          "canary": false
         }
       },
       "event": {
@@ -214,7 +221,185 @@
             "directory": "3-abababababababab",
             "bundleSha256": "abababababababababababababababababababababababababababababababab",
             "status": "good",
-            "unconfirmedStarts": 0
+            "unconfirmedStarts": 1,
+            "canary": false
+          }
+        },
+        "load": {
+          "seq": 3,
+          "directory": "3-abababababababab",
+          "bundleSha256": "abababababababababababababababababababababababababababababababab"
+        }
+      }
+    },
+    {
+      "name": "a good bundle is still loaded after four unconfirmed starts",
+      "state": {
+        "schema": 1,
+        "build": "1.1.0+23",
+        "highestSeenSeq": 3,
+        "canary": false,
+        "current": {
+          "seq": 3,
+          "directory": "3-abababababababab",
+          "bundleSha256": "abababababababababababababababababababababababababababababababab",
+          "status": "good",
+          "unconfirmedStarts": 4,
+          "canary": false
+        }
+      },
+      "event": {
+        "type": "start",
+        "build": "1.1.0+23"
+      },
+      "expect": {
+        "state": {
+          "schema": 1,
+          "build": "1.1.0+23",
+          "highestSeenSeq": 3,
+          "canary": false,
+          "current": {
+            "seq": 3,
+            "directory": "3-abababababababab",
+            "bundleSha256": "abababababababababababababababababababababababababababababababab",
+            "status": "good",
+            "unconfirmedStarts": 5,
+            "canary": false
+          }
+        },
+        "load": {
+          "seq": 3,
+          "directory": "3-abababababababab",
+          "bundleSha256": "abababababababababababababababababababababababababababababababab"
+        }
+      }
+    },
+    {
+      "name": "a good bundle that stops reporting healthy is given up after five starts",
+      "state": {
+        "schema": 1,
+        "build": "1.1.0+23",
+        "highestSeenSeq": 3,
+        "canary": false,
+        "current": {
+          "seq": 3,
+          "directory": "3-abababababababab",
+          "bundleSha256": "abababababababababababababababababababababababababababababababab",
+          "status": "good",
+          "unconfirmedStarts": 5,
+          "canary": false
+        }
+      },
+      "event": {
+        "type": "start",
+        "build": "1.1.0+23"
+      },
+      "expect": {
+        "state": {
+          "schema": 1,
+          "build": "1.1.0+23",
+          "highestSeenSeq": 3,
+          "canary": false,
+          "current": null
+        },
+        "load": null
+      }
+    },
+    {
+      "name": "a preview bundle is dropped at start once the preview switch is off",
+      "state": {
+        "schema": 1,
+        "build": "1.1.0+23",
+        "highestSeenSeq": 3,
+        "canary": false,
+        "current": {
+          "seq": 3,
+          "directory": "3-abababababababab",
+          "bundleSha256": "abababababababababababababababababababababababababababababababab",
+          "status": "good",
+          "unconfirmedStarts": 0,
+          "canary": true
+        }
+      },
+      "event": {
+        "type": "start",
+        "build": "1.1.0+23"
+      },
+      "expect": {
+        "state": {
+          "schema": 1,
+          "build": "1.1.0+23",
+          "highestSeenSeq": 3,
+          "canary": false,
+          "current": null
+        },
+        "load": null
+      }
+    },
+    {
+      "name": "a pending preview bundle is dropped at start once the preview switch is off",
+      "state": {
+        "schema": 1,
+        "build": "1.1.0+23",
+        "highestSeenSeq": 3,
+        "canary": false,
+        "current": {
+          "seq": 3,
+          "directory": "3-abababababababab",
+          "bundleSha256": "abababababababababababababababababababababababababababababababab",
+          "status": "pending",
+          "unconfirmedStarts": 0,
+          "canary": true
+        }
+      },
+      "event": {
+        "type": "start",
+        "build": "1.1.0+23"
+      },
+      "expect": {
+        "state": {
+          "schema": 1,
+          "build": "1.1.0+23",
+          "highestSeenSeq": 3,
+          "canary": false,
+          "current": null
+        },
+        "load": null
+      }
+    },
+    {
+      "name": "a preview bundle starts while the preview switch is on",
+      "state": {
+        "schema": 1,
+        "build": "1.1.0+23",
+        "highestSeenSeq": 3,
+        "canary": true,
+        "current": {
+          "seq": 3,
+          "directory": "3-abababababababab",
+          "bundleSha256": "abababababababababababababababababababababababababababababababab",
+          "status": "pending",
+          "unconfirmedStarts": 0,
+          "canary": true
+        }
+      },
+      "event": {
+        "type": "start",
+        "build": "1.1.0+23"
+      },
+      "expect": {
+        "state": {
+          "schema": 1,
+          "build": "1.1.0+23",
+          "highestSeenSeq": 3,
+          "canary": true,
+          "current": {
+            "seq": 3,
+            "directory": "3-abababababababab",
+            "bundleSha256": "abababababababababababababababababababababababababababababababab",
+            "status": "trial",
+            "unconfirmedStarts": 1,
+            "canary": true
           }
         },
         "load": {
@@ -236,7 +421,8 @@
           "directory": "3-abababababababab",
           "bundleSha256": "abababababababababababababababababababababababababababababababab",
           "status": "good",
-          "unconfirmedStarts": 0
+          "unconfirmedStarts": 0,
+          "canary": false
         }
       },
       "event": {
@@ -359,7 +545,8 @@
           "directory": "3-abababababababab",
           "bundleSha256": "abababababababababababababababababababababababababababababababab",
           "status": "broken",
-          "unconfirmedStarts": 0
+          "unconfirmedStarts": 0,
+          "canary": false
         }
       },
       "event": {
@@ -389,7 +576,8 @@
           "directory": "../3-abababababababab",
           "bundleSha256": "abababababababababababababababababababababababababababababababab",
           "status": "good",
-          "unconfirmedStarts": 0
+          "unconfirmedStarts": 0,
+          "canary": false
         }
       },
       "event": {
@@ -419,7 +607,8 @@
           "directory": "/data/3-abababababababab",
           "bundleSha256": "abababababababababababababababababababababababababababababababab",
           "status": "good",
-          "unconfirmedStarts": 0
+          "unconfirmedStarts": 0,
+          "canary": false
         }
       },
       "event": {
@@ -449,7 +638,8 @@
           "directory": "bundle",
           "bundleSha256": "abababababababababababababababababababababababababababababababab",
           "status": "good",
-          "unconfirmedStarts": 0
+          "unconfirmedStarts": 0,
+          "canary": false
         }
       },
       "event": {
@@ -479,7 +669,8 @@
           "directory": "4-abababababababab",
           "bundleSha256": "abababababababababababababababababababababababababababababababab",
           "status": "good",
-          "unconfirmedStarts": 0
+          "unconfirmedStarts": 0,
+          "canary": false
         }
       },
       "event": {
@@ -509,7 +700,8 @@
           "directory": "3-abababababababab",
           "bundleSha256": "ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB",
           "status": "good",
-          "unconfirmedStarts": 0
+          "unconfirmedStarts": 0,
+          "canary": false
         }
       },
       "event": {
@@ -539,7 +731,8 @@
           "directory": "3-abababababababab",
           "bundleSha256": "abababababababababababababababababababababababababababababababab",
           "status": "good",
-          "unconfirmedStarts": 0
+          "unconfirmedStarts": 0,
+          "canary": false
         }
       },
       "event": {
@@ -569,7 +762,8 @@
           "directory": "0-abababababababab",
           "bundleSha256": "abababababababababababababababababababababababababababababababab",
           "status": "good",
-          "unconfirmedStarts": 0
+          "unconfirmedStarts": 0,
+          "canary": false
         }
       },
       "event": {
@@ -599,7 +793,8 @@
           "directory": "3-abababababababab",
           "bundleSha256": "abababababababababababababababababababababababababababababababab",
           "status": "trial",
-          "unconfirmedStarts": -1
+          "unconfirmedStarts": -1,
+          "canary": false
         }
       },
       "event": {
@@ -642,6 +837,36 @@
       }
     },
     {
+      "name": "start treats a state whose bundle does not say whether it is a preview as no state",
+      "state": {
+        "schema": 1,
+        "build": "1.1.0+23",
+        "highestSeenSeq": 3,
+        "canary": false,
+        "current": {
+          "seq": 3,
+          "directory": "3-abababababababab",
+          "bundleSha256": "abababababababababababababababababababababababababababababababab",
+          "status": "good",
+          "unconfirmedStarts": 0
+        }
+      },
+      "event": {
+        "type": "start",
+        "build": "1.1.0+23"
+      },
+      "expect": {
+        "state": {
+          "schema": 1,
+          "build": "1.1.0+23",
+          "highestSeenSeq": 0,
+          "canary": false,
+          "current": null
+        },
+        "load": null
+      }
+    },
+    {
       "name": "a bundle rejected at start is given up",
       "state": {
         "schema": 1,
@@ -653,7 +878,8 @@
           "directory": "3-abababababababab",
           "bundleSha256": "abababababababababababababababababababababababababababababababab",
           "status": "trial",
-          "unconfirmedStarts": 1
+          "unconfirmedStarts": 1,
+          "canary": false
         }
       },
       "event": {
@@ -682,7 +908,8 @@
           "directory": "5-cdcdcdcdcdcdcdcd",
           "bundleSha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
           "status": "good",
-          "unconfirmedStarts": 0
+          "unconfirmedStarts": 0,
+          "canary": false
         }
       },
       "event": {
@@ -700,7 +927,8 @@
             "directory": "5-cdcdcdcdcdcdcdcd",
             "bundleSha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
             "status": "good",
-            "unconfirmedStarts": 0
+            "unconfirmedStarts": 0,
+            "canary": false
           }
         }
       }
@@ -717,7 +945,8 @@
           "directory": "3-abababababababab",
           "bundleSha256": "abababababababababababababababababababababababababababababababab",
           "status": "trial",
-          "unconfirmedStarts": 2
+          "unconfirmedStarts": 2,
+          "canary": false
         }
       },
       "event": {
@@ -735,7 +964,45 @@
             "directory": "3-abababababababab",
             "bundleSha256": "abababababababababababababababababababababababababababababababab",
             "status": "good",
-            "unconfirmedStarts": 0
+            "unconfirmedStarts": 0,
+            "canary": false
+          }
+        }
+      }
+    },
+    {
+      "name": "a healthy start clears a good bundle's unconfirmed starts",
+      "state": {
+        "schema": 1,
+        "build": "1.1.0+23",
+        "highestSeenSeq": 3,
+        "canary": false,
+        "current": {
+          "seq": 3,
+          "directory": "3-abababababababab",
+          "bundleSha256": "abababababababababababababababababababababababababababababababab",
+          "status": "good",
+          "unconfirmedStarts": 4,
+          "canary": false
+        }
+      },
+      "event": {
+        "type": "healthy",
+        "seq": 3
+      },
+      "expect": {
+        "state": {
+          "schema": 1,
+          "build": "1.1.0+23",
+          "highestSeenSeq": 3,
+          "canary": false,
+          "current": {
+            "seq": 3,
+            "directory": "3-abababababababab",
+            "bundleSha256": "abababababababababababababababababababababababababababababababab",
+            "status": "good",
+            "unconfirmedStarts": 0,
+            "canary": false
           }
         }
       }
@@ -752,7 +1019,8 @@
           "directory": "5-cdcdcdcdcdcdcdcd",
           "bundleSha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
           "status": "pending",
-          "unconfirmedStarts": 0
+          "unconfirmedStarts": 0,
+          "canary": false
         }
       },
       "event": {
@@ -770,7 +1038,8 @@
             "directory": "5-cdcdcdcdcdcdcdcd",
             "bundleSha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
             "status": "pending",
-            "unconfirmedStarts": 0
+            "unconfirmedStarts": 0,
+            "canary": false
           }
         }
       }
@@ -787,7 +1056,8 @@
           "directory": "3-abababababababab",
           "bundleSha256": "abababababababababababababababababababababababababababababababab",
           "status": "pending",
-          "unconfirmedStarts": 0
+          "unconfirmedStarts": 0,
+          "canary": false
         }
       },
       "event": {
@@ -805,7 +1075,8 @@
             "directory": "3-abababababababab",
             "bundleSha256": "abababababababababababababababababababababababababababababababab",
             "status": "pending",
-            "unconfirmedStarts": 0
+            "unconfirmedStarts": 0,
+            "canary": false
           }
         }
       }
@@ -834,41 +1105,6 @@
       }
     },
     {
-      "name": "a healthy start leaves a good bundle good",
-      "state": {
-        "schema": 1,
-        "build": "1.1.0+23",
-        "highestSeenSeq": 3,
-        "canary": false,
-        "current": {
-          "seq": 3,
-          "directory": "3-abababababababab",
-          "bundleSha256": "abababababababababababababababababababababababababababababababab",
-          "status": "good",
-          "unconfirmedStarts": 0
-        }
-      },
-      "event": {
-        "type": "healthy",
-        "seq": 3
-      },
-      "expect": {
-        "state": {
-          "schema": 1,
-          "build": "1.1.0+23",
-          "highestSeenSeq": 3,
-          "canary": false,
-          "current": {
-            "seq": 3,
-            "directory": "3-abababababababab",
-            "bundleSha256": "abababababababababababababababababababababababababababababababab",
-            "status": "good",
-            "unconfirmedStarts": 0
-          }
-        }
-      }
-    },
-    {
       "name": "an installed bundle becomes pending",
       "state": {
         "schema": 1,
@@ -880,14 +1116,16 @@
           "directory": "3-abababababababab",
           "bundleSha256": "abababababababababababababababababababababababababababababababab",
           "status": "good",
-          "unconfirmedStarts": 0
+          "unconfirmedStarts": 0,
+          "canary": false
         }
       },
       "event": {
         "type": "installed",
         "seq": 5,
         "directory": "5-cdcdcdcdcdcdcdcd",
-        "bundleSha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+        "bundleSha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+        "canary": false
       },
       "expect": {
         "state": {
@@ -900,7 +1138,41 @@
             "directory": "5-cdcdcdcdcdcdcdcd",
             "bundleSha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
             "status": "pending",
-            "unconfirmedStarts": 0
+            "unconfirmedStarts": 0,
+            "canary": false
+          }
+        }
+      }
+    },
+    {
+      "name": "an installed preview bundle is remembered as one",
+      "state": {
+        "schema": 1,
+        "build": "1.1.0+23",
+        "highestSeenSeq": 3,
+        "canary": true,
+        "current": null
+      },
+      "event": {
+        "type": "installed",
+        "seq": 5,
+        "directory": "5-cdcdcdcdcdcdcdcd",
+        "bundleSha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+        "canary": true
+      },
+      "expect": {
+        "state": {
+          "schema": 1,
+          "build": "1.1.0+23",
+          "highestSeenSeq": 5,
+          "canary": true,
+          "current": {
+            "seq": 5,
+            "directory": "5-cdcdcdcdcdcdcdcd",
+            "bundleSha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+            "status": "pending",
+            "unconfirmedStarts": 0,
+            "canary": true
           }
         }
       }
@@ -918,7 +1190,8 @@
         "type": "installed",
         "seq": 5,
         "directory": "5-cdcdcdcdcdcdcdcd",
-        "bundleSha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+        "bundleSha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+        "canary": false
       },
       "expect": {
         "state": {
@@ -943,7 +1216,8 @@
         "type": "installed",
         "seq": 3,
         "directory": "3-abababababababab",
-        "bundleSha256": "abababababababababababababababababababababababababababababababab"
+        "bundleSha256": "abababababababababababababababababababababababababababababababab",
+        "canary": false
       },
       "expect": {
         "state": {
@@ -956,7 +1230,8 @@
             "directory": "3-abababababababab",
             "bundleSha256": "abababababababababababababababababababababababababababababababab",
             "status": "pending",
-            "unconfirmedStarts": 0
+            "unconfirmedStarts": 0,
+            "canary": false
           }
         }
       }
@@ -973,7 +1248,8 @@
           "directory": "3-abababababababab",
           "bundleSha256": "abababababababababababababababababababababababababababababababab",
           "status": "good",
-          "unconfirmedStarts": 0
+          "unconfirmedStarts": 0,
+          "canary": false
         }
       },
       "event": {
@@ -1002,7 +1278,8 @@
           "directory": "4-abababababababab",
           "bundleSha256": "abababababababababababababababababababababababababababababababab",
           "status": "good",
-          "unconfirmedStarts": 0
+          "unconfirmedStarts": 0,
+          "canary": false
         }
       },
       "event": {
@@ -1020,7 +1297,8 @@
             "directory": "4-abababababababab",
             "bundleSha256": "abababababababababababababababababababababababababababababababab",
             "status": "good",
-            "unconfirmedStarts": 0
+            "unconfirmedStarts": 0,
+            "canary": false
           }
         }
       }
@@ -1037,7 +1315,8 @@
           "directory": "3-abababababababab",
           "bundleSha256": "abababababababababababababababababababababababababababababababab",
           "status": "good",
-          "unconfirmedStarts": 0
+          "unconfirmedStarts": 0,
+          "canary": false
         }
       },
       "event": {
@@ -1055,7 +1334,8 @@
             "directory": "3-abababababababab",
             "bundleSha256": "abababababababababababababababababababababababababababababababab",
             "status": "good",
-            "unconfirmedStarts": 0
+            "unconfirmedStarts": 0,
+            "canary": false
           }
         }
       }
@@ -1095,7 +1375,8 @@
           "directory": "3-abababababababab",
           "bundleSha256": "abababababababababababababababababababababababababababababababab",
           "status": "good",
-          "unconfirmedStarts": 0
+          "unconfirmedStarts": 0,
+          "canary": false
         }
       },
       "event": {
@@ -1113,19 +1394,27 @@
             "directory": "3-abababababababab",
             "bundleSha256": "abababababababababababababababababababababababababababababababab",
             "status": "good",
-            "unconfirmedStarts": 0
+            "unconfirmedStarts": 0,
+            "canary": false
           }
         }
       }
     },
     {
-      "name": "the preview switch turns off",
+      "name": "the preview switch turns off and keeps the bundle until the next start",
       "state": {
         "schema": 1,
         "build": "1.1.0+23",
-        "highestSeenSeq": 0,
+        "highestSeenSeq": 3,
         "canary": true,
-        "current": null
+        "current": {
+          "seq": 3,
+          "directory": "3-abababababababab",
+          "bundleSha256": "abababababababababababababababababababababababababababababababab",
+          "status": "good",
+          "unconfirmedStarts": 0,
+          "canary": true
+        }
       },
       "event": {
         "type": "canary",
@@ -1135,9 +1424,16 @@
         "state": {
           "schema": 1,
           "build": "1.1.0+23",
-          "highestSeenSeq": 0,
+          "highestSeenSeq": 3,
           "canary": false,
-          "current": null
+          "current": {
+            "seq": 3,
+            "directory": "3-abababababababab",
+            "bundleSha256": "abababababababababababababababababababababababababababababababab",
+            "status": "good",
+            "unconfirmedStarts": 0,
+            "canary": true
+          }
         }
       }
     }

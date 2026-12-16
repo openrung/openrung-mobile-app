@@ -71,7 +71,8 @@ final class OtaOffersTests: XCTestCase {
         action: String = "",
         seq: Int64 = 0,
         directory: String = "",
-        bundleSha256: String = ""
+        bundleSha256: String = "",
+        canary: Bool = false
     ) -> NativeOtaResult {
         NativeOtaResult(
             succeeded: succeeded,
@@ -79,7 +80,8 @@ final class OtaOffersTests: XCTestCase {
             action: action,
             seq: seq,
             directory: directory,
-            bundleSha256: bundleSha256
+            bundleSha256: bundleSha256,
+            canary: canary
         )
     }
 
@@ -88,7 +90,7 @@ final class OtaOffersTests: XCTestCase {
         store().apply(.unusable(seq: 2))
         let directory = storeDirectory.appendingPathComponent("3-abababababababab").path
         let operation = FakeOperation(
-            result(true, action: NativeOtaResult.actionInstall, seq: 3, directory: directory, bundleSha256: sha)
+            result(true, action: NativeOtaResult.actionInstall, seq: 3, directory: directory, bundleSha256: sha, canary: true)
         )
 
         let outcome = offers(operation).run("[]")
@@ -103,11 +105,12 @@ final class OtaOffersTests: XCTestCase {
         XCTAssertEqual(current?.directory, "3-abababababababab")
         XCTAssertEqual(current?.bundleSha256, sha)
         XCTAssertEqual(current?.status, .pending)
+        XCTAssertEqual(current?.canary, true)
         XCTAssertEqual(store().state().highestSeenSeq, 3)
     }
 
     func testATombstoneDropsTheBundle() {
-        store().apply(.installed(seq: 3, directory: "3-abababababababab", bundleSha256: sha))
+        store().apply(.installed(seq: 3, directory: "3-abababababababab", bundleSha256: sha, canary: false))
         let outcome = offers(FakeOperation(result(true, action: NativeOtaResult.actionTombstone, seq: 4))).run("[]")
 
         XCTAssertEqual(outcome, OtaOfferOutcome(action: "tombstone", seq: 4, errorKind: ""))
@@ -135,6 +138,27 @@ final class OtaOffersTests: XCTestCase {
             XCTAssertEqual(outcome, OtaOfferOutcome(action: "", seq: 6, errorKind: kind))
         }
         XCTAssertEqual(store().state().highestSeenSeq, 0)
+    }
+
+    func testAnInstallOrWithdrawalThatCannotBeRecordedIsAStorageFailure() throws {
+        // A folder that is not empty sits where the state file goes, so no write can replace it.
+        try FileManager.default.createDirectory(
+            at: storeDirectory.appendingPathComponent("state.json/blocker", isDirectory: true),
+            withIntermediateDirectories: true
+        )
+
+        let withdrawn = offers(FakeOperation(result(true, action: NativeOtaResult.actionTombstone, seq: 4))).run("[]")
+        XCTAssertEqual(withdrawn, OtaOfferOutcome(action: "", seq: 4, errorKind: "storage"))
+
+        let directory = storeDirectory.appendingPathComponent("5-abababababababab").path
+        let installed = offers(FakeOperation(
+            result(true, action: NativeOtaResult.actionInstall, seq: 5, directory: directory, bundleSha256: sha)
+        )).run("[]")
+        XCTAssertEqual(installed, OtaOfferOutcome(action: "", seq: 5, errorKind: "storage"))
+
+        // The archive failure keeps its own kind: it is the binding's answer, not the store's.
+        let unusable = offers(FakeOperation(result(false, error: "archive", seq: 6))).run("[]")
+        XCTAssertEqual(unusable, OtaOfferOutcome(action: "", seq: 6, errorKind: "archive"))
     }
 
     func testAnEngineWithoutTheBindingIsUnavailable() {

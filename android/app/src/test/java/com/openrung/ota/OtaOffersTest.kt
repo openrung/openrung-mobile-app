@@ -47,7 +47,7 @@ class OtaOffersTest {
         store().apply(OtaEvent.Unusable(2))
         val directory = File(temporary.root, "ota/3-abababababababab")
         val operation = FakeOperation(
-            NativeOtaResult(true, "", NativeOtaResult.ACTION_INSTALL, 3, directory.absolutePath, sha),
+            NativeOtaResult(true, "", NativeOtaResult.ACTION_INSTALL, 3, directory.absolutePath, sha, true),
         )
 
         val outcome = offers(operation).run("[]")
@@ -62,14 +62,15 @@ class OtaOffersTest {
         assertEquals("3-abababababababab", current.directory)
         assertEquals(sha, current.bundleSha256)
         assertEquals(OtaBundleStatus.PENDING, current.status)
+        assertTrue(current.canary)
         assertEquals(3L, store().state().highestSeenSeq)
     }
 
     @Test
     fun aTombstoneDropsTheBundle() {
-        store().apply(OtaEvent.Installed(3, "3-abababababababab", sha))
+        store().apply(OtaEvent.Installed(3, "3-abababababababab", sha, false))
         val outcome = offers(
-            FakeOperation(NativeOtaResult(true, "", NativeOtaResult.ACTION_TOMBSTONE, 4, "", "")),
+            FakeOperation(NativeOtaResult(true, "", NativeOtaResult.ACTION_TOMBSTONE, 4, "", "", false)),
         ).run("[]")
 
         assertEquals(OtaOfferOutcome("tombstone", 4, ""), outcome)
@@ -80,7 +81,7 @@ class OtaOffersTest {
     @Test
     fun nothingForThisInstallChangesNothing() {
         val outcome = offers(
-            FakeOperation(NativeOtaResult(true, "", NativeOtaResult.ACTION_NONE, 0, "", "")),
+            FakeOperation(NativeOtaResult(true, "", NativeOtaResult.ACTION_NONE, 0, "", "", false)),
         ).run("[]")
 
         assertEquals(OtaOfferOutcome("none", 0, ""), outcome)
@@ -89,7 +90,7 @@ class OtaOffersTest {
 
     @Test
     fun anArchiveThatCanNeverUnpackIsNotAskedForAgain() {
-        val outcome = offers(FakeOperation(NativeOtaResult(false, "archive", "", 6, "", ""))).run("[]")
+        val outcome = offers(FakeOperation(NativeOtaResult(false, "archive", "", 6, "", "", false))).run("[]")
 
         assertEquals(OtaOfferOutcome("", 6, "archive"), outcome)
         assertEquals(6L, store().state().highestSeenSeq)
@@ -98,15 +99,40 @@ class OtaOffersTest {
     @Test
     fun aFailureThatMayPassIsOfferedAgain() {
         for (kind in listOf("network", "integrity", "storage", "timeout", "verification", "unavailable")) {
-            val outcome = offers(FakeOperation(NativeOtaResult(false, kind, "", 6, "", ""))).run("[]")
+            val outcome = offers(FakeOperation(NativeOtaResult(false, kind, "", 6, "", "", false))).run("[]")
             assertEquals(OtaOfferOutcome("", 6, kind), outcome)
         }
         assertEquals(0L, store().state().highestSeenSeq)
     }
 
     @Test
+    fun anInstallOrWithdrawalThatCannotBeRecordedIsAStorageFailure() {
+        store().apply(OtaEvent.Installed(3, "3-abababababababab", sha, false))
+        File(temporary.root, "ota/state.json.tmp").mkdirs()
+
+        val withdrawn = offers(
+            FakeOperation(NativeOtaResult(true, "", NativeOtaResult.ACTION_TOMBSTONE, 4, "", "", false)),
+        ).run("[]")
+        assertEquals(OtaOfferOutcome("", 4, "storage"), withdrawn)
+        assertEquals(3L, store().state().current!!.seq)
+
+        val directory = File(temporary.root, "ota/5-abababababababab")
+        val installed = offers(
+            FakeOperation(
+                NativeOtaResult(true, "", NativeOtaResult.ACTION_INSTALL, 5, directory.absolutePath, sha, false),
+            ),
+        ).run("[]")
+        assertEquals(OtaOfferOutcome("", 5, "storage"), installed)
+        assertEquals(3L, store().state().highestSeenSeq)
+
+        // The archive failure keeps its own kind: it is the binding's answer, not the store's.
+        val unusable = offers(FakeOperation(NativeOtaResult(false, "archive", "", 6, "", "", false))).run("[]")
+        assertEquals(OtaOfferOutcome("", 6, "archive"), unusable)
+    }
+
+    @Test
     fun aClosedRunnerRefusesOffers() {
-        val operation = FakeOperation(NativeOtaResult(true, "", NativeOtaResult.ACTION_NONE, 0, "", ""))
+        val operation = FakeOperation(NativeOtaResult(true, "", NativeOtaResult.ACTION_NONE, 0, "", "", false))
         val offers = offers(operation)
         offers.close()
 

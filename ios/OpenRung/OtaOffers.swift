@@ -7,6 +7,7 @@ struct NativeOtaResult: Equatable {
     static let actionTombstone = "tombstone"
     static let errorArchive = "archive"
     static let errorUnavailable = "unavailable"
+    static let errorStorage = "storage"
 
     var succeeded: Bool
     var errorKind: String
@@ -14,6 +15,7 @@ struct NativeOtaResult: Equatable {
     var seq: Int64
     var directory: String
     var bundleSha256: String
+    var canary: Bool = false
 
     static func failed(_ errorKind: String) -> NativeOtaResult {
         NativeOtaResult(succeeded: false, errorKind: errorKind, action: "", seq: 0, directory: "", bundleSha256: "")
@@ -89,16 +91,23 @@ final class OtaOffers: @unchecked Sendable {
             canaryEnabled: state.canary,
             storeDir: store.directory.path
         )
+        var event: OtaEvent?
         if result.succeeded, result.action == NativeOtaResult.actionInstall {
-            store.apply(.installed(
+            event = .installed(
                 seq: result.seq,
                 directory: URL(fileURLWithPath: result.directory).lastPathComponent,
-                bundleSha256: result.bundleSha256
-            ))
+                bundleSha256: result.bundleSha256,
+                canary: result.canary
+            )
         } else if result.succeeded, result.action == NativeOtaResult.actionTombstone {
-            store.apply(.tombstone(seq: result.seq))
+            event = .tombstone(seq: result.seq)
         } else if !result.succeeded, result.errorKind == NativeOtaResult.errorArchive, result.seq > 0 {
-            store.apply(.unusable(seq: result.seq))
+            event = .unusable(seq: result.seq)
+        }
+        // An install or a withdrawal that was not recorded did not happen: the next offer meets
+        // the same sequence number and does it again.
+        if let event, store.apply(event) == nil, result.succeeded {
+            return OtaOfferOutcome(action: "", seq: result.seq, errorKind: NativeOtaResult.errorStorage)
         }
         return OtaOfferOutcome(
             action: result.succeeded ? result.action : "",

@@ -20,12 +20,16 @@ class OtaStoreTest {
     private fun store(build: String = this.build): OtaStore = OtaStore(storeDirectory(), build)
 
     /** Unpacks a fake bundle the way the Go binding leaves one and returns the install event. */
-    private fun unpack(seq: Long, bytecode: String = "bytecode $seq"): OtaEvent.Installed {
+    private fun unpack(
+        seq: Long,
+        bytecode: String = "bytecode $seq",
+        canary: Boolean = false,
+    ): OtaEvent.Installed {
         val name = "$seq-${"%016x".format(seq)}"
         val folder = File(storeDirectory(), name).apply { mkdirs() }
         val bundle = File(folder, OtaStore.BUNDLE_FILE).apply { writeText(bytecode) }
         File(folder, "assets").mkdirs()
-        return OtaEvent.Installed(seq, name, OtaStore.sha256(bundle)!!)
+        return OtaEvent.Installed(seq, name, OtaStore.sha256(bundle)!!, canary)
     }
 
     private fun entries(): List<String> = storeDirectory().list()?.sorted() ?: emptyList()
@@ -49,7 +53,68 @@ class OtaStoreTest {
 
         store().apply(OtaEvent.Healthy(3))
         assertEquals(OtaBundleStatus.GOOD, store().state().current!!.status)
+        // Every start is followed by a healthy report, so the bundle stays for good.
+        repeat(12) {
+            assertEquals(3L, store().start()!!.seq)
+            store().apply(OtaEvent.Healthy(3))
+        }
+        assertEquals(0, store().state().current!!.unconfirmedStarts)
+    }
+
+    @Test
+    fun aHealthyBundleThatStopsReportingIsGivenUpAfterFiveStarts() {
+        store().apply(unpack(3))
+        assertEquals(3L, store().start()!!.seq)
+        store().apply(OtaEvent.Healthy(3))
+
         repeat(5) { assertEquals(3L, store().start()!!.seq) }
+        assertNull(store().start())
+        assertNull(store().state().current)
+        assertEquals(listOf("state.json"), entries())
+    }
+
+    @Test
+    fun aHealthyReportBetweenUnconfirmedStartsKeepsTheBundle() {
+        store().apply(unpack(3))
+        assertEquals(3L, store().start()!!.seq)
+        store().apply(OtaEvent.Healthy(3))
+
+        repeat(4) { assertEquals(3L, store().start()!!.seq) }
+        store().apply(OtaEvent.Healthy(3))
+        repeat(5) { assertEquals(3L, store().start()!!.seq) }
+        assertNull(store().start())
+    }
+
+    @Test
+    fun turningThePreviewSwitchOffDropsAPreviewBundleAtTheNextStart() {
+        store().apply(OtaEvent.Canary(true))
+        store().apply(unpack(3, canary = true))
+        assertEquals(3L, store().start()!!.seq)
+        store().apply(OtaEvent.Healthy(3))
+
+        store().apply(OtaEvent.Canary(false))
+        assertNull(store().start())
+        assertNull(store().state().current)
+        assertEquals(listOf("state.json"), entries())
+
+        // A pending preview bundle is dropped the same way, before it ever starts.
+        store().apply(OtaEvent.Canary(true))
+        store().apply(unpack(5, canary = true))
+        store().apply(OtaEvent.Canary(false))
+        assertNull(store().start())
+    }
+
+    @Test
+    fun aChangeThatCannotBeStoredIsReportedAndDoesNotHappen() {
+        store().apply(unpack(3))
+        assertEquals(3L, store().start()!!.seq)
+        File(storeDirectory(), "state.json.tmp").mkdirs()
+
+        assertNull(store().apply(OtaEvent.Tombstone(4)))
+        assertEquals(3L, store().state().current!!.seq)
+        assertEquals(3L, store().state().highestSeenSeq)
+        // An event that changes nothing needs no write and still reports the state.
+        assertEquals(3L, store().apply(OtaEvent.Tombstone(2))!!.highestSeenSeq)
     }
 
     @Test

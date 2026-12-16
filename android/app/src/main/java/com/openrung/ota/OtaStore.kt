@@ -51,11 +51,14 @@ class OtaStore(
 
     fun state(): OtaState = synchronized(lock) { current() }
 
-    /** Applies one event and stores the result. Returns the state now in force. */
-    fun apply(event: OtaEvent): OtaState = synchronized(lock) {
+    /**
+     * Applies one event and stores the result. Returns the state now in force, or null when the
+     * change could not be stored: the event then did not happen.
+     */
+    fun apply(event: OtaEvent): OtaState? = synchronized(lock) {
         val state = current()
         val next = OtaStateMachine.apply(state, event)
-        if (next != state && !write(next)) state else next
+        if (next != state && !write(next)) null else next
     }
 
     private fun current(): OtaState =

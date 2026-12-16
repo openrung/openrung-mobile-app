@@ -22,7 +22,7 @@ final class OtaStoreTests: XCTestCase {
     }
 
     /// Unpacks a fake bundle the way the Go binding leaves one and returns the install event.
-    private func unpack(_ seq: Int64, bytecode: String? = nil) throws -> OtaEvent {
+    private func unpack(_ seq: Int64, bytecode: String? = nil, canary: Bool = false) throws -> OtaEvent {
         let name = "\(seq)-" + String(format: "%016llx", seq)
         let folder = storeDirectory.appendingPathComponent(name, isDirectory: true)
         try FileManager.default.createDirectory(
@@ -31,7 +31,12 @@ final class OtaStoreTests: XCTestCase {
         )
         let bundle = folder.appendingPathComponent(OtaStore.bundleFile)
         try Data((bytecode ?? "bytecode \(seq)").utf8).write(to: bundle)
-        return .installed(seq: seq, directory: name, bundleSha256: try XCTUnwrap(OtaStore.sha256(of: bundle)))
+        return .installed(
+            seq: seq,
+            directory: name,
+            bundleSha256: try XCTUnwrap(OtaStore.sha256(of: bundle)),
+            canary: canary
+        )
     }
 
     private func entries() -> [String] {
@@ -57,7 +62,70 @@ final class OtaStoreTests: XCTestCase {
 
         store().apply(.healthy(seq: 3))
         XCTAssertEqual(store().state().current?.status, .good)
+        // Every start is followed by a healthy report, so the bundle stays for good.
+        for _ in 0..<12 {
+            XCTAssertEqual(store().start()?.seq, 3)
+            store().apply(.healthy(seq: 3))
+        }
+        XCTAssertEqual(store().state().current?.unconfirmedStarts, 0)
+    }
+
+    func testAHealthyBundleThatStopsReportingIsGivenUpAfterFiveStarts() throws {
+        store().apply(try unpack(3))
+        XCTAssertEqual(store().start()?.seq, 3)
+        store().apply(.healthy(seq: 3))
+
         for _ in 0..<5 { XCTAssertEqual(store().start()?.seq, 3) }
+        XCTAssertNil(store().start())
+        XCTAssertNil(store().state().current)
+        XCTAssertEqual(entries(), ["state.json"])
+    }
+
+    func testAHealthyReportBetweenUnconfirmedStartsKeepsTheBundle() throws {
+        store().apply(try unpack(3))
+        XCTAssertEqual(store().start()?.seq, 3)
+        store().apply(.healthy(seq: 3))
+
+        for _ in 0..<4 { XCTAssertEqual(store().start()?.seq, 3) }
+        store().apply(.healthy(seq: 3))
+        for _ in 0..<5 { XCTAssertEqual(store().start()?.seq, 3) }
+        XCTAssertNil(store().start())
+    }
+
+    func testTurningThePreviewSwitchOffDropsAPreviewBundleAtTheNextStart() throws {
+        store().apply(.canary(enabled: true))
+        store().apply(try unpack(3, canary: true))
+        XCTAssertEqual(store().start()?.seq, 3)
+        store().apply(.healthy(seq: 3))
+
+        store().apply(.canary(enabled: false))
+        XCTAssertNil(store().start())
+        XCTAssertNil(store().state().current)
+        XCTAssertEqual(entries(), ["state.json"])
+
+        // A pending preview bundle is dropped the same way, before it ever starts.
+        store().apply(.canary(enabled: true))
+        store().apply(try unpack(5, canary: true))
+        store().apply(.canary(enabled: false))
+        XCTAssertNil(store().start())
+    }
+
+    func testAChangeThatCannotBeStoredIsReportedAndDoesNotHappen() throws {
+        store().apply(try unpack(3))
+        XCTAssertEqual(store().start()?.seq, 3)
+        try blockStateFile()
+
+        XCTAssertNil(store().apply(.tombstone(seq: 4)))
+    }
+
+    /// Puts a folder that is not empty where the state file goes, so no write can replace it.
+    private func blockStateFile() throws {
+        let state = storeDirectory.appendingPathComponent("state.json")
+        try? FileManager.default.removeItem(at: state)
+        try FileManager.default.createDirectory(
+            at: state.appendingPathComponent("blocker", isDirectory: true),
+            withIntermediateDirectories: true
+        )
     }
 
     func testABundleThatNeverReportsHealthyIsGivenUpAfterTwoStarts() throws {

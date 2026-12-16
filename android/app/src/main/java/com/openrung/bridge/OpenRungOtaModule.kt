@@ -50,7 +50,7 @@ class OpenRungOtaModule(
 
     @ReactMethod
     fun setCanaryEnabled(enabled: Boolean, promise: Promise) {
-        promise.resolve(store.apply(OtaEvent.Canary(enabled)).canary)
+        promise.resolve((store.apply(OtaEvent.Canary(enabled)) ?: store.state()).canary)
     }
 
     @ReactMethod

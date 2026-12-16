@@ -13,6 +13,7 @@ data class NativeOtaResult(
     val seq: Long,
     val directory: String,
     val bundleSha256: String,
+    val canary: Boolean,
 ) {
     companion object {
         const val ACTION_NONE = "none"
@@ -20,9 +21,10 @@ data class NativeOtaResult(
         const val ACTION_TOMBSTONE = "tombstone"
         const val ERROR_ARCHIVE = "archive"
         const val ERROR_UNAVAILABLE = "unavailable"
+        const val ERROR_STORAGE = "storage"
 
         fun failed(errorKind: String): NativeOtaResult =
-            NativeOtaResult(false, errorKind, "", 0, "", "")
+            NativeOtaResult(false, errorKind, "", 0, "", "", false)
     }
 }
 
@@ -73,6 +75,7 @@ private class LibboxOtaOperation(private val operation: OpenRungOtaOperation) : 
             seq = result.seq(),
             directory = result.directory(),
             bundleSha256 = result.bundleSHA256(),
+            canary = result.canary(),
         )
     } catch (_: LinkageError) {
         NativeOtaResult.failed(NativeOtaResult.ERROR_UNAVAILABLE)

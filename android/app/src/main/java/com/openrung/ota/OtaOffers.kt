@@ -49,19 +49,24 @@ class OtaOffers(
                 state.canary,
                 store.directory.absolutePath,
             )
-            when {
+            val event = when {
                 result.succeeded && result.action == NativeOtaResult.ACTION_INSTALL ->
-                    store.apply(
-                        OtaEvent.Installed(
-                            seq = result.seq,
-                            directory = File(result.directory).name,
-                            bundleSha256 = result.bundleSha256,
-                        ),
+                    OtaEvent.Installed(
+                        seq = result.seq,
+                        directory = File(result.directory).name,
+                        bundleSha256 = result.bundleSha256,
+                        canary = result.canary,
                     )
                 result.succeeded && result.action == NativeOtaResult.ACTION_TOMBSTONE ->
-                    store.apply(OtaEvent.Tombstone(result.seq))
+                    OtaEvent.Tombstone(result.seq)
                 !result.succeeded && result.errorKind == NativeOtaResult.ERROR_ARCHIVE && result.seq > 0 ->
-                    store.apply(OtaEvent.Unusable(result.seq))
+                    OtaEvent.Unusable(result.seq)
+                else -> null
+            }
+            // An install or a withdrawal that was not recorded did not happen: the next offer
+            // meets the same sequence number and does it again.
+            if (event != null && store.apply(event) == null && result.succeeded) {
+                return OtaOfferOutcome("", result.seq, NativeOtaResult.ERROR_STORAGE)
             }
             return OtaOfferOutcome(
                 action = if (result.succeeded) result.action else "",

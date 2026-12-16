@@ -64,7 +64,12 @@ class OtaStateVectorsTest {
     private fun JsonObject.toEvent(): OtaEvent = when (val type = string("type")) {
         "rejected" -> OtaEvent.Rejected(long("seq"))
         "healthy" -> OtaEvent.Healthy(long("seq"))
-        "installed" -> OtaEvent.Installed(long("seq"), string("directory"), string("bundleSha256"))
+        "installed" -> OtaEvent.Installed(
+            long("seq"),
+            string("directory"),
+            string("bundleSha256"),
+            getValue("canary").jsonPrimitive.boolean,
+        )
         "tombstone" -> OtaEvent.Tombstone(long("seq"))
         "unusable" -> OtaEvent.Unusable(long("seq"))
         "canary" -> OtaEvent.Canary(getValue("enabled").jsonPrimitive.boolean)

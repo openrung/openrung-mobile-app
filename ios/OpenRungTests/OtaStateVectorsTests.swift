@@ -33,7 +33,8 @@ final class OtaStateVectorsTests: XCTestCase {
             return .installed(
                 seq: try seq(fields),
                 directory: try XCTUnwrap(fields["directory"] as? String),
-                bundleSha256: try XCTUnwrap(fields["bundleSha256"] as? String)
+                bundleSha256: try XCTUnwrap(fields["bundleSha256"] as? String),
+                canary: try XCTUnwrap(fields["canary"] as? Bool)
             )
         case "tombstone": return .tombstone(seq: try seq(fields))
         case "unusable": return .unusable(seq: try seq(fields))

@@ -58,14 +58,15 @@ final class OtaStore: @unchecked Sendable {
         return current()
     }
 
-    /// Applies one event and stores the result. Returns the state now in force.
+    /// Applies one event and stores the result. Returns the state now in force, or nil when the
+    /// change could not be stored: the event then did not happen.
     @discardableResult
-    func apply(_ event: OtaEvent) -> OtaState {
+    func apply(_ event: OtaEvent) -> OtaState? {
         lock.lock()
         defer { lock.unlock() }
         let state = current()
         let next = OtaStateMachine.apply(state, event)
-        if next != state, !write(next) { return state }
+        if next != state, !write(next) { return nil }
         return next
     }
 

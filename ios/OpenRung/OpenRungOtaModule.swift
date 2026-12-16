@@ -51,7 +51,7 @@ final class OpenRungOtaModule: NSObject {
         resolver resolve: @escaping RCTPromiseResolveBlock,
         rejecter _: @escaping RCTPromiseRejectBlock
     ) {
-        resolve(OtaBundles.store.apply(.canary(enabled: enabled)).canary)
+        resolve((OtaBundles.store.apply(.canary(enabled: enabled)) ?? OtaBundles.store.state()).canary)
     }
 
     @objc(getStatus:rejecter:)

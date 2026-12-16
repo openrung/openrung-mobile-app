@@ -91,7 +91,14 @@ android {
             // for this VPN app. A release build without the key fails (enforced by the
             // taskGraph guard below), unless a developer knowingly opts in to a throwaway
             // debug-signed local build with -PopenrungAllowDebugSignedRelease.
-            if (project.hasProperty('OPENRUNG_UPLOAD_STORE_FILE')) {
+            if (project.hasProperty('openrungAllowOtaDevEngine')) {
+                // A development engine accepts OTA bundles signed with a public test key
+                // (docs/OTA_BUNDLES.md). A build that carries one is never signed with the
+                // upload key and never has the production application id, so it can neither
+                // be uploaded nor replace a real install.
+                signingConfig signingConfigs.debug
+                applicationIdSuffix ".otadev"
+            } else if (project.hasProperty('OPENRUNG_UPLOAD_STORE_FILE')) {
                 signingConfig signingConfigs.release
             } else if (project.hasProperty('openrungAllowDebugSignedRelease')) {
                 signingConfig signingConfigs.debug
@@ -186,6 +193,30 @@ androidComponents {
 // producing a debug-signed (forgeable) "release". Runs only when a release output task
 // for this module is actually scheduled, so debug builds and `./gradlew tasks` are
 // unaffected. Opt out for a throwaway local build with -PopenrungAllowDebugSignedRelease.
+// True when the engine AAR was built with OPENRUNG_OTA_DEV_FRONT: only such an engine has the
+// OpenRungOtaDevelopmentEngine function, which gomobile turns into a method name in Libbox.class.
+boolean engineAcceptsOtaTestKey(File aar) {
+    if (!aar.exists()) {
+        return false
+    }
+    boolean found = false
+    new java.util.zip.ZipFile(aar).withCloseable { archive ->
+        def classes = archive.getEntry('classes.jar')
+        if (classes != null) {
+            new java.util.zip.ZipInputStream(archive.getInputStream(classes)).withCloseable { jar ->
+                def entry
+                while (!found && (entry = jar.nextEntry) != null) {
+                    if (entry.name == 'io/nekohasekai/libbox/Libbox.class') {
+                        found = new String(jar.readAllBytes(), 'ISO-8859-1')
+                                .contains('openRungOtaDevelopmentEngine')
+                    }
+                }
+            }
+        }
+    }
+    return found
+}
+
 gradle.taskGraph.whenReady { graph ->
     if (project.hasProperty('openrungEngineContractAar') && graph.allTasks.any {
         it.project == project && it.name.toLowerCase().contains('release')
@@ -195,8 +226,17 @@ gradle.taskGraph.whenReady { graph ->
     boolean assemblingRelease = graph.allTasks.any { task ->
         task.project == project && task.name ==~ /(?i)(assemble|bundle|package).*Release/
     }
-    boolean hasUploadKey = project.hasProperty('OPENRUNG_UPLOAD_STORE_FILE')
-    boolean allowDebugSigned = project.hasProperty('openrungAllowDebugSignedRelease')
+    boolean allowOtaDevEngine = project.hasProperty('openrungAllowOtaDevEngine')
+    if (assemblingRelease && !allowOtaDevEngine && engineAcceptsOtaTestKey(file('libs/libbox.aar'))) {
+        throw new GradleException(
+                "libs/libbox.aar is a development engine: it accepts OTA bundles signed with " +
+                "a public test key (built with OPENRUNG_OTA_DEV_FRONT). It cannot go into a " +
+                "release build. Rebuild it with android/build-libbox-release.sh, or pass " +
+                "-PopenrungAllowOtaDevEngine for a local test build (debug-signed, application " +
+                "id suffix .otadev, never distributable).")
+    }
+    boolean hasUploadKey = project.hasProperty('OPENRUNG_UPLOAD_STORE_FILE') && !allowOtaDevEngine
+    boolean allowDebugSigned = project.hasProperty('openrungAllowDebugSignedRelease') || allowOtaDevEngine
     if (assemblingRelease && !hasUploadKey && !allowDebugSigned) {
         throw new GradleException(
                 "OpenRung release build has no signing key. Set OPENRUNG_UPLOAD_* in " +

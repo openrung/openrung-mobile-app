@@ -161,7 +161,9 @@ loads, and writes that decision before it returns:
 | `pending` | That bundle, now on `trial`. |
 | `trial`, started once without a healthy report | That bundle, one more time. |
 | `trial`, started twice without a healthy report | The built-in bundle. The bundle is given up. |
-| `good` | That bundle. |
+| `good` | That bundle, and the start is counted. |
+| `good`, started five times in a row without a healthy report | The built-in bundle. The bundle is given up. |
+| A preview bundle while the preview switch is off | The built-in bundle. The bundle is dropped. |
 
 Before it loads a bundle the host checks the file against its recorded hash.
 A missing or changed file is given up. If the decision cannot be written, the
@@ -180,7 +182,10 @@ the second such start is the last.
 **While the app runs:**
 
 - JavaScript reports a healthy start once the app has stayed up for five
-  seconds (`OTA_HEALTHY_AFTER_MS`). That turns a `trial` bundle `good`.
+  seconds (`OTA_HEALTHY_AFTER_MS`). That turns a `trial` bundle `good` and
+  clears the count of unconfirmed starts. A bundle that was healthy once is
+  still counted, because the bundle itself carries the offers: one that can
+  no longer start could not otherwise be replaced.
 - An installed bundle becomes `pending` and starts at the next cold start. A
   running UI is never reloaded, and the running bundle's folder stays until
   then.
@@ -188,6 +193,10 @@ the second such start is the last.
   start.
 - An `archive` failure records the sequence number as seen. Any other failure
   changes nothing, so the same offer is tried again later.
+- An install or a tombstone whose state change cannot be written is reported
+  as a `storage` failure and did not happen: the next offer does it again.
+- Turning the preview switch off drops a preview bundle at the next start,
+  whether it was running or still pending.
 
 **Bridge module `OpenRungOta`** (both platforms; absent on desktop):
 
@@ -212,5 +221,15 @@ while an OTA bundle runs.
 Android emulator) makes either engine build script produce an engine that
 accepts the committed **test** key and fetches bundles from that origin
 alone. Anyone can sign with the test key, so such an engine is for a
-developer's own device and must never be distributed. The scripts accept
-only an origin on the build machine and refuse the variable in CI.
+developer's own device and must never be distributed. Three things keep it
+out of a release:
+
+- The scripts accept only an origin on the build machine and refuse the
+  variable in CI.
+- The engine carries a marker function, `OpenRungOtaDevelopmentEngine`.
+- Packaging looks for that marker and not at any variable. A Gradle release
+  build fails on such an AAR unless `-PopenrungAllowOtaDevEngine` is passed,
+  which forces the debug signing key and the application id suffix `.otadev`.
+  An Xcode build fails on such an XCFramework for every device build and
+  every archive; only a Debug build, or a simulator build with
+  `OPENRUNG_ALLOW_OTA_DEV_ENGINE=YES`, accepts it.

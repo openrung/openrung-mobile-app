@@ -31,7 +31,10 @@ data class OtaBundle(
     val directory: String,
     val bundleSha256: String,
     val status: OtaBundleStatus,
+    /** Starts in a row that loaded this bundle and were not followed by a healthy report. */
     val unconfirmedStarts: Int,
+    /** Whether the descriptor marked it a preview: it loads only while the preview switch is on. */
+    val canary: Boolean,
 )
 
 data class OtaState(
@@ -57,6 +60,7 @@ data class OtaState(
                     put("bundleSha256", bundle.bundleSha256)
                     put("status", bundle.status.value)
                     put("unconfirmedStarts", bundle.unconfirmedStarts)
+                    put("canary", bundle.canary)
                 }
             } ?: JsonNull,
         )
@@ -81,8 +85,7 @@ data class OtaState(
             if (root["schema"].long() != SCHEMA.toLong()) return null
             val build = root["build"].string()?.takeIf { it.isNotEmpty() } ?: return null
             val highestSeenSeq = root["highestSeenSeq"].long()?.takeIf { it >= 0 } ?: return null
-            val canary = (root["canary"] as? JsonPrimitive)
-                ?.takeIf { !it.isString }?.booleanOrNull ?: return null
+            val canary = root["canary"].boolean() ?: return null
             val current = when (val value = root["current"]) {
                 null -> return null
                 is JsonNull -> null
@@ -103,8 +106,12 @@ data class OtaState(
                 ?: return null
             val unconfirmedStarts = value["unconfirmedStarts"].long()
                 ?.takeIf { it in 0..Int.MAX_VALUE } ?: return null
-            return OtaBundle(seq, directory, bundleSha256, status, unconfirmedStarts.toInt())
+            val canary = value["canary"].boolean() ?: return null
+            return OtaBundle(seq, directory, bundleSha256, status, unconfirmedStarts.toInt(), canary)
         }
+
+        private fun JsonElement?.boolean(): Boolean? =
+            (this as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull
 
         private fun JsonElement?.long(): Long? =
             (this as? JsonPrimitive)?.takeIf { !it.isString }?.longOrNull
@@ -121,7 +128,12 @@ sealed interface OtaEvent {
     /** The running bundle reported a healthy start. */
     data class Healthy(val seq: Long) : OtaEvent
 
-    data class Installed(val seq: Long, val directory: String, val bundleSha256: String) : OtaEvent
+    data class Installed(
+        val seq: Long,
+        val directory: String,
+        val bundleSha256: String,
+        val canary: Boolean,
+    ) : OtaEvent
 
     data class Tombstone(val seq: Long) : OtaEvent
 
@@ -132,8 +144,15 @@ sealed interface OtaEvent {
 }
 
 object OtaStateMachine {
-    /** A bundle that started this many times without reporting healthy is given up. */
-    const val MAX_UNCONFIRMED_STARTS = 2
+    /** A bundle on trial that started this many times without reporting healthy is given up. */
+    const val MAX_UNCONFIRMED_TRIAL_STARTS = 2
+
+    /**
+     * A bundle that was healthy before is given more room, because closing the app before it
+     * reports is ordinary use. It is still given up: a bundle that can no longer start could not
+     * otherwise be replaced, since the bundle itself carries the offers.
+     */
+    const val MAX_UNCONFIRMED_GOOD_STARTS = 5
 
     /**
      * The state after one process start for [build], and the bundle that start loads: null means
@@ -143,20 +162,18 @@ object OtaStateMachine {
         if (state == null) return OtaState.fresh(build) to null
         if (state.build != build) return OtaState.fresh(build, state.canary) to null
         val current = state.current ?: return state to null
-        return when (current.status) {
-            OtaBundleStatus.GOOD -> state to current
+        if (current.canary && !state.canary) return state.copy(current = null) to null
+        val limit = when (current.status) {
             OtaBundleStatus.PENDING -> {
                 val trial = current.copy(status = OtaBundleStatus.TRIAL, unconfirmedStarts = 1)
-                state.copy(current = trial) to trial
+                return state.copy(current = trial) to trial
             }
-            OtaBundleStatus.TRIAL ->
-                if (current.unconfirmedStarts >= MAX_UNCONFIRMED_STARTS) {
-                    state.copy(current = null) to null
-                } else {
-                    val again = current.copy(unconfirmedStarts = current.unconfirmedStarts + 1)
-                    state.copy(current = again) to again
-                }
+            OtaBundleStatus.TRIAL -> MAX_UNCONFIRMED_TRIAL_STARTS
+            OtaBundleStatus.GOOD -> MAX_UNCONFIRMED_GOOD_STARTS
         }
+        if (current.unconfirmedStarts >= limit) return state.copy(current = null) to null
+        val again = current.copy(unconfirmedStarts = current.unconfirmedStarts + 1)
+        return state.copy(current = again) to again
     }
 
     fun apply(state: OtaState, event: OtaEvent): OtaState = when (event) {
@@ -164,7 +181,7 @@ object OtaStateMachine {
             if (state.current?.seq == event.seq) state.copy(current = null) else state
         is OtaEvent.Healthy -> {
             val current = state.current
-            if (current != null && current.seq == event.seq && current.status == OtaBundleStatus.TRIAL) {
+            if (current != null && current.seq == event.seq && current.status != OtaBundleStatus.PENDING) {
                 state.copy(current = current.copy(status = OtaBundleStatus.GOOD, unconfirmedStarts = 0))
             } else {
                 state
@@ -180,6 +197,7 @@ object OtaStateMachine {
                         bundleSha256 = event.bundleSha256,
                         status = OtaBundleStatus.PENDING,
                         unconfirmedStarts = 0,
+                        canary = event.canary,
                     ),
                 )
             } else {

@@ -17,7 +17,10 @@ struct OtaBundle: Equatable {
     var directory: String
     var bundleSha256: String
     var status: OtaBundleStatus
+    /// Starts in a row that loaded this bundle and were not followed by a healthy report.
     var unconfirmedStarts: Int
+    /// Whether the descriptor marked it a preview: it loads only while the preview switch is on.
+    var canary: Bool
 }
 
 struct OtaState: Equatable {
@@ -50,6 +53,7 @@ struct OtaState: Equatable {
                 "bundleSha256": current.bundleSha256,
                 "status": current.status.rawValue,
                 "unconfirmedStarts": current.unconfirmedStarts,
+                "canary": current.canary,
             ] as [String: Any]
         }
         return (try? JSONSerialization.data(withJSONObject: root, options: [.sortedKeys])) ?? Data()
@@ -88,7 +92,8 @@ struct OtaState: Equatable {
               let statusName = fields["status"] as? String,
               let status = OtaBundleStatus(rawValue: statusName),
               let unconfirmedStarts = integer(fields["unconfirmedStarts"]),
-              unconfirmedStarts >= 0, unconfirmedStarts <= Int64(Int32.max)
+              unconfirmedStarts >= 0, unconfirmedStarts <= Int64(Int32.max),
+              let canary = boolean(fields["canary"])
         else {
             return nil
         }
@@ -97,7 +102,8 @@ struct OtaState: Equatable {
             directory: directory,
             bundleSha256: bundleSha256,
             status: status,
-            unconfirmedStarts: Int(unconfirmedStarts)
+            unconfirmedStarts: Int(unconfirmedStarts),
+            canary: canary
         )
     }
 
@@ -141,7 +147,7 @@ enum OtaEvent: Equatable {
     case rejected(seq: Int64)
     /// The running bundle reported a healthy start.
     case healthy(seq: Int64)
-    case installed(seq: Int64, directory: String, bundleSha256: String)
+    case installed(seq: Int64, directory: String, bundleSha256: String, canary: Bool)
     case tombstone(seq: Int64)
     /// The signed archive for this sequence number can never unpack.
     case unusable(seq: Int64)
@@ -149,8 +155,13 @@ enum OtaEvent: Equatable {
 }
 
 enum OtaStateMachine {
-    /// A bundle that started this many times without reporting healthy is given up.
-    static let maxUnconfirmedStarts = 2
+    /// A bundle on trial that started this many times without reporting healthy is given up.
+    static let maxUnconfirmedTrialStarts = 2
+
+    /// A bundle that was healthy before is given more room, because closing the app before it
+    /// reports is ordinary use. It is still given up: a bundle that can no longer start could not
+    /// otherwise be replaced, since the bundle itself carries the offers.
+    static let maxUnconfirmedGoodStarts = 5
 
     /// The state after one process start for `build`, and the bundle that start loads: nil means
     /// the bundle inside the app. A missing state, or one for another build, starts fresh.
@@ -158,14 +169,16 @@ enum OtaStateMachine {
         guard var state else { return (.fresh(build: build), nil) }
         guard state.build == build else { return (.fresh(build: build, canary: state.canary), nil) }
         guard var current = state.current else { return (state, nil) }
-        switch current.status {
-        case .good:
-            return (state, current)
-        case .pending:
+        if current.canary, !state.canary {
+            state.current = nil
+            return (state, nil)
+        }
+        if current.status == .pending {
             current.status = .trial
             current.unconfirmedStarts = 1
-        case .trial:
-            guard current.unconfirmedStarts < maxUnconfirmedStarts else {
+        } else {
+            let limit = current.status == .trial ? maxUnconfirmedTrialStarts : maxUnconfirmedGoodStarts
+            guard current.unconfirmedStarts < limit else {
                 state.current = nil
                 return (state, nil)
             }
@@ -181,12 +194,12 @@ enum OtaStateMachine {
         case .rejected(let seq):
             if state.current?.seq == seq { next.current = nil }
         case .healthy(let seq):
-            if var current = state.current, current.seq == seq, current.status == .trial {
+            if var current = state.current, current.seq == seq, current.status != .pending {
                 current.status = .good
                 current.unconfirmedStarts = 0
                 next.current = current
             }
-        case .installed(let seq, let directory, let bundleSha256):
+        case .installed(let seq, let directory, let bundleSha256, let canary):
             if seq > state.highestSeenSeq {
                 next.highestSeenSeq = seq
                 next.current = OtaBundle(
@@ -194,7 +207,8 @@ enum OtaStateMachine {
                     directory: directory,
                     bundleSha256: bundleSha256,
                     status: .pending,
-                    unconfirmedStarts: 0
+                    unconfirmedStarts: 0,
+                    canary: canary
                 )
             }
         case .tombstone(let seq):

@@ -54,8 +54,9 @@ ENGINE_VERSION
 # OTA bundles signed with the committed TEST key (testdata/ota_descriptor_vectors.json)
 # and fetches them from that origin alone, so a host can be exercised end to end
 # against a local server. Anyone can sign with the test key, so such an engine
-# must never be distributed: the origin is limited to this machine, and CI refuses
-# the variable.
+# must never be distributed: the origin is limited to this machine, CI refuses
+# the variable, and the engine carries a marker (OpenRungOtaDevelopmentEngine)
+# that release packaging on both platforms refuses whatever the environment says.
 if [ -n "${OPENRUNG_OTA_DEV_FRONT:-}" ]; then
   if [ -n "${CI:-}" ] || [ -n "${GITHUB_ACTIONS:-}" ]; then
     echo "error: OPENRUNG_OTA_DEV_FRONT is refused in CI" >&2
@@ -77,6 +78,9 @@ Path(sys.argv[2]).write_text(
     "\topenRungOtaSigningKeys = []string{" + json.dumps(key) + "}\n"
     "\topenRungOtaFrontBaseURLs = []string{" + json.dumps(sys.argv[3]) + "}\n"
     "}\n"
+    "// OpenRungOtaDevelopmentEngine exists only in an engine that accepts the test key.\n"
+    "// Release packaging looks for its generated symbol and refuses the engine.\n"
+    "func OpenRungOtaDevelopmentEngine() bool { return true }\n"
 )
 OTA_DEV
   echo "WARNING: this engine accepts OTA bundles signed with the public TEST key from $OPENRUNG_OTA_DEV_FRONT. Development only; never distribute it." >&2

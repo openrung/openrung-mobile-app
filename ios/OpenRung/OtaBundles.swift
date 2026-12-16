@@ -17,8 +17,15 @@ enum OtaBundles {
     }()
 
     /// The over-the-air bundle running in this process, or nil for the one inside the app.
-    /// Decided once per process, the first time it is read.
-    static let running: OtaStore.Load? = store.start()
+    /// Decided once per process, the first time it is read. Debug builds load from the
+    /// development server, so they never start a bundle or count a trial.
+    static let running: OtaStore.Load? = {
+        #if DEBUG
+        return nil
+        #else
+        return store.start()
+        #endif
+    }()
 
     static func makeOperation() -> NativeOtaOperation? {
         guard let operation = LibboxNewOpenRungOtaOperationForIOS(
@@ -62,7 +69,8 @@ private final class LibboxOtaOperation: NativeOtaOperation, @unchecked Sendable 
             action: result.action(),
             seq: result.seq(),
             directory: result.directory(),
-            bundleSha256: result.bundleSHA256()
+            bundleSha256: result.bundleSHA256(),
+            canary: result.canary()
         )
     }
 
