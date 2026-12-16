@@ -159,12 +159,18 @@ jobs:
         # and key; build.gradle turns off its splits so Play installs one monolithic APK.
         run: ./gradlew :app:assembleRelease :app:bundleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon --stacktrace
 
-      - name: Verify signing (must be the real upload key, not the debug key)
+      # Some vendor installers refuse an APK without the v1 (JAR) signature, so the
+      # sideloaded APK must carry v1, v2 and v3 (see signingConfigs.release).
+      # --min-sdk-version 23 makes apksigner check v1 too; for minSdk >= 24 it skips v1.
+      - name: Verify signing (real upload key, v1 + v2 + v3 schemes)
         run: |
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          certs=$("$BT/apksigner" verify --print-certs android/app/build/outputs/apk/release/app-release.apk)
-          echo "$certs" | grep -i "certificate DN"
-          echo "$certs" | grep -qi "CN=OpenRung" || { echo "::error::APK is not signed with the OpenRung upload key"; exit 1; }
+          out=$("$BT/apksigner" verify -v --print-certs --min-sdk-version 23 android/app/build/outputs/apk/release/app-release.apk 2>&1) || { echo "$out"; echo "::error::apksigner verification failed"; exit 1; }
+          echo "$out" | grep -iE "certificate DN|Verified using v[123] scheme"
+          echo "$out" | grep -qi "CN=OpenRung" || { echo "::error::APK is not signed with the OpenRung upload key"; exit 1; }
+          for v in 1 2 3; do
+            echo "$out" | grep -q "Verified using v$v scheme.*: true" || { echo "::error::APK is missing the v$v signature"; exit 1; }
+          done
 
       # Play rejects an AAB that is not signed with the registered upload key, and a bundle
       # with other-ABI slices would put them back on every install (no splits).
