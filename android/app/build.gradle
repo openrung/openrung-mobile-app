@@ -49,7 +49,7 @@ android {
         applicationId "com.openrung.mobile"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 22
+        versionCode 23
         versionName appVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -71,6 +71,14 @@ android {
                 storePassword OPENRUNG_UPLOAD_STORE_PASSWORD
                 keyAlias OPENRUNG_UPLOAD_KEY_ALIAS
                 keyPassword OPENRUNG_UPLOAD_KEY_PASSWORD
+                // Sign the sideloaded APK with every scheme. With minSdk >= 24 the
+                // Android Gradle plugin drops v1 (JAR) signing by default; stock Android
+                // does not need it, but some vendor installers (seen on vivo OriginOS)
+                // refuse an APK without the v1 certificate as "lacking a developer
+                // certificate". v3 matches what Play-generated APKs carry.
+                enableV1Signing true
+                enableV2Signing true
+                enableV3Signing true
             }
         }
     }
