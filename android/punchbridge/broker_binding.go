@@ -784,6 +784,12 @@ func addOpenRungManifestHeaders(request *http.Request, options brokerapi.Options
 	request.Header.Set("Accept", "application/json")
 	request.Header.Set("Cache-Control", "no-cache, no-store")
 	request.Header.Set("Pragma", "no-cache")
+	addOpenRungClientHeaders(request, options)
+}
+
+// addOpenRungClientHeaders sets the app-version and platform headers every
+// direct request from this binding to a broker front carries.
+func addOpenRungClientHeaders(request *http.Request, options brokerapi.Options) {
 	if value := strings.TrimSpace(options.AppVersion); value != "" {
 		request.Header.Set("X-OpenRung-App-Version", value)
 	}
