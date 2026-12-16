@@ -102,8 +102,9 @@ takes the manifest's `ota` list verbatim and does this:
 Unpacking accepts regular files and directories only. Names must be relative
 slash paths with no `..`, backslash, colon or control character. A file may
 appear once. There are limits of 512 entries and 32 MiB unpacked. `bundle.hbc`
-must exist at the root and must not be empty. Anything else rejects the whole
-archive and leaves nothing behind.
+must exist at the root and must not be empty. The gzip stream is read to its
+end, so its own checksum and length are checked too. Anything else rejects
+the whole archive and leaves nothing behind.
 
 | `Action()` | Meaning |
 | --- | --- |
@@ -114,8 +115,9 @@ archive and leaves nothing behind.
 A failed result has an `ErrorKind()`: the broker operation's network kinds,
 or `verification` (no acceptable signature or descriptor), `integrity` (no
 front served the signed bytes), `archive` (the signed archive breaks the
-unpack rules), `storage`, `validation`. After a failure the app keeps the
-bundle it has.
+unpack rules), `storage` (the volume refused a write or the move into
+place; the same bundle can be offered again), `validation`. After a failure
+the app keeps the bundle it has.
 
 What the binding leaves to the host:
 

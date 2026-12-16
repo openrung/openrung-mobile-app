@@ -301,7 +301,8 @@ func (o *openRungOtaOperation) Apply(
 		storeDir,
 		fmt.Sprintf("%d-%s", descriptor.seq, descriptor.sha256[:16]),
 	)
-	if err := os.RemoveAll(directory); err == nil {
+	err = os.RemoveAll(directory)
+	if err == nil {
 		err = os.Rename(incoming, directory)
 	}
 	if err != nil {
@@ -635,6 +636,11 @@ func unpackOpenRungOtaArchive(archive []byte, destination string) (string, error
 			return "", invalid
 		}
 	}
+	// The tar reader stops at the end marker. Reading on to the end of the
+	// stream is what makes gzip check its trailing checksum and length.
+	if _, err := io.Copy(io.Discard, bounded); err != nil || bounded.N <= 0 {
+		return "", invalid
+	}
 	if bundleSHA256 == "" {
 		return "", invalid
 	}
@@ -679,17 +685,48 @@ func writeOpenRungOtaFile(target string, source io.Reader, size int64) (string, 
 		}
 		return "", storage
 	}
-	hash := sha256.New()
-	written, copyErr := io.Copy(io.MultiWriter(file, hash), io.LimitReader(source, size))
+	digest, copyErr := copyOpenRungOtaEntry(file, source, size)
 	syncErr := file.Sync()
 	closeErr := file.Close()
-	if copyErr != nil || written != size {
-		return "", openRungClassifiedError("archive")
+	if copyErr != nil {
+		return "", copyErr
 	}
 	if syncErr != nil || closeErr != nil {
 		return "", storage
 	}
+	return digest, nil
+}
+
+// copyOpenRungOtaEntry copies exactly size bytes and returns their hash. A
+// failed or short read is the archive's fault; a failed write is the
+// volume's, and the host may try that bundle again.
+func copyOpenRungOtaEntry(destination io.Writer, source io.Reader, size int64) (string, error) {
+	hash := sha256.New()
+	target := &openRungOtaEntryWriter{destination: destination}
+	written, err := io.Copy(io.MultiWriter(target, hash), io.LimitReader(source, size))
+	if target.failed {
+		return "", openRungClassifiedError("storage")
+	}
+	if err != nil || written != size {
+		return "", openRungClassifiedError("archive")
+	}
 	return hex.EncodeToString(hash.Sum(nil)), nil
+}
+
+type openRungOtaEntryWriter struct {
+	destination io.Writer
+	failed      bool
+}
+
+func (w *openRungOtaEntryWriter) Write(data []byte) (int, error) {
+	written, err := w.destination.Write(data)
+	if err == nil && written < len(data) {
+		err = io.ErrShortWrite
+	}
+	if err != nil {
+		w.failed = true
+	}
+	return written, err
 }
 
 // removeOpenRungOtaIncoming clears what an interrupted offer left behind.

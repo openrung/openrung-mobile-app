@@ -897,3 +897,99 @@ func TestOpenRungOtaCommittedVectorsVerify(t *testing.T) {
 		})
 	}
 }
+
+func TestOpenRungOtaReportsAFailedMoveIntoPlace(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root removes a read-only directory's contents")
+	}
+	signer := newTestOpenRungOtaSigner(0x11)
+	archive := testOpenRungOtaGoodArchive(t)
+	digest := sha256.Sum256(archive)
+	revision := "3-" + hex.EncodeToString(digest[:])[:16]
+	storeDir := t.TempDir()
+	locked := filepath.Join(storeDir, revision, "locked")
+	if err := os.MkdirAll(locked, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(locked, "kept"), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(locked, 0o500); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(locked, 0o700) })
+
+	front := newTestOpenRungOtaFront(t, testOpenRungOtaServe(archive))
+	result := testOpenRungOtaApply(newTestOpenRungOtaOperation(signer, front), storeDir,
+		signer.envelope(testOpenRungOtaInstallPayload(archive, nil)))
+	if result.Succeeded() || result.ErrorKind() != "storage" ||
+		result.Directory() != "" || result.BundlePath() != "" {
+		t.Fatalf("result = %v %q %q", result.Succeeded(), result.ErrorKind(), result.BundlePath())
+	}
+	if got := testOpenRungOtaStoreEntries(t, storeDir); !reflect.DeepEqual(got, []string{revision}) {
+		t.Fatalf("store holds %v after a failed move", got)
+	}
+}
+
+func TestOpenRungOtaChecksTheGzipTrailer(t *testing.T) {
+	signer := newTestOpenRungOtaSigner(0x11)
+	good := testOpenRungOtaGoodArchive(t)
+	for name, offset := range map[string]int{
+		"checksum": len(good) - 8,
+		"length":   len(good) - 1,
+	} {
+		t.Run(name, func(t *testing.T) {
+			archive := append([]byte{}, good...)
+			archive[offset] ^= 0xff
+			front := newTestOpenRungOtaFront(t, testOpenRungOtaServe(archive))
+			storeDir := t.TempDir()
+			result := testOpenRungOtaApply(newTestOpenRungOtaOperation(signer, front), storeDir,
+				signer.envelope(testOpenRungOtaInstallPayload(archive, nil)))
+			if result.Succeeded() || result.ErrorKind() != "archive" {
+				t.Fatalf("result = %v %q", result.Succeeded(), result.ErrorKind())
+			}
+			if got := testOpenRungOtaStoreEntries(t, storeDir); len(got) != 0 {
+				t.Fatalf("store holds %v after a rejected archive", got)
+			}
+		})
+	}
+}
+
+type testOpenRungOtaFailingWriter struct {
+	accept int
+	err    error
+}
+
+func (w *testOpenRungOtaFailingWriter) Write(data []byte) (int, error) {
+	if len(data) <= w.accept {
+		w.accept -= len(data)
+		return len(data), nil
+	}
+	written := w.accept
+	w.accept = 0
+	return written, w.err
+}
+
+func TestOpenRungOtaTellsAFullVolumeFromABadArchive(t *testing.T) {
+	kindOf := func(err error) string {
+		return classifyOpenRungBrokerError(nil, err).errorKind
+	}
+	for name, writer := range map[string]*testOpenRungOtaFailingWriter{
+		"write error": {accept: 3, err: fmt.Errorf("no space left on device")},
+		"short write": {accept: 3},
+	} {
+		if _, err := copyOpenRungOtaEntry(writer, strings.NewReader("bytecode"), 8); kindOf(err) != "storage" {
+			t.Fatalf("%s: kind = %q, want storage", name, kindOf(err))
+		}
+	}
+	var sink bytes.Buffer
+	if _, err := copyOpenRungOtaEntry(&sink, strings.NewReader("short"), 8); kindOf(err) != "archive" {
+		t.Fatalf("truncated source: kind = %q, want archive", kindOf(err))
+	}
+	sink.Reset()
+	digest, err := copyOpenRungOtaEntry(&sink, strings.NewReader("bytecode and more"), 8)
+	want := sha256.Sum256([]byte("bytecode"))
+	if err != nil || sink.String() != "bytecode" || digest != hex.EncodeToString(want[:]) {
+		t.Fatalf("copy = %q %q %v", sink.String(), digest, err)
+	}
+}
