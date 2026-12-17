@@ -215,6 +215,51 @@ The list is passed as text and never read on this side. The Debug screen
 carries the preview switch, and About shows `· r<seq>` next to the version
 while an OTA bundle runs.
 
+## Building and signing
+
+`scripts/ota.mjs` is the one way a bundle is built and a descriptor signed.
+It uses only Node built-ins.
+
+| Command | What it does |
+| --- | --- |
+| `build --platform android\|ios` | Builds the archive for this checkout and prints its hash, size, the build it is for and its content digest. |
+| `digest ARCHIVE` | Prints the content digest of an archive. |
+| `sign --platform P --seq N --archive ARCHIVE [--canary]` | Signs a descriptor and writes `release/ota/<platform>-<build>.json`. |
+| `sign --platform P --seq N --tombstone` | Signs a tombstone the same way. |
+| `check` | Verifies the signing vectors and every descriptor under `release/ota`. Runs in CI (`npm run ota:check`). |
+| `keygen` | Prints a new keypair. |
+
+**The build recipe is fixed**, because anything else gives a different
+bundle without any error:
+
+- `node_modules` must equal `package-lock.json`. `build` refuses otherwise;
+  run `npm ci` first.
+- The release bundle command with a source map, assets written beside the
+  bundle.
+- The Hermes compiler with `-O -output-source-map` and a relative input name.
+- A plain `tar` of regular files in sorted order, with no owner and no time.
+
+On Android the bytecode this produces is byte for byte the bundle inside a
+release APK built from the same source.
+
+**Two hashes, for two jobs.** The archive's SHA-256 is what the descriptor
+signs and what the app checks. It depends on the compressor, so two machines
+that build the same source get different archives. The **content digest** is
+a hash over every file's name, size and hash. It ignores compression, so it
+is what two builds are compared by: a build on another machine or in CI that
+prints the same content digest holds the same files.
+
+**Signing.** The seed is read from `OPENRUNG_OTA_SIGNING_SEED_B64` for that
+one command and from nowhere else. `sign` refuses a seed whose public key is
+not pinned in the binding, since no app would accept the result, and it
+refuses an archive the app could not unpack. `check` fails on a committed
+descriptor that does not verify against a pinned key, or that sits in a file
+named for another platform or build.
+
+`testdata/ota_tool_archive.tar.gz` is a small archive written by the tool. A
+test of the tool pins its contents, and a test of the binding unpacks it, so
+the two cannot drift apart on the format.
+
 ## Exercising it locally
 
 `OPENRUNG_OTA_DEV_FRONT=http://127.0.0.1:<port>` (or `10.0.2.2` for the

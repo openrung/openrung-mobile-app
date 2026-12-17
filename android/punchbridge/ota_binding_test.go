@@ -999,3 +999,37 @@ func TestOpenRungOtaTellsAFullVolumeFromABadArchive(t *testing.T) {
 		t.Fatalf("copy = %q %q %v", sink.String(), digest, err)
 	}
 }
+
+// testdata/ota_tool_archive.tar.gz is written by scripts/ota.mjs, the tool that builds the
+// archives an operator signs. Its own test pins the tar inside to what the tool writes today, so
+// this proves the binding unpacks the tool's format, long names included.
+func TestOpenRungOtaUnpacksTheBuildToolsArchive(t *testing.T) {
+	archive, err := os.ReadFile(filepath.Join("..", "..", "testdata", "ota_tool_archive.tar.gz"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	destination := t.TempDir()
+	bundleSHA256, err := unpackOpenRungOtaArchive(archive, destination)
+	if err != nil {
+		t.Fatalf("unpack: %v", err)
+	}
+	bundleDigest := sha256.Sum256([]byte("bytecode"))
+	if bundleSHA256 != hex.EncodeToString(bundleDigest[:]) {
+		t.Fatalf("bundle sha = %q", bundleSHA256)
+	}
+	longName := "assets/node_modules/@scope/" + strings.Repeat("deep/", 14) + "heading@2x.png"
+	if len(longName) <= 100 {
+		t.Fatal("the fixture must hold a name too long for one tar name field")
+	}
+	for name, want := range map[string]string{
+		"bundle.hbc":                         "bytecode",
+		"drawable-mdpi/src_assets_image.png": "png",
+		longName:                             "a name longer than one hundred bytes",
+		"raw/empty.xml":                      "",
+	} {
+		got, err := os.ReadFile(filepath.Join(destination, filepath.FromSlash(name)))
+		if err != nil || string(got) != want {
+			t.Fatalf("%s = %q, %v", name, got, err)
+		}
+	}
+}

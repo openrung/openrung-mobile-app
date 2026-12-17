@@ -52,3 +52,11 @@ Validate locally before pushing:
 ```bash
 node scripts/update-manifest.mjs check
 ```
+
+## Over-the-air bundle descriptors
+
+`release/ota/<platform>-<build>.json` holds the signed descriptor of the
+over-the-air UI bundle for one build, written by `node scripts/ota.mjs sign`
+(see `docs/OTA_BUNDLES.md`). `npm run ota:check` verifies each one against
+the keys pinned in the binding. Nothing publishes them yet.
+
