@@ -226,10 +226,14 @@ out of a release:
 
 - The scripts accept only an origin on the build machine and refuse the
   variable in CI.
-- The engine carries a marker function, `OpenRungOtaDevelopmentEngine`.
-- Packaging looks for that marker and not at any variable. A Gradle release
-  build fails on such an AAR unless `-PopenrungAllowOtaDevEngine` is passed,
-  which forces the debug signing key and the application id suffix `.otadev`.
-  An Xcode build fails on such an XCFramework for every device build and
-  every archive; only a Debug build, or a simulator build with
-  `OPENRUNG_ALLOW_OTA_DEV_ENGINE=YES`, accepts it.
+- The binding exports exactly one marker, `OpenRungOtaProductionEngine` or
+  `OpenRungOtaDevelopmentEngine`.
+- Gradle and Xcode run `scripts/check-ota-engine.py` against the generated
+  binding. Release packaging requires the production marker. Rebuild older
+  engines with the platform's `build-libbox-release.sh` before packaging.
+
+For local testing, `-PopenrungAllowOtaDevEngine` lets Android use a development
+engine with the debug signing key and the application id suffix `.otadev`.
+On iOS only simulator builds accept a development engine, in Debug or with
+`OPENRUNG_ALLOW_OTA_DEV_ENGINE=YES`. Device builds and archives always require
+a production engine, including Debug archives.

@@ -7,6 +7,7 @@ on:
       - 'android/build-libbox-release.sh'
       - 'ios/build-libbox-release.sh'
       - 'scripts/graft-engine-binding.sh'
+      - 'scripts/*-ota-engine.py'
       - 'scripts/patch-singbox-source.sh'
       - 'scripts/singbox-patches/**'
       - 'SINGBOX_VERSION'
@@ -23,6 +24,7 @@ on:
       - 'android/build-libbox-release.sh'
       - 'ios/build-libbox-release.sh'
       - 'scripts/graft-engine-binding.sh'
+      - 'scripts/*-ota-engine.py'
       - 'scripts/patch-singbox-source.sh'
       - 'scripts/singbox-patches/**'
       - 'SINGBOX_VERSION'
@@ -47,5 +49,7 @@ jobs:
         run: go test -race ./...
       - name: Run A4 vectors through the engine binding
         run: python3 scripts/test-engine-vectors.py -race
+      - name: Test OTA engine packaging checks
+        run: python3 scripts/test-ota-engine.py
       - name: Check native release build scripts
         run: bash -n android/build-libbox-release.sh ios/build-libbox-release.sh scripts/graft-engine-binding.sh scripts/patch-singbox-source.sh

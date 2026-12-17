@@ -691,7 +691,7 @@
 			buildConfigurationList = F19D0D1C8CB7FB1B6B178E82 /* Build configuration list for PBXNativeTarget "OpenRung" */;
 			buildPhases = (
 				0EE97AD342E3F6E876BA0671 /* [CP] Check Pods Manifest.lock */,
-				2B157E1D7B53A529ECF8C67A /* Refuse a development engine */,
+				2B157E1D7B53A529ECF8C67A /* Check OTA engine */,
 				BC3282E3662088C7CF8F8BC7 /* Sources */,
 				7272F5C7D4F2765DAB69942D /* Resources */,
 				6E9C330AAB907426FF017F77 /* Frameworks */,
@@ -865,7 +865,7 @@
 			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
 			showEnvVarsInLog = 0;
 		};
-		2B157E1D7B53A529ECF8C67A /* Refuse a development engine */ = {
+		2B157E1D7B53A529ECF8C67A /* Check OTA engine */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
@@ -875,14 +875,14 @@
 			);
 			inputPaths = (
 			);
-			name = "Refuse a development engine";
+			name = "Check OTA engine";
 			outputFileListPaths = (
 			);
 			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "set -e\nif ! grep -rqs --include='*.h' 'LibboxOpenRungOtaDevelopmentEngine' \"$SRCROOT/ThirdParty/Libbox.xcframework\"; then\n  exit 0\nfi\nif [ \"$CONFIGURATION\" = \"Debug\" ]; then\n  echo \"warning: ThirdParty/Libbox.xcframework is a development engine (it accepts the OTA test key)\"\n  exit 0\nfi\nif [ \"$PLATFORM_NAME\" = \"iphonesimulator\" ] && [ \"$ACTION\" != \"install\" ] && [ \"${OPENRUNG_ALLOW_OTA_DEV_ENGINE:-}\" = \"YES\" ]; then\n  echo \"warning: building a simulator test app with a development engine (it accepts the OTA test key)\"\n  exit 0\nfi\necho \"error: ThirdParty/Libbox.xcframework is a development engine: it accepts OTA bundles signed with a public test key. Rebuild it with ios/build-libbox-release.sh before a device build or an archive.\"\nexit 1\n";
+			shellScript = "python3 \"$SRCROOT/../scripts/check-ota-engine.py\" \"$SRCROOT/ThirdParty/Libbox.xcframework\"\n";
 		};
 		57E68FF2417C38C39435001C /* [CP] Copy Pods Resources */ = {
 			isa = PBXShellScriptBuildPhase;

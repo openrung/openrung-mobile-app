@@ -55,8 +55,7 @@ ENGINE_VERSION
 # and fetches them from that origin alone, so a host can be exercised end to end
 # against a local server. Anyone can sign with the test key, so such an engine
 # must never be distributed: the origin is limited to this machine, CI refuses
-# the variable, and the engine carries a marker (OpenRungOtaDevelopmentEngine)
-# that release packaging on both platforms refuses whatever the environment says.
+# the variable, and packaging checks the mode exported by the generated binding.
 if [ -n "${OPENRUNG_OTA_DEV_FRONT:-}" ]; then
   if [ -n "${CI:-}" ] || [ -n "${GITHUB_ACTIONS:-}" ]; then
     echo "error: OPENRUNG_OTA_DEV_FRONT is refused in CI" >&2
@@ -67,7 +66,7 @@ if [ -n "${OPENRUNG_OTA_DEV_FRONT:-}" ]; then
     exit 1
   fi
   python3 - "$(dirname "$package_json")/testdata/ota_descriptor_vectors.json" \
-    "$libbox_dest/openrung_ota_dev.go" "$OPENRUNG_OTA_DEV_FRONT" <<'OTA_DEV'
+    "$libbox_dest/openrung_ota_mode.go" "$OPENRUNG_OTA_DEV_FRONT" <<'OTA_DEV'
 import json
 from pathlib import Path
 import sys
@@ -84,5 +83,11 @@ Path(sys.argv[2]).write_text(
 )
 OTA_DEV
   echo "WARNING: this engine accepts OTA bundles signed with the public TEST key from $OPENRUNG_OTA_DEV_FRONT. Development only; never distribute it." >&2
-fi
+else
+  cat > "$libbox_dest/openrung_ota_mode.go" <<'OTA_PRODUCTION'
+package libbox
 
+// OpenRungOtaProductionEngine marks an engine built without the OTA test key.
+func OpenRungOtaProductionEngine() bool { return true }
+OTA_PRODUCTION
+fi

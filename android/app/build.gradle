@@ -189,34 +189,22 @@ androidComponents {
     }
 }
 
+// Inspect the AAR on every release build, including builds that reuse a cached engine.
+// The development exception also forces debug signing and a separate application id above.
+def checkOtaEngine = tasks.register("checkOtaEngine", Exec) {
+    commandLine "python3", "$rootDir/../scripts/check-ota-engine.py", file("libs/libbox.aar")
+    if (project.hasProperty("openrungAllowOtaDevEngine")) {
+        args "--allow-development"
+    }
+}
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    dependsOn checkOtaEngine
+}
+
 // Refuse to *assemble* a release without a real signing key rather than silently
 // producing a debug-signed (forgeable) "release". Runs only when a release output task
 // for this module is actually scheduled, so debug builds and `./gradlew tasks` are
 // unaffected. Opt out for a throwaway local build with -PopenrungAllowDebugSignedRelease.
-// True when the engine AAR was built with OPENRUNG_OTA_DEV_FRONT: only such an engine has the
-// OpenRungOtaDevelopmentEngine function, which gomobile turns into a method name in Libbox.class.
-boolean engineAcceptsOtaTestKey(File aar) {
-    if (!aar.exists()) {
-        return false
-    }
-    boolean found = false
-    new java.util.zip.ZipFile(aar).withCloseable { archive ->
-        def classes = archive.getEntry('classes.jar')
-        if (classes != null) {
-            new java.util.zip.ZipInputStream(archive.getInputStream(classes)).withCloseable { jar ->
-                def entry
-                while (!found && (entry = jar.nextEntry) != null) {
-                    if (entry.name == 'io/nekohasekai/libbox/Libbox.class') {
-                        found = new String(jar.readAllBytes(), 'ISO-8859-1')
-                                .contains('openRungOtaDevelopmentEngine')
-                    }
-                }
-            }
-        }
-    }
-    return found
-}
-
 gradle.taskGraph.whenReady { graph ->
     if (project.hasProperty('openrungEngineContractAar') && graph.allTasks.any {
         it.project == project && it.name.toLowerCase().contains('release')
@@ -227,14 +215,6 @@ gradle.taskGraph.whenReady { graph ->
         task.project == project && task.name ==~ /(?i)(assemble|bundle|package).*Release/
     }
     boolean allowOtaDevEngine = project.hasProperty('openrungAllowOtaDevEngine')
-    if (assemblingRelease && !allowOtaDevEngine && engineAcceptsOtaTestKey(file('libs/libbox.aar'))) {
-        throw new GradleException(
-                "libs/libbox.aar is a development engine: it accepts OTA bundles signed with " +
-                "a public test key (built with OPENRUNG_OTA_DEV_FRONT). It cannot go into a " +
-                "release build. Rebuild it with android/build-libbox-release.sh, or pass " +
-                "-PopenrungAllowOtaDevEngine for a local test build (debug-signed, application " +
-                "id suffix .otadev, never distributable).")
-    }
     boolean hasUploadKey = project.hasProperty('OPENRUNG_UPLOAD_STORE_FILE') && !allowOtaDevEngine
     boolean allowDebugSigned = project.hasProperty('openrungAllowDebugSignedRelease') || allowOtaDevEngine
     if (assemblingRelease && !hasUploadKey && !allowDebugSigned) {

@@ -100,28 +100,11 @@ targets:
           - "-ObjC"
           - "-lc++"
     preBuildScripts:
-      # An engine built with OPENRUNG_OTA_DEV_FRONT accepts OTA bundles signed with a public
-      # test key (docs/OTA_BUNDLES.md). Only such an engine declares
-      # LibboxOpenRungOtaDevelopmentEngine. It may run in a Debug build, and in a simulator
-      # build that asks for it by name; it never goes into a device build or an archive.
-      - name: Refuse a development engine
+      - name: Check OTA engine
         shell: /bin/sh
         basedOnDependencyAnalysis: false
         script: |
-          set -e
-          if ! grep -rqs --include='*.h' 'LibboxOpenRungOtaDevelopmentEngine' "$SRCROOT/ThirdParty/Libbox.xcframework"; then
-            exit 0
-          fi
-          if [ "$CONFIGURATION" = "Debug" ]; then
-            echo "warning: ThirdParty/Libbox.xcframework is a development engine (it accepts the OTA test key)"
-            exit 0
-          fi
-          if [ "$PLATFORM_NAME" = "iphonesimulator" ] && [ "$ACTION" != "install" ] && [ "${OPENRUNG_ALLOW_OTA_DEV_ENGINE:-}" = "YES" ]; then
-            echo "warning: building a simulator test app with a development engine (it accepts the OTA test key)"
-            exit 0
-          fi
-          echo "error: ThirdParty/Libbox.xcframework is a development engine: it accepts OTA bundles signed with a public test key. Rebuild it with ios/build-libbox-release.sh before a device build or an archive."
-          exit 1
+          python3 "$SRCROOT/../scripts/check-ota-engine.py" "$SRCROOT/ThirdParty/Libbox.xcframework"
     postBuildScripts:
       # Verbatim from the RN template pbxproj. CocoaPods appends its own [CP] phases on
       # pod install, matching the template's phase set.
