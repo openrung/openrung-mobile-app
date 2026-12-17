@@ -75,6 +75,7 @@ export const zhCN: Partial<Strings> = {
   debugSettingTitle: '调试',
   debugSettingSubtitle: '连接控制台与诊断信息。',
   debugTitle: '调试控制台',
+  debugOtaPreview: '预览界面更新',
 
   // Open-source licenses.
   licensesSettingTitle: '开源许可',

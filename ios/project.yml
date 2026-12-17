@@ -99,6 +99,12 @@ targets:
           - "$(inherited)"
           - "-ObjC"
           - "-lc++"
+    preBuildScripts:
+      - name: Check OTA engine
+        shell: /bin/sh
+        basedOnDependencyAnalysis: false
+        script: |
+          python3 "$SRCROOT/../scripts/check-ota-engine.py" "$SRCROOT/ThirdParty/Libbox.xcframework"
     postBuildScripts:
       # Verbatim from the RN template pbxproj. CocoaPods appends its own [CP] phases on
       # pod install, matching the template's phase set.
@@ -249,6 +255,10 @@ targets:
     sources:
       - path: OpenRungTests
       - path: OpenRung/OpenRungBrokerCoordinator.swift
+      # Over-the-air bundle state rules, store and offer runner (no Libbox, no React).
+      - path: OpenRung/OtaState.swift
+      - path: OpenRung/OtaStore.swift
+      - path: OpenRung/OtaOffers.swift
       - path: PacketTunnel/PacketTunnelEngineHost.swift
       - path: PacketTunnel/EngineNetworkObserver.swift
       - path: PacketTunnel/EngineOperationRunner.swift

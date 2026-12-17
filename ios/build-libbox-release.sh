@@ -501,6 +501,17 @@ for slice in ios-arm64 ios-arm64_x86_64-simulator; do
       exit 1
     fi
   done
+  for ota_symbol in \
+    'LibboxNewOpenRungOtaOperationForIOS' \
+    'LibboxOpenRungOtaResult' \
+    'highestSeenSeq:' \
+    ')bundleSHA256;' \
+    ')bundlePath;'; do
+    if ! grep -Fq "$ota_symbol" "$header"; then
+      echo "error: Apple build is missing generated OTA symbol in $slice: $ota_symbol" >&2
+      exit 1
+    fi
+  done
 done
 
 # The Go engine ships ONCE: the LibboxKit dynamic framework force-loads the

@@ -10,6 +10,7 @@ const mockMemoryStore = new Map<string, string>();
 const mockFetchUpdateManifest = jest.fn();
 const mockInstallSource = jest.fn<Promise<'play' | 'default' | 'unknown'>, []>();
 const mockOpenPlayListing = jest.fn<Promise<void>, []>();
+const mockOfferOtaBundles = jest.fn<Promise<void>, [string]>();
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
   __esModule: true,
@@ -27,6 +28,10 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 jest.mock('../../src/native/OpenRungInstallSource', () => ({
   installSource: () => mockInstallSource(),
   openPlayListing: () => mockOpenPlayListing(),
+}));
+
+jest.mock('../../src/native/OpenRungOta', () => ({
+  offerOtaBundles: (offers: string) => mockOfferOtaBundles(offers),
 }));
 
 jest.mock('../../src/net/updateManifestClient', () => ({
@@ -94,6 +99,8 @@ beforeEach(() => {
   mockInstallSource.mockResolvedValue('default');
   mockOpenPlayListing.mockReset();
   mockOpenPlayListing.mockResolvedValue();
+  mockOfferOtaBundles.mockReset();
+  mockOfferOtaBundles.mockResolvedValue();
 });
 
 afterEach(() => {
@@ -262,6 +269,79 @@ describe('refreshUpdateManifest', () => {
 
     expect(getSnapshot().update.latestVersion).toBe('8.8.8');
     expect(getSnapshot().update.verified).toBe(false);
+  });
+});
+
+describe('over-the-air bundle offers', () => {
+  const offers = [{ schema: 1, payload_b64: 'AA==', sig: 'ed25519;0;AA==' }];
+
+  it('hands a verified manifest\'s ota list to native, verbatim', async () => {
+    mockFetchReturning(envelopeFor(iosPayload({ latest: '9.9.9', ota: offers })));
+    await refreshUpdateManifest(true);
+    expect(mockOfferOtaBundles).toHaveBeenCalledTimes(1);
+    expect(mockOfferOtaBundles).toHaveBeenCalledWith(JSON.stringify(offers));
+  });
+
+  it('never offers from an unsigned manifest', async () => {
+    mockFetchReturning(
+      envelopeFor(iosPayload({ latest: '9.9.9', ota: offers }), { omitSig: true }),
+    );
+    await refreshUpdateManifest(true);
+    expect(mockOfferOtaBundles).not.toHaveBeenCalled();
+  });
+
+  it('reads only its own platform section', async () => {
+    mockFetchReturning(
+      envelopeFor(manifestPayload({ ios: { latest: '9.9.9' }, android: { latest: '9.9.9', ota: offers } })),
+    );
+    await refreshUpdateManifest(true);
+    expect(mockOfferOtaBundles).not.toHaveBeenCalled();
+  });
+
+  it('offers nothing for a manifest without a list, or with one that is not a list', async () => {
+    mockFetchReturning(envelopeFor(iosPayload({ latest: '9.9.9' })));
+    await refreshUpdateManifest(true);
+    mockFetchReturning(
+      envelopeFor(
+        iosPayload({ latest: '9.9.9', ota: { payload_b64: 'AA==' } }, { generated_at: '2031-01-01T00:00:00Z' }),
+      ),
+    );
+    await refreshUpdateManifest(true);
+    mockFetchReturning(
+      envelopeFor(iosPayload({ latest: '9.9.9', ota: [] }, { generated_at: '2032-01-01T00:00:00Z' })),
+    );
+    await refreshUpdateManifest(true);
+    expect(mockOfferOtaBundles).not.toHaveBeenCalled();
+  });
+
+  it('keeps offering from the verified cache when a front serves an unsigned copy', async () => {
+    mockFetchReturning(envelopeFor(iosPayload({ latest: '9.9.9', ota: offers })));
+    await refreshUpdateManifest(true);
+    mockFetchReturning(
+      envelopeFor(iosPayload({ latest: '9.9.9', ota: [{ other: true }] }), { omitSig: true }),
+    );
+    await refreshUpdateManifest(true);
+    expect(mockOfferOtaBundles.mock.calls).toEqual([[JSON.stringify(offers)]]);
+  });
+
+  it('offers the cached manifest at launch, before any fetch', async () => {
+    mockMemoryStore.set(
+      UPDATE_MANIFEST_STORAGE_KEY,
+      envelopeFor(iosPayload({ latest: '9.9.9', ota: offers })),
+    );
+    mockMemoryStore.set(UPDATE_CHECKED_AT_STORAGE_KEY, String(Date.now()));
+    const stop = startUpdateCheck();
+    await flush();
+    expect(mockFetchUpdateManifest).not.toHaveBeenCalled();
+    expect(mockOfferOtaBundles).toHaveBeenCalledWith(JSON.stringify(offers));
+    stop();
+  });
+
+  it('still completes the check when native rejects the offer', async () => {
+    mockOfferOtaBundles.mockRejectedValue(new Error('native failure'));
+    mockFetchReturning(envelopeFor(iosPayload({ latest: '9.9.9', ota: offers })));
+    await expect(refreshUpdateManifest(true)).resolves.toBeUndefined();
+    expect(getSnapshot().update.tier).not.toBe('none');
   });
 });
 

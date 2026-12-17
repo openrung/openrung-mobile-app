@@ -188,6 +188,35 @@ describe('decodeUpdateEnvelope — lenient payload rules', () => {
     expect(decode({ android: 'nope' }).manifest.android).toBeNull();
   });
 
+  it('keeps a section\'s ota list as JSON text without reading it', () => {
+    const offers = [{ schema: 1, payload_b64: 'AA==', sig: 'ed25519;0;AA==', future: [1, 2] }];
+    const decoded = decode({ ios: { latest: '9.9.9', ota: offers }, android: { ota: offers } });
+    expect(decoded.manifest.ios).toEqual({
+      latest: '9.9.9',
+      minSupported: null,
+      ota: JSON.stringify(offers),
+    });
+    expect(decoded.manifest.android).toEqual({
+      latest: null,
+      minSupported: null,
+      ota: JSON.stringify(offers),
+    });
+  });
+
+  it('drops an ota value that is not a non-empty list, or is too long for native', () => {
+    for (const ota of [{}, 'list', 7, null, []]) {
+      expect(decode({ ios: { latest: '9.9.9', ota } }).manifest.ios).toEqual({
+        latest: '9.9.9',
+        minSupported: null,
+      });
+    }
+    const oversized = [{ payload_b64: 'A'.repeat(64 * 1024) }];
+    expect(decode({ ios: { latest: '9.9.9', ota: oversized } }).manifest.ios).toEqual({
+      latest: '9.9.9',
+      minSupported: null,
+    });
+  });
+
   it('decodes the desktop section like the mobile ones', () => {
     const decoded = decode({ desktop: { latest: '1.0.0', min_supported: '0.2.0' } });
     expect(decoded.manifest.desktop).toEqual({ latest: '1.0.0', minSupported: '0.2.0' });

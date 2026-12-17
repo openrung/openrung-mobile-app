@@ -49,3 +49,45 @@ Path(sys.argv[2]).write_text(
     'func init() { client.SetAppVersion(' + json.dumps(version) + ') }\n'
 )
 ENGINE_VERSION
+
+# Development only. OPENRUNG_OTA_DEV_FRONT=<origin> builds an engine that accepts
+# OTA bundles signed with the committed TEST key (testdata/ota_descriptor_vectors.json)
+# and fetches them from that origin alone, so a host can be exercised end to end
+# against a local server. Anyone can sign with the test key, so such an engine
+# must never be distributed: the origin is limited to this machine, CI refuses
+# the variable, and packaging checks the mode exported by the generated binding.
+if [ -n "${OPENRUNG_OTA_DEV_FRONT:-}" ]; then
+  if [ -n "${CI:-}" ] || [ -n "${GITHUB_ACTIONS:-}" ]; then
+    echo "error: OPENRUNG_OTA_DEV_FRONT is refused in CI" >&2
+    exit 1
+  fi
+  if ! [[ "$OPENRUNG_OTA_DEV_FRONT" =~ ^http://(127\.0\.0\.1|localhost|10\.0\.2\.2):[0-9]{2,5}$ ]]; then
+    echo "error: OPENRUNG_OTA_DEV_FRONT must be http://127.0.0.1:<port>, http://localhost:<port> or http://10.0.2.2:<port>" >&2
+    exit 1
+  fi
+  python3 - "$(dirname "$package_json")/testdata/ota_descriptor_vectors.json" \
+    "$libbox_dest/openrung_ota_mode.go" "$OPENRUNG_OTA_DEV_FRONT" <<'OTA_DEV'
+import json
+from pathlib import Path
+import sys
+key = json.loads(Path(sys.argv[1]).read_text())["test_key"]["public_key_hex"]
+Path(sys.argv[2]).write_text(
+    "package libbox\n"
+    "func init() {\n"
+    "\topenRungOtaSigningKeys = []string{" + json.dumps(key) + "}\n"
+    "\topenRungOtaFrontBaseURLs = []string{" + json.dumps(sys.argv[3]) + "}\n"
+    "}\n"
+    "// OpenRungOtaDevelopmentEngine exists only in an engine that accepts the test key.\n"
+    "// Release packaging looks for its generated symbol and refuses the engine.\n"
+    "func OpenRungOtaDevelopmentEngine() bool { return true }\n"
+)
+OTA_DEV
+  echo "WARNING: this engine accepts OTA bundles signed with the public TEST key from $OPENRUNG_OTA_DEV_FRONT. Development only; never distribute it." >&2
+else
+  cat > "$libbox_dest/openrung_ota_mode.go" <<'OTA_PRODUCTION'
+package libbox
+
+// OpenRungOtaProductionEngine marks an engine built without the OTA test key.
+func OpenRungOtaProductionEngine() bool { return true }
+OTA_PRODUCTION
+fi

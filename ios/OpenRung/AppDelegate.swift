@@ -51,7 +51,9 @@ class ReactNativeDelegate: RCTDefaultReactNativeFactoryDelegate {
 #if DEBUG
     RCTBundleURLProvider.sharedSettings().jsBundleURL(forBundleRoot: "index")
 #else
-    Bundle.main.url(forResource: "main", withExtension: "jsbundle")
+    // An over-the-air UI bundle when one is installed and passes its checks; otherwise the
+    // bundle inside the app (docs/OTA_BUNDLES.md).
+    OtaBundles.running?.bundle ?? Bundle.main.url(forResource: "main", withExtension: "jsbundle")
 #endif
   }
 }
