@@ -429,6 +429,11 @@ reachable for that long. This extends the 3-year retention promise to both
 artifacts and all shared modules in the `openrung/openrung` repository's tagged
 history.
 
+An over-the-air UI bundle ([`docs/OTA_BUNDLES.md`](docs/OTA_BUNDLES.md)) is
+distributed object code as well. Its corresponding source is the tag named in
+its descriptor file under `release/ota`, which CI proves it was built from.
+Never delete or move such a tag; the same retention applies to it.
+
 ## 8. Bumping the app version
 
 The version **string** lives in exactly one place — `version` in

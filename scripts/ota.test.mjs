@@ -1,7 +1,8 @@
 // Tests for scripts/ota.mjs. Run with: node --test scripts/ota.test.mjs
 import assert from 'node:assert/strict';
-import { randomBytes } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { createHash, randomBytes } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -11,12 +12,18 @@ import {
   BINDING_PATH,
   DESCRIPTORS_DIR,
   MAX_ARCHIVE_BYTES,
+  MAX_OFFERS_PER_PLATFORM,
   VECTORS_PATH,
+  archiveName,
   archiveOf,
+  buildAt,
   buildOf,
   check,
+  collect,
   contentDigest,
   descriptorPayload,
+  guardSource,
+  manifestOffers,
   pinnedKeys,
   publicKeyRawFromSeed,
   root,
@@ -24,6 +31,7 @@ import {
   staleDependencies,
   tarOf,
   untar,
+  verify,
   verifyEnvelope,
 } from './ota.mjs';
 
@@ -54,8 +62,43 @@ function checkout(files) {
   for (const [path, text] of Object.entries(files)) {
     write(path, text);
   }
-  return { directory, cleanup: () => rmSync(directory, { recursive: true, force: true }) };
+  return { directory, write, cleanup: () => rmSync(directory, { recursive: true, force: true }) };
 }
+
+/** A checkout that is a git repository. `commit` writes files (null removes one), commits and tags. */
+function repository(files) {
+  const made = checkout(files);
+  const git = (...args) =>
+    execFileSync(
+      'git',
+      ['-c', 'user.name=test', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false', '-c', 'tag.gpgsign=false', ...args],
+      { cwd: made.directory, stdio: 'pipe' },
+    );
+  git('init', '-q', '-b', 'main');
+  const commit = (tag, changes = {}) => {
+    for (const [path, text] of Object.entries(changes)) {
+      if (text === null) {
+        rmSync(join(made.directory, path));
+      } else {
+        made.write(path, text);
+      }
+    }
+    git('add', '-A');
+    git('commit', '-q', '--allow-empty', '-m', tag);
+    git('tag', tag);
+  };
+  return { ...made, git, commit };
+}
+
+const RELEASE = {
+  'package.json': '{"version":"1.2.3","dependencies":{"react-native":"0.86.0"}}',
+  'android/app/build.gradle': 'android {\n    defaultConfig {\n        versionCode 45\n    }\n}\n',
+  'ios/project.yml': 'settings:\n  base:\n    CURRENT_PROJECT_VERSION: "67"\n',
+  'App.tsx': 'export default function App() {}\n',
+  'index.js': 'register();\n',
+  'app.json': '{"name":"App"}',
+  'src/screens/Home.tsx': 'export const title = "Home";\n',
+};
 
 const binding = (...keys) =>
   `var openRungOtaSigningKeys = []string{${keys.map((key) => `\n\t"${key.toString('hex')}",`).join('')}\n}\n`;
@@ -184,6 +227,60 @@ test('the build is read from the checkout', () => {
   }
   assert.match(buildOf('android'), /^\d+\.\d+\.\d+\+\d+$/);
   assert.match(buildOf('ios'), /^\d+\.\d+\.\d+\+\d+$/);
+  assert.throws(() => buildOf('desktop'), /platform must be/);
+});
+
+test('a source may differ from its release only in over-the-air source', () => {
+  const { directory, commit, git, cleanup } = repository(RELEASE);
+  const refused = (tag) => guardSource(`refs/tags/${tag}`, directory).refused;
+  try {
+    commit('v1.2.3');
+    assert.deepEqual(guardSource('refs/tags/v1.2.3', directory).changed, []);
+
+    commit('ota/1.2.3-r1', {
+      'App.tsx': 'export default function App() { return null; }\n',
+      'index.js': 'register(1);\n',
+      'src/screens/Home.tsx': 'export const title = "Start";\n',
+      'src/assets/new.png': 'png',
+      '__tests__/home.test.ts': 'test("x", () => {});\n',
+      'docs/NOTES.md': 'notes\n',
+    });
+    const guard = guardSource('refs/tags/ota/1.2.3-r1', directory);
+    assert.deepEqual(guard.refused, []);
+    assert.equal(guard.changed.length, 6);
+    assert.equal(guard.base, 'v1.2.3');
+    assert.match(guard.commit, /^[0-9a-f]{40}$/);
+    assert.equal(buildAt('android', guard.commit, directory), '1.2.3+45');
+    assert.equal(buildAt('ios', guard.commit, directory), '1.2.3+67');
+    // Any revision is accepted, not only a tag.
+    assert.deepEqual(guardSource('HEAD', directory).refused, []);
+
+    // Each of these reaches an installed app only through a store build.
+    for (const [tag, changes, expected] of [
+      ['native-android', { 'android/app/build.gradle': 'android {\n    defaultConfig {\n        versionCode 46\n    }\n}\n' }, ['android/app/build.gradle']],
+      ['native-ios', { 'ios/OpenRung/New.swift': 'import UIKit\n' }, ['ios/OpenRung/New.swift']],
+      ['dependency', { 'package.json': '{"version":"1.2.3","dependencies":{"react-native":"0.87.0"}}' }, ['package.json']],
+      ['lockfile', { 'package-lock.json': '{}' }, ['package-lock.json']],
+      ['app-name', { 'app.json': '{"name":"Other"}' }, ['app.json']],
+      ['bundler', { 'metro.config.js': 'module.exports = {};\n' }, ['metro.config.js']],
+      ['tooling', { 'scripts/ota.mjs': '// changed\n' }, ['scripts/ota.mjs']],
+      ['similar-names', { 'srcs/x.ts': 'x', 'App.tsx.orig': 'x', 'docs.md': 'x' }, ['App.tsx.orig', 'docs.md', 'srcs/x.ts']],
+      ['moved-out', { 'src/screens/Home.tsx': null, 'scripts/Home.tsx': 'export const title = "Start";\n' }, ['scripts/Home.tsx']],
+      ['removed', { 'app.json': null }, ['app.json']],
+    ]) {
+      git('checkout', '-q', 'ota/1.2.3-r1');
+      commit(tag, changes);
+      assert.deepEqual(refused(tag), expected, tag);
+    }
+
+    git('checkout', '-q', 'ota/1.2.3-r1');
+    commit('unreleased', { 'package.json': '{"version":"9.9.9"}' });
+    assert.throws(() => guardSource('refs/tags/unreleased', directory), /no release tag v9\.9\.9/);
+    assert.throws(() => guardSource('refs/tags/missing', directory), /not a commit/);
+    assert.throws(() => guardSource('--output=/tmp/x', directory), /not a commit/);
+  } finally {
+    cleanup();
+  }
 });
 
 test('dependencies that differ from the lockfile are reported', () => {
@@ -218,7 +315,9 @@ test('check accepts the repository as it is', () => {
 });
 
 test('check refuses descriptors no app would accept, and a pinned test key', () => {
-  const envelope = (fields, signer = seed) => JSON.stringify(signEnvelope(signer, descriptorPayload({ ...install, ...fields })));
+  const envelope = (fields, signer = seed, extra = { source: 'ota/1.1.0-r3' }) =>
+    JSON.stringify({ ...signEnvelope(signer, descriptorPayload({ ...install, ...fields })), ...extra });
+  const tombstone = { sha256: null, size: undefined };
   const run = (files) => {
     const { directory, cleanup } = checkout(files);
     try {
@@ -246,6 +345,30 @@ test('check refuses descriptors no app would accept, and a pinned test key', () 
   );
   assert.match(run({ [BINDING_PATH]: binding(publicKey), [name]: '{ not json' }), /release\/ota\/android-1\.1\.0\+23\.json/);
 
+  // An archive names the public tag it was built from; a tombstone has nothing to name.
+  for (const extra of [{}, { source: '' }, { source: 3 }, { source: '-rf' }, { source: 'a tag' }, { source: 'v1;rm' }]) {
+    assert.match(run({ [BINDING_PATH]: binding(publicKey), [name]: envelope({}, seed, extra) }), /needs "source"/, JSON.stringify(extra));
+  }
+  assert.equal(run({ [BINDING_PATH]: binding(publicKey), [name]: envelope(tombstone, seed, {}) }), '');
+  assert.match(run({ [BINDING_PATH]: binding(publicKey), [name]: envelope(tombstone) }), /tombstone names no source/);
+  assert.match(
+    run({ [BINDING_PATH]: binding(publicKey), [name]: envelope({}, seed, { source: 'ota/1.1.0-r3', note: 'x' }) }),
+    /unknown field "note"/,
+  );
+
+  const builds = (count) =>
+    Object.fromEntries(
+      Array.from({ length: count }, (_, index) => [
+        `${DESCRIPTORS_DIR}/android-1.1.${index}+23.json`,
+        envelope({ build: `1.1.${index}+23` }),
+      ]),
+    );
+  assert.equal(run({ [BINDING_PATH]: binding(publicKey), ...builds(MAX_OFFERS_PER_PLATFORM) }), '');
+  assert.match(
+    run({ [BINDING_PATH]: binding(publicKey), ...builds(MAX_OFFERS_PER_PLATFORM + 1) }),
+    /5 descriptors for android; keep at most 4/,
+  );
+
   const vectors = JSON.parse(readFileSync(join(root, VECTORS_PATH), 'utf8'));
   const testKey = Buffer.from(vectors.test_key.public_key_hex, 'hex');
   assert.match(run({ [BINDING_PATH]: binding(testKey) }), /test key is pinned/);
@@ -253,4 +376,130 @@ test('check refuses descriptors no app would accept, and a pinned test key', () 
   const tampered = structuredClone(vectors);
   tampered.vectors[0].sig = tampered.vectors[1].sig;
   assert.match(run({ [VECTORS_PATH]: JSON.stringify(tampered) }), /ota_descriptor_vectors\.json/);
+});
+
+test('the manifest carries each platform\'s envelopes unchanged and nothing else', () => {
+  const sign = (fields) => signEnvelope(seed, descriptorPayload({ ...install, ...fields }));
+  const android = sign({});
+  const older = sign({ build: '1.0.9+22' });
+  const ios = sign({ platform: 'ios', sha256: null, size: undefined });
+  const { directory, cleanup } = checkout({
+    [BINDING_PATH]: binding(publicKey),
+    [`${DESCRIPTORS_DIR}/android-1.1.0+23.json`]: JSON.stringify({ ...android, source: 'ota/1.1.0-r3' }),
+    [`${DESCRIPTORS_DIR}/android-1.0.9+22.json`]: JSON.stringify({ source: 'ota/1.0.9-r3', ...older }),
+    [`${DESCRIPTORS_DIR}/ios-1.1.0+23.json`]: JSON.stringify(ios),
+  });
+  try {
+    // Sorted by file name, so the same descriptors always give the same manifest bytes.
+    assert.deepEqual(manifestOffers(directory), { android: [older, android], ios: [ios] });
+    // Exactly the fields of the envelopes the binding's own tests verify.
+    const vectors = JSON.parse(readFileSync(join(root, VECTORS_PATH), 'utf8'));
+    assert.deepEqual(
+      Object.keys(manifestOffers(directory).android[0]).sort(),
+      Object.keys(JSON.parse(vectors.vectors[0].envelope_json)).sort(),
+    );
+
+    writeFileSync(join(directory, BINDING_PATH), binding());
+    assert.throws(() => manifestOffers(directory), /does not verify against any pinned key/);
+  } finally {
+    cleanup();
+  }
+  assert.deepEqual(manifestOffers(), { android: [], ios: [] });
+});
+
+test('verify accepts only the signed archive of a guarded tag that builds the same files', async () => {
+  const archive = archiveOf(FIXTURE_FILES);
+  const sha256 = createHash('sha256').update(archive).digest('hex');
+  const fields = { platform: 'android', build: '1.2.3+45', seq: 3, sha256, size: archive.length };
+  const descriptor = (overrides = {}, source = 'ota/1.2.3-r1') => {
+    const merged = { ...fields, ...overrides };
+    return {
+      [`${DESCRIPTORS_DIR}/${merged.platform}-${merged.build}.json`]: JSON.stringify({
+        ...signEnvelope(seed, descriptorPayload(merged)),
+        ...(merged.sha256 === null ? {} : { source }),
+      }),
+    };
+  };
+  const built = [];
+  let cleaned = 0;
+  const builder = (digest = contentDigest(FIXTURE_FILES)) => ({
+    contentDigest: (commit, platform) => (built.push(`${platform} ${commit}`), digest),
+    cleanup: () => cleaned++,
+  });
+
+  const { directory, write, commit, git, cleanup } = repository({ ...RELEASE, [BINDING_PATH]: binding(publicKey) });
+  const archives = join(directory, 'archives');
+  const run = async (files, options = {}) => {
+    rmSync(join(directory, DESCRIPTORS_DIR), { recursive: true, force: true });
+    rmSync(archives, { recursive: true, force: true });
+    write(`archives/${archiveName(sha256)}`, archive);
+    for (const [path, text] of Object.entries(files)) {
+      write(path, text);
+    }
+    return verify({ checkout: directory, archivesDir: archives, builder: builder(), ...options });
+  };
+  try {
+    commit('v1.2.3');
+    commit('ota/1.2.3-r1', { 'src/screens/Home.tsx': 'export const title = "Start";\n' });
+    const source = git('rev-parse', 'ota/1.2.3-r1').toString().trim();
+    commit('ota/native', { 'ios/OpenRung/New.swift': 'import UIKit\n' });
+
+    const lines = await run(descriptor());
+    assert.equal(lines.length, 1);
+    assert.match(lines[0], /android-1\.2\.3\+45\.json: seq 3 is the tag ota\/1\.2\.3-r1 .*over v1\.2\.3/);
+    assert.deepEqual(built, [`android ${source}`]);
+    assert.equal(cleaned, 1);
+
+    // The archive may also sit in a folder per platform, as `build` writes it.
+    rmSync(join(archives, archiveName(sha256)));
+    write(`archives/android/${archiveName(sha256)}`, archive);
+    assert.equal((await verify({ checkout: directory, archivesDir: archives, builder: builder() })).length, 1);
+
+    // A tombstone has no archive and needs no build.
+    built.length = 0;
+    assert.deepEqual(await run(descriptor({ sha256: null, size: undefined })), []);
+    assert.deepEqual(built, []);
+
+    await assert.rejects(run(descriptor(), { builder: builder('0'.repeat(64)) }), /the signed archive holds .* builds 0{64}/);
+    await assert.rejects(run(descriptor({}, 'ota/native')), /changes what a store build of v1\.2\.3 compiles in[^]*ios\/OpenRung\/New\.swift/);
+    await assert.rejects(run(descriptor({}, 'ota/missing')), /not a commit/);
+    await assert.rejects(run(descriptor({ build: '1.2.3+46' })), /builds 1\.2\.3\+45, and the descriptor is for 1\.2\.3\+46/);
+    await assert.rejects(run(descriptor({ platform: 'ios', build: '1.2.3+45' })), /builds 1\.2\.3\+67/);
+    await assert.rejects(run(descriptor({ size: archive.length + 1 })), /not the archive its descriptor signs/);
+    await assert.rejects(run(descriptor({ sha256: 'cd'.repeat(32) })), /ota-(cd){32}\.tar\.gz is not in/);
+    await assert.rejects(run({ ...descriptor(), [`archives/${archiveName(sha256)}`]: archiveOf(new Map(FIXTURE_FILES).set('extra.txt', Buffer.from('x'))) }), /not the archive its descriptor signs/);
+    await assert.rejects(run({ ...descriptor(), [BINDING_PATH]: binding() }), /does not verify against any pinned key/);
+    // Whatever went wrong, the build folders are removed.
+    assert.equal(cleaned, 12);
+  } finally {
+    cleanup();
+  }
+});
+
+test('collect writes the signed archives by hash and refuses any other bytes', async () => {
+  const archive = archiveOf(FIXTURE_FILES);
+  const sha256 = createHash('sha256').update(archive).digest('hex');
+  const envelope = (platform, fields) =>
+    JSON.stringify({
+      ...signEnvelope(seed, descriptorPayload({ platform, build: '1.2.3+45', seq: 3, ...fields })),
+      ...(fields.sha256 === null ? {} : { source: 'ota/1.2.3-r1' }),
+    });
+  const { directory, write, cleanup } = checkout({
+    [BINDING_PATH]: binding(publicKey),
+    [`${DESCRIPTORS_DIR}/android-1.2.3+45.json`]: envelope('android', { sha256, size: archive.length }),
+    [`${DESCRIPTORS_DIR}/ios-1.2.3+45.json`]: envelope('ios', { sha256: null }),
+    [`archives/${archiveName(sha256)}`]: archive,
+  });
+  const out = join(directory, 'out');
+  try {
+    assert.deepEqual(await collect(out, { checkout: directory, archivesDir: join(directory, 'archives') }), [sha256]);
+    assert.ok(readFileSync(join(out, sha256)).equals(archive));
+
+    write(`archives/${archiveName(sha256)}`, Buffer.concat([archive, Buffer.from('x')]));
+    rmSync(out, { recursive: true });
+    await assert.rejects(collect(out, { checkout: directory, archivesDir: join(directory, 'archives') }), /not the archive its descriptor signs/);
+    assert.equal(existsSync(join(out, sha256)), false);
+  } finally {
+    cleanup();
+  }
 });

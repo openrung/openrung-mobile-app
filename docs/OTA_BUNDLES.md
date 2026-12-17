@@ -4,10 +4,11 @@ An over-the-air (OTA) bundle replaces the app's JavaScript bundle without a
 store release. It can change TypeScript and bundled images. It cannot change
 native code, the engine, permissions or the bridge.
 
-> **Status: built, switched off.** The Go binding and both hosts are in place
-> and tested. No signing key is pinned and nothing publishes bundles. With no
+> **Status: built, switched off.** The Go binding, both hosts, the build and
+> signing tool and the publisher are in place and tested. No signing key is
+> pinned, so no descriptor can be committed and nothing is published. With no
 > pinned key every offer fails verification, so no install ever downloads or
-> loads a bundle.
+> loads a bundle. The fronts do not serve archives yet.
 
 ## What a bundle is
 
@@ -222,11 +223,14 @@ It uses only Node built-ins.
 
 | Command | What it does |
 | --- | --- |
-| `build --platform android\|ios` | Builds the archive for this checkout and prints its hash, size, the build it is for and its content digest. |
+| `build --platform android\|ios --source TAG` | Builds the archive of a tag in a clean folder, with its own `npm ci`, and prints its hash, size, the build it is for and its content digest. Without `--source` it builds the checkout as it is. |
 | `digest ARCHIVE` | Prints the content digest of an archive. |
-| `sign --platform P --seq N --archive ARCHIVE [--canary]` | Signs a descriptor and writes `release/ota/<platform>-<build>.json`. |
+| `guard --source REF` | Refuses a source that changes more than an over-the-air bundle can deliver. |
+| `sign --platform P --seq N --archive ARCHIVE --source TAG [--canary]` | Signs a descriptor and writes `release/ota/<platform>-<build>.json`. |
 | `sign --platform P --seq N --tombstone` | Signs a tombstone the same way. |
 | `check` | Verifies the signing vectors and every descriptor under `release/ota`. Runs in CI (`npm run ota:check`). |
+| `verify [--archives DIR]` | Proves each committed descriptor's archive is what its source tag builds. Runs in CI on a pull request that changes `release/ota`. |
+| `collect --out DIR` | Writes each signed archive to `DIR/<sha256>`, for the publisher. |
 | `keygen` | Prints a new keypair. |
 
 **The build recipe is fixed**, because anything else gives a different
@@ -251,14 +255,90 @@ prints the same content digest holds the same files.
 
 **Signing.** The seed is read from `OPENRUNG_OTA_SIGNING_SEED_B64` for that
 one command and from nowhere else. `sign` refuses a seed whose public key is
-not pinned in the binding, since no app would accept the result, and it
-refuses an archive the app could not unpack. `check` fails on a committed
-descriptor that does not verify against a pinned key, or that sits in a file
-named for another platform or build.
+not pinned in the binding, since no app would accept the result, an archive
+the app could not unpack, and a source tag that fails the guard. `check`
+fails on a committed descriptor that does not verify against a pinned key,
+or that sits in a file named for another platform or build.
 
 `testdata/ota_tool_archive.tar.gz` is a small archive written by the tool. A
 test of the tool pins its contents, and a test of the binding unpacks it, so
 the two cannot drift apart on the format.
+
+## Publishing
+
+### What a source may change
+
+An OTA bundle is for one store build, and that build was compiled from the
+release tag `v<version>`. The source of a bundle is a public tag whose tree
+differs from that release tag only in:
+
+```
+App.tsx   index.js   src/   __tests__/   docs/
+```
+
+Everything else is compiled into the store build or decides how it is built
+(`android/`, `ios/`, `package.json`, the lockfile, the bundler and compiler
+settings, the engine pins, the tooling). A change there cannot reach an
+installed app, so `guard` refuses the source. The list is in
+`OTA_SOURCE_PATHS` in `scripts/ota.mjs`. A push to an `ota/` branch runs
+`guard` in CI (`ota-check.yml`).
+
+### The descriptor file
+
+`release/ota/<platform>-<build>.json` is the signed envelope plus, for an
+archive, the source tag:
+
+```json
+{
+  "schema": 1,
+  "payload_b64": "…",
+  "sig": "ed25519;<key_id>;<base64>",
+  "source": "ota/1.1.0-r3"
+}
+```
+
+`source` is outside the signature. It only says what to build for the
+comparison below; a wrong tag fails there. A tombstone has no `source`. There
+is one file per platform and build, at most four per platform; remove those
+of builds no longer in use.
+
+### Steps
+
+1. Branch `ota/<version>` from the release tag `v<version>`, bring the UI
+   commits over, and push a tag of the result, for example `ota/1.1.0-r3`.
+2. `build --source <tag>` for each platform, then `sign`.
+3. Upload each archive to the GitHub release `v<version>` under the name
+   `build` gave it, `ota-<sha256>.tar.gz`. `sign` prints the command.
+4. `verify --archives build/ota` repeats locally what CI will do.
+5. Open a pull request with the descriptor files. `ota-check.yml` runs
+   `verify`: for each descriptor it downloads the release asset, accepts it
+   only if it is the signed archive, runs `guard` on the source tag, checks
+   that the tag is for the descriptor's build, builds the tag in a clean
+   folder and compares content digests.
+6. Merging it runs the manifest publisher (`update-manifest.yml`). It copies
+   each archive from its release to R2 `openrung-downloads/app/ota/<sha256>`,
+   again accepting only the signed bytes, and then publishes the manifest
+   with the envelopes in each platform section's `ota` list. An archive that
+   cannot be fetched or stored fails the run but does not hold the manifest
+   back, because the manifest also carries the version floor and the
+   notices. An app that is offered a bundle no front serves yet keeps what it
+   has and asks again later, and the hourly run tries the upload again.
+
+To pull a bundle back, publish a tombstone or a fixed bundle with a higher
+`seq` the same way. A tombstone needs steps 2 (`sign --tombstone`), 5 and 6
+only.
+
+The signed archive is the published one, byte for byte. CI cannot rebuild
+those bytes, only the files inside, which is why the comparison uses the
+content digest. The manifest key delivers a descriptor and cannot make one;
+the OTA key makes one and cannot deliver it.
+
+### Serving (server-side TODO)
+
+Each front must serve the R2 object `openrung-downloads/app/ota/<sha256>` at
+`/api/v1/app-bundle/<sha256>`, with no required headers. Objects never
+change, so they can be cached without limit. Integrity does not depend on
+the fronts: the app accepts only the signed bytes.
 
 ## Exercising it locally
 

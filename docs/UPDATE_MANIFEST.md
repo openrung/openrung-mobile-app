@@ -114,8 +114,9 @@ A platform section may also carry `ota`: a list of signed over-the-air bundle
 descriptors ([OTA_BUNDLES.md](OTA_BUNDLES.md)). The client passes the list of
 its own section to native code as text, from a verified manifest only, and
 never reads it. Each entry has its own signature from a separate key, so the
-manifest key can deliver a descriptor but cannot make one. Nothing publishes
-the field yet.
+manifest key can deliver a descriptor but cannot make one. The publisher
+copies the entries unchanged from `release/ota`, and leaves the field out of
+a section with none.
 
 `min_supported`, `promote` and `notice` come from `release/update-policy.json`. `generated_at` is
 the newest timestamp among **all** manifest inputs — the generating checkout's HEAD committer

@@ -1,23 +1,37 @@
 #!/usr/bin/env node
 // Over-the-air UI bundle tool (docs/OTA_BUNDLES.md). Uses only node built-ins.
 //
-//   node scripts/ota.mjs build --platform android|ios [--out DIR]
-//       Builds the bundle archive for this checkout by the one fixed recipe and writes
-//       DIR/<platform>/archive.tar.gz and build.json (archive hash and size, the build it is
-//       for, and a content digest). Refuses a node_modules that differs from package-lock.json.
+//   node scripts/ota.mjs build --platform android|ios [--source TAG] [--out DIR]
+//       Builds the bundle archive by the one fixed recipe and writes
+//       DIR/<platform>/ota-<sha256>.tar.gz and build.json (archive hash and size, the build it
+//       is for, and a content digest). With --source it builds that tag in a clean folder, with
+//       its own `npm ci`, as `verify` does: this is how an archive that will be signed is built.
+//       Without it, it builds this checkout as it is, and refuses a node_modules that differs
+//       from package-lock.json.
 //   node scripts/ota.mjs digest ARCHIVE
 //       Prints the content digest of an archive. Two machines that built the same source agree
 //       on the content digest even when their compressed archives differ byte for byte.
-//   node scripts/ota.mjs sign --platform android|ios --seq N --archive ARCHIVE [--canary]
-//   node scripts/ota.mjs sign --platform android|ios --seq N --tombstone
-//       Signs a descriptor with the seed in OPENRUNG_OTA_SIGNING_SEED_B64 and writes the envelope
-//       to release/ota/<platform>-<build>.json (or --out FILE). The seed's public key must be
-//       pinned in the binding. --build overrides the build read from this checkout.
+//   node scripts/ota.mjs sign --platform android|ios --seq N --archive ARCHIVE --source TAG [--canary]
+//   node scripts/ota.mjs sign --platform android|ios --seq N --tombstone [--build B]
+//       Signs a descriptor with the seed in OPENRUNG_OTA_SIGNING_SEED_B64 and writes it to
+//       release/ota/<platform>-<build>.json (or --out FILE). The seed's public key must be
+//       pinned in the binding. TAG is the public tag of the source the archive was built from;
+//       it must pass `guard`, and the build is read from it.
 //       --allow-unpinned --out FILE signs with a key that is not pinned, for a development
 //       engine and the committed test key only; such a descriptor never goes under release/ota.
+//   node scripts/ota.mjs guard --source REF
+//       Refuses a source that differs from its release tag (v<version>) in anything a store
+//       build compiles in: only the paths in OTA_SOURCE_PATHS may change.
 //   node scripts/ota.mjs check
 //       Verifies the committed signing vectors against this signer and every descriptor under
 //       release/ota against the pinned keys. Runs in CI.
+//   node scripts/ota.mjs verify [--archives DIR]
+//       For every descriptor under release/ota: takes its archive (from the release of that
+//       version, or from DIR), checks it is the signed one, runs `guard` on its source tag,
+//       builds that tag in a clean folder and compares content digests. Runs in CI on a pull
+//       request that changes release/ota. Needs the tags, npm and the network.
+//   node scripts/ota.mjs collect --out DIR [--archives DIR]
+//       Writes each signed archive to DIR/<sha256>, for the publisher to upload.
 //   node scripts/ota.mjs keygen
 //       Prints a fresh keypair as JSON. seed_b64 is SECRET: it stays offline with the operator
 //       and never goes to CI. public_key_hex is what gets pinned in the binding.
@@ -34,12 +48,14 @@ import { execFileSync } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
+  mkdtempSync,
   readdirSync,
   readFileSync,
   rmSync,
   statSync,
   writeFileSync,
 } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync, gzipSync } from 'node:zlib';
@@ -54,9 +70,19 @@ export const BUNDLE_FILE = 'bundle.hbc';
 export const PLATFORMS = ['android', 'ios'];
 /** The binding refuses a larger archive (openRungOtaMaxArchiveBytes). */
 export const MAX_ARCHIVE_BYTES = 8 * 1024 * 1024;
+/** One descriptor per build, for the few builds still in use. The binding reads at most eight. */
+export const MAX_OFFERS_PER_PLATFORM = 4;
+/**
+ * What an over-the-air source may change relative to the release it is for. A store build
+ * compiles everything else in, or builds from it, so a change there cannot reach an installed
+ * app and is refused. A name ending in "/" is a folder.
+ */
+export const OTA_SOURCE_PATHS = ['App.tsx', 'index.js', 'src/', '__tests__/', 'docs/'];
 const MAX_SEQ = 2 ** 53;
 const SHA256_RE = /^[0-9a-f]{64}$/;
 const BUILD_RE = /^\d+\.\d+\.\d+\+\d+$/;
+const TAG_RE = /^[A-Za-z0-9][A-Za-z0-9._/-]*$/;
+const REPOSITORY = process.env.GITHUB_REPOSITORY || 'openrung/openrung-mobile-app';
 
 function fail(message) {
   throw new Error(message);
@@ -205,18 +231,154 @@ export function pinnedKeys(bindingSource = readFileSync(join(root, BINDING_PATH)
   });
 }
 
-/** "<version>+<build number>" of this checkout for a platform: what the installed app compares. */
-export function buildOf(platform, checkout = root) {
-  const version = JSON.parse(readFileSync(join(checkout, 'package.json'), 'utf8')).version;
+function buildFrom(platform, read) {
+  if (!PLATFORMS.includes(platform)) {
+    fail(`platform must be one of ${PLATFORMS.join(', ')}`);
+  }
+  const version = JSON.parse(read('package.json')).version;
   const [file, pattern] =
     platform === 'android'
       ? ['android/app/build.gradle', /^\s*versionCode\s+(\d+)\s*$/m]
       : ['ios/project.yml', /^\s*CURRENT_PROJECT_VERSION:\s*"(\d+)"\s*$/m];
-  const match = pattern.exec(readFileSync(join(checkout, file), 'utf8'));
+  const match = pattern.exec(read(file));
   if (match === null) {
     fail(`${file}: cannot find the build number`);
   }
   return `${version}+${match[1]}`;
+}
+
+/** "<version>+<build number>" of this checkout for a platform: what the installed app compares. */
+export function buildOf(platform, checkout = root) {
+  return buildFrom(platform, (file) => readFileSync(join(checkout, file), 'utf8'));
+}
+
+/** The same, read from a commit instead of the files on disk. */
+export function buildAt(platform, commit, checkout = root) {
+  return buildFrom(platform, (file) => git(['show', `${commit}:${file}`], checkout));
+}
+
+// --- Source -----------------------------------------------------------------------------------
+
+function git(args, checkout) {
+  return execFileSync('git', args, {
+    cwd: checkout,
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+}
+
+/** The commit a revision names, or null when this repository has no such revision. */
+export function commitOf(revision, checkout = root) {
+  try {
+    return git(['rev-parse', '--verify', '--quiet', '--end-of-options', `${revision}^{commit}`], checkout).trim();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Compares a source with the release it is for: the tag v<version>, for the version in the
+ * source's own package.json. `refused` lists every changed path outside OTA_SOURCE_PATHS.
+ */
+export function guardSource(revision, checkout = root) {
+  const commit = commitOf(revision, checkout) ?? fail(`${revision} is not a commit in this repository`);
+  const version = JSON.parse(git(['show', `${commit}:package.json`], checkout)).version;
+  const base = `v${version}`;
+  const baseCommit =
+    commitOf(`refs/tags/${base}`, checkout) ??
+    fail(`${revision} is version ${version}, and there is no release tag ${base} to compare it with (are the tags fetched?)`);
+  const changed = git(['diff', '--name-only', '--no-renames', '-z', baseCommit, commit], checkout)
+    .split('\0')
+    .filter((path) => path !== '');
+  const allowed = (path) =>
+    OTA_SOURCE_PATHS.some((entry) => (entry.endsWith('/') ? path.startsWith(entry) : path === entry));
+  return { commit, base, changed, refused: changed.filter((path) => !allowed(path)) };
+}
+
+function guardedSource(revision, checkout) {
+  const guard = guardSource(revision, checkout);
+  if (guard.refused.length > 0) {
+    fail(
+      `${revision} changes what a store build of ${guard.base} compiles in, so an installed app cannot take it over the air:\n    ${guard.refused.join('\n    ')}\n  only these may change: ${OTA_SOURCE_PATHS.join(', ')}`,
+    );
+  }
+  return guard;
+}
+
+// --- Committed descriptors --------------------------------------------------------------------
+
+/**
+ * Reads release/ota. A descriptor file is the signed envelope plus, for an archive, "source":
+ * the public tag of the source it was built from. The tag is outside the signature: it only
+ * tells `verify` what to build, and a wrong one fails there.
+ */
+export function descriptorFiles(checkout = root) {
+  const entries = [];
+  const errors = [];
+  const directory = join(checkout, DESCRIPTORS_DIR);
+  if (!existsSync(directory)) {
+    return { entries, errors };
+  }
+  let keys = [];
+  try {
+    keys = pinnedKeys(readFileSync(join(checkout, BINDING_PATH), 'utf8'));
+  } catch (error) {
+    errors.push(`${BINDING_PATH}: ${error.message}`);
+  }
+  for (const name of readdirSync(directory).sort()) {
+    if (!name.endsWith('.json')) {
+      continue;
+    }
+    const path = `${DESCRIPTORS_DIR}/${name}`;
+    try {
+      const { schema, payload_b64: payloadB64, sig, source, ...unknown } = JSON.parse(readFileSync(join(directory, name), 'utf8'));
+      const envelope = { schema, payload_b64: payloadB64, sig };
+      const descriptor = verifyEnvelope(envelope, keys);
+      if (name !== `${descriptor.platform}-${descriptor.build}.json`) {
+        fail(`a descriptor for ${descriptor.platform} ${descriptor.build} belongs in ${descriptor.platform}-${descriptor.build}.json`);
+      }
+      if (Object.keys(unknown).length > 0) {
+        fail(`unknown field ${JSON.stringify(Object.keys(unknown)[0])}`);
+      }
+      if (descriptor.sha256 === null ? source !== undefined : typeof source !== 'string' || !TAG_RE.test(source)) {
+        fail(
+          descriptor.sha256 === null
+            ? 'a tombstone names no source'
+            : 'needs "source": the tag of the source its archive was built from',
+        );
+      }
+      entries.push({ path, envelope, descriptor, source });
+    } catch (error) {
+      errors.push(`${path}: ${error.message}`);
+    }
+  }
+  for (const platform of PLATFORMS) {
+    const count = entries.filter((entry) => entry.descriptor.platform === platform).length;
+    if (count > MAX_OFFERS_PER_PLATFORM) {
+      errors.push(`${DESCRIPTORS_DIR}: ${count} descriptors for ${platform}; keep at most ${MAX_OFFERS_PER_PLATFORM}, and remove those of builds no longer in use`);
+    }
+  }
+  return { entries, errors };
+}
+
+function soundDescriptors(checkout) {
+  const { entries, errors } = descriptorFiles(checkout);
+  if (errors.length > 0) {
+    fail(`\n  ${errors.join('\n  ')}`);
+  }
+  return entries;
+}
+
+/** The signed envelopes the update manifest carries in each platform section's `ota` list. */
+export function manifestOffers(checkout = root) {
+  const entries = soundDescriptors(checkout);
+  return Object.fromEntries(
+    PLATFORMS.map((platform) => [
+      platform,
+      entries.filter((entry) => entry.descriptor.platform === platform).map((entry) => entry.envelope),
+    ]),
+  );
 }
 
 // --- Archives ---------------------------------------------------------------------------------
@@ -318,6 +480,36 @@ export function archiveOf(files) {
   const archive = gzipSync(tarOf(files), { level: 9 });
   if (archive.length > MAX_ARCHIVE_BYTES) {
     fail(`the archive is ${archive.length} bytes; the app accepts at most ${MAX_ARCHIVE_BYTES}`);
+  }
+  return archive;
+}
+
+/** The name an archive has as a release asset, and in a local folder of archives. */
+export const archiveName = (sha256) => `ota-${sha256}.tar.gz`;
+
+/**
+ * The signed archive of a descriptor: from a local folder, or else from the release of the
+ * version it is for. Whatever the store returns, only the signed bytes are accepted.
+ */
+export async function archiveFor(descriptor, archivesDir) {
+  const name = archiveName(descriptor.sha256);
+  let archive;
+  if (archivesDir !== undefined) {
+    const path = [join(archivesDir, name), join(archivesDir, descriptor.platform, name)].find((candidate) => existsSync(candidate));
+    archive = readFileSync(path ?? fail(`${name} is not in ${archivesDir}`));
+  } else {
+    const url = `https://github.com/${REPOSITORY}/releases/download/v${descriptor.build.split('+')[0]}/${name}`;
+    const response = await fetch(url);
+    if (!response.ok) {
+      fail(`${url}: HTTP ${response.status}. Upload the archive to that release first.`);
+    }
+    if (Number(response.headers.get('content-length')) > MAX_ARCHIVE_BYTES) {
+      fail(`${url} is larger than an archive may be`);
+    }
+    archive = Buffer.from(await response.arrayBuffer());
+  }
+  if (archive.length !== descriptor.size || sha256Hex(archive) !== descriptor.sha256) {
+    fail(`${name} is not the archive its descriptor signs`);
   }
   return archive;
 }
@@ -427,12 +619,13 @@ export function buildArchive(platform, outDir, checkout = root) {
 
   const files = filesUnder(contents);
   const archive = archiveOf(files);
-  const archivePath = join(work, 'archive.tar.gz');
+  const sha256 = sha256Hex(archive);
+  const archivePath = join(work, archiveName(sha256));
   writeFileSync(archivePath, archive);
   const summary = {
     platform,
     for_build: buildOf(platform, checkout),
-    sha256: sha256Hex(archive),
+    sha256,
     size: archive.length,
     content_digest: contentDigest(files),
     files: [...files.keys()].sort(),
@@ -483,26 +676,86 @@ export function check(checkout = root) {
     }
   });
 
-  const directory = join(checkout, DESCRIPTORS_DIR);
-  if (existsSync(directory)) {
-    let keys = [];
-    attempt(BINDING_PATH, () => {
-      keys = pinnedKeys(readFileSync(join(checkout, BINDING_PATH), 'utf8'));
-    });
-    for (const name of readdirSync(directory).sort()) {
-      const path = `${DESCRIPTORS_DIR}/${name}`;
-      if (!name.endsWith('.json')) {
+  errors.push(...descriptorFiles(checkout).errors);
+  return errors;
+}
+
+// --- verify -----------------------------------------------------------------------------------
+
+/** Builds commits in clean folders: an export of the commit, `npm ci`, then the one recipe. */
+function cleanBuilder(checkout) {
+  const work = mkdtempSync(join(tmpdir(), 'ota-verify-'));
+  const exported = new Map();
+  return {
+    build(commit, platform, outDir = join(work, `${commit}-out`)) {
+      if (!exported.has(commit)) {
+        const directory = join(work, commit);
+        mkdirSync(directory);
+        const tar = execFileSync('git', ['archive', '--format=tar', commit], { cwd: checkout, maxBuffer: 1024 * 1024 * 1024 });
+        execFileSync('tar', ['-xf', '-', '-C', directory], { input: tar });
+        // The child's output goes to this process's stderr, so that stdout stays the report.
+        execFileSync('npm', ['ci', '--no-audit', '--no-fund'], { cwd: directory, stdio: ['ignore', 2, 2] });
+        exported.set(commit, directory);
+      }
+      return buildArchive(platform, outDir, exported.get(commit));
+    },
+    contentDigest(commit, platform) {
+      return this.build(commit, platform).content_digest;
+    },
+    cleanup: () => rmSync(work, { recursive: true, force: true }),
+  };
+}
+
+/**
+ * Proves that every committed descriptor's archive is what its public source builds, and that
+ * the source changes nothing a store build compiles in. Returns one line per verified descriptor
+ * and throws with every problem found.
+ */
+export async function verify({ checkout = root, archivesDir, builder = cleanBuilder(checkout) } = {}) {
+  const verified = [];
+  const errors = [];
+  try {
+    for (const { path, descriptor, source } of soundDescriptors(checkout)) {
+      if (descriptor.sha256 === null) {
         continue;
       }
-      attempt(path, () => {
-        const descriptor = verifyEnvelope(JSON.parse(readFileSync(join(directory, name), 'utf8')), keys);
-        if (name !== `${descriptor.platform}-${descriptor.build}.json`) {
-          fail(`a descriptor for ${descriptor.platform} ${descriptor.build} belongs in ${descriptor.platform}-${descriptor.build}.json`);
+      try {
+        const archive = await archiveFor(descriptor, archivesDir);
+        const { commit, base } = guardedSource(`refs/tags/${source}`, checkout);
+        const built = buildAt(descriptor.platform, commit, checkout);
+        if (built !== descriptor.build) {
+          fail(`the tag ${source} builds ${built}, and the descriptor is for ${descriptor.build}`);
         }
-      });
+        const signed = contentDigest(untar(gunzipSync(archive)));
+        const rebuilt = builder.contentDigest(commit, descriptor.platform);
+        if (signed !== rebuilt) {
+          fail(`the signed archive holds ${signed}, and the tag ${source} builds ${rebuilt}`);
+        }
+        verified.push(`${path}: seq ${descriptor.seq} is the tag ${source} (${commit.slice(0, 12)}, over ${base}), content digest ${signed}`);
+      } catch (error) {
+        errors.push(`${path}: ${error.message}`);
+      }
+    }
+  } finally {
+    builder.cleanup();
+  }
+  if (errors.length > 0) {
+    fail(`\n  ${errors.join('\n  ')}`);
+  }
+  return verified;
+}
+
+/** Writes every signed archive to outDir/<sha256>, for the publisher to upload. */
+export async function collect(outDir, { checkout = root, archivesDir } = {}) {
+  mkdirSync(outDir, { recursive: true });
+  const written = [];
+  for (const { descriptor } of soundDescriptors(checkout)) {
+    if (descriptor.sha256 !== null && !written.includes(descriptor.sha256)) {
+      writeFileSync(join(outDir, descriptor.sha256), await archiveFor(descriptor, archivesDir));
+      written.push(descriptor.sha256);
     }
   }
-  return errors;
+  return written;
 }
 
 // --- Command line -----------------------------------------------------------------------------
@@ -537,12 +790,23 @@ function seedFromEnvironment() {
   return seed;
 }
 
-function main(argv) {
+async function main(argv) {
   const [command, ...rest] = argv;
   const options = parseArgs(rest);
   switch (command) {
     case 'build': {
-      const result = buildArchive(options.platform, resolve(options.out ?? join(root, 'build/ota')));
+      const out = resolve(options.out ?? join(root, 'build/ota'));
+      let result;
+      if (options.source === undefined) {
+        result = buildArchive(options.platform, out);
+      } else {
+        const builder = cleanBuilder(root);
+        try {
+          result = builder.build(guardedSource(options.source, root).commit, options.platform, out);
+        } finally {
+          builder.cleanup();
+        }
+      }
       console.log(JSON.stringify(result, null, 2));
       return;
     }
@@ -559,17 +823,31 @@ function main(argv) {
     }
     case 'sign': {
       const platform = options.platform;
-      const fields = { platform, build: options.build ?? buildOf(platform), seq: Number(options.seq) };
+      const fields = { platform, seq: Number(options.seq) };
+      const file = {};
       if (options.tombstone) {
-        if (options.archive !== undefined || options.canary) {
-          fail('--tombstone takes neither --archive nor --canary');
+        if (options.archive !== undefined || options.canary || options.source !== undefined) {
+          fail('--tombstone takes none of --archive, --canary and --source');
         }
-        fields.sha256 = null;
+        Object.assign(fields, { build: options.build ?? buildOf(platform), sha256: null });
       } else {
         const archive = readFileSync(options.archive ?? fail('sign needs --archive ARCHIVE or --tombstone'));
         // Signing an archive the app would refuse to unpack would burn its sequence number.
         contentDigest(untar(gunzipSync(archive)));
         Object.assign(fields, { sha256: sha256Hex(archive), size: archive.length, canary: options.canary === true });
+        if (options.source === undefined) {
+          // Only a descriptor for a development engine goes without a public source.
+          fields.build = options['allow-unpinned'] ? options.build ?? buildOf(platform) : fail('sign needs --source TAG: the public tag the archive was built from');
+        } else {
+          if (!TAG_RE.test(options.source)) {
+            fail(`--source must be a tag name, got ${JSON.stringify(options.source)}`);
+          }
+          fields.build = buildAt(platform, guardedSource(`refs/tags/${options.source}`, root).commit);
+          if (options.build !== undefined && options.build !== fields.build) {
+            fail(`the tag ${options.source} builds ${fields.build}, not ${options.build}`);
+          }
+          file.source = options.source;
+        }
       }
       const payload = descriptorPayload(fields);
       const seed = seedFromEnvironment();
@@ -582,8 +860,30 @@ function main(argv) {
       }
       const out = resolve(options.out ?? join(root, DESCRIPTORS_DIR, `${platform}-${fields.build}.json`));
       mkdirSync(dirname(out), { recursive: true });
-      writeFileSync(out, `${JSON.stringify(signEnvelope(seed, payload), null, 2)}\n`);
+      writeFileSync(out, `${JSON.stringify({ ...signEnvelope(seed, payload), ...file }, null, 2)}\n`);
       console.log(`signed ${payload}\n  -> ${out}`);
+      if (file.source !== undefined) {
+        console.log(
+          `next: the archive must be named ${archiveName(fields.sha256)} on the release v${fields.build.split('+')[0]}:\n` +
+            `  gh release upload v${fields.build.split('+')[0]} ${options.archive}`,
+        );
+      }
+      return;
+    }
+    case 'guard': {
+      const revision = options.source ?? fail('usage: ota.mjs guard --source REF');
+      const { base, changed } = guardedSource(revision, root);
+      console.log(`✓ ${revision} differs from ${base} in ${changed.length} file(s), all of them over-the-air source.`);
+      return;
+    }
+    case 'verify': {
+      const verified = await verify({ archivesDir: options.archives });
+      console.log(verified.length === 0 ? '✓ No committed descriptor has an archive to verify.' : verified.map((line) => `✓ ${line}`).join('\n'));
+      return;
+    }
+    case 'collect': {
+      const written = await collect(resolve(options.out ?? fail('usage: ota.mjs collect --out DIR')), { archivesDir: options.archives });
+      console.log(`collected ${written.length} archive(s)`);
       return;
     }
     case 'check': {
@@ -613,15 +913,13 @@ function main(argv) {
       return;
     }
     default:
-      fail('usage: ota.mjs build|digest|sign|check|keygen (see the top of scripts/ota.mjs)');
+      fail('usage: ota.mjs build|digest|sign|guard|check|verify|collect|keygen (see the top of scripts/ota.mjs)');
   }
 }
 
 if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  try {
-    main(process.argv.slice(2));
-  } catch (error) {
+  main(process.argv.slice(2)).catch((error) => {
     console.error(`✖ ${error.message}`);
     process.exit(1);
-  }
+  });
 }

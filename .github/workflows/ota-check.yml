@@ -1,0 +1,50 @@
+name: OTA bundles
+
+# Two checks for over-the-air UI bundles (docs/OTA_BUNDLES.md). Neither uses a secret.
+#   - A pull request that changes a descriptor under release/ota: the archive each descriptor
+#     signs must be what its public source tag builds, and that tag may differ from the release
+#     it is for only in over-the-air source.
+#   - A push to an ota/ branch: the same rule about what may differ, early, before anything is
+#     built or signed.
+
+on:
+  pull_request:
+    paths:
+      - 'release/ota/**'
+      - 'scripts/ota.mjs'
+      - '.github/workflows/ota-check.yml'
+  push:
+    branches:
+      - 'ota/**'
+
+jobs:
+  verify:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The release tags and the source tags, with their history.
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/ota.mjs verify
+
+  guard:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/ota.mjs guard --source HEAD

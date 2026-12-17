@@ -7,7 +7,7 @@
 // docs/UPDATE_MANIFEST.md): schema stays 1, changes are additive-only, and clients ignore fields
 // they don't know. Do not "clean up" old fields.
 //
-// Uses only node:crypto (no node_modules) so it runs in workflows without `npm ci`.
+// Uses only node built-ins (no node_modules) so it runs in workflows without `npm ci`.
 //
 // Modes:
 //   node scripts/update-manifest.mjs generate --out update-manifest.json [--android-latest x.y.z]
@@ -23,6 +23,9 @@
 //       --release-published-at and --desktop-published-at (the resolved releases' published_at)
 //       fold the release inputs into generated_at so equal stamps always mean identical
 //       manifests — see generatedAtIso.
+//       The android and ios sections carry the signed over-the-air bundle descriptors committed
+//       under release/ota, unchanged, in an `ota` list (docs/OTA_BUNDLES.md). They are signed
+//       offline with their own key; this tool only delivers them.
 //   node scripts/update-manifest.mjs check
 //       CI guard: validates release/update-policy.json and the committed test vectors. Run by
 //       .github/workflows/version-check.yml on every PR.
@@ -44,6 +47,8 @@ import { execSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, isAbsolute, join } from 'node:path';
+
+import { manifestOffers } from './ota.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => readFileSync(join(root, p), 'utf8');
@@ -279,7 +284,10 @@ function generatedAtIso(releaseStamps) {
 
 // --- generate ---------------------------------------------------------------------------------
 
-function buildPayload(version, versionCode, policy, androidLatest, desktopLatest, generatedAt) {
+function buildPayload(version, versionCode, policy, androidLatest, desktopLatest, generatedAt, offers) {
+  // Absent rather than empty when there is nothing to offer, so the manifest of a repository
+  // without descriptors is byte for byte what it was before the field existed.
+  const ota = (platform) => (offers[platform].length > 0 ? { ota: offers[platform] } : {});
   return {
     schema: 1,
     generated_at: generatedAt,
@@ -291,12 +299,14 @@ function buildPayload(version, versionCode, policy, androidLatest, desktopLatest
       // than lie. Informational only — clients ignore it.
       latest_code: androidLatest === version ? versionCode : null,
       min_supported: policy.min_supported.android,
+      ...ota('android'),
     },
     ios: {
       // Manual App Store pipeline: advertise what the operator recorded as actually live,
       // never the source version (which may not be built for iOS yet).
       latest: policy.ios_latest,
       min_supported: policy.min_supported.ios,
+      ...ota('ios'),
     },
     // One section for macOS, Windows and Linux: a desktop release ships all three or none.
     // Null when no desktop release was resolved, so desktop clients derive no update state
@@ -360,6 +370,16 @@ function generate(
     }
   }
 
+  // A descriptor that does not verify against a pinned key is never delivered: no app would
+  // accept it, and it would hide a mistake.
+  let offers;
+  try {
+    offers = manifestOffers(root);
+  } catch (error) {
+    console.error(`✖ over-the-air descriptors are not sound:${error.message}`);
+    process.exit(1);
+  }
+
   const payload = buildPayload(
     version,
     currentVersionCode(),
@@ -370,6 +390,7 @@ function generate(
       '--release-published-at': releasePublishedAt,
       '--desktop-published-at': desktopPublishedAt,
     }),
+    offers,
   );
   const payloadBytes = Buffer.from(JSON.stringify(payload), 'utf8');
   const envelope = { schema: 1, payload_b64: payloadBytes.toString('base64') };
@@ -407,7 +428,10 @@ function generate(
   }
 
   writeFileSync(isAbsolute(outPath) ? outPath : join(root, outPath), JSON.stringify(envelope, null, 2) + '\n');
-  console.log(`✓ wrote ${outPath} (version ${version}, promote ${policy.promote})`);
+  console.log(
+    `✓ wrote ${outPath} (version ${version}, promote ${policy.promote}, ` +
+      `over-the-air descriptors: android ${offers.android.length}, ios ${offers.ios.length})`,
+  );
 }
 
 // --- check ------------------------------------------------------------------------------------
