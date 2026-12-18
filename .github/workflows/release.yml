@@ -214,28 +214,6 @@ jobs:
             ${{ env.ASSET }}
             openrung-android.apk
 
-      # Optional: mirror to Cloudflare R2, but only if the token secret is configured.
-      # No-op (not a failure) when CLOUDFLARE_API_TOKEN is absent.
-      - name: Mirror to Cloudflare R2
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "CLOUDFLARE_API_TOKEN not set — skipping R2 mirror."
-            exit 0
-          fi
-          npx --yes wrangler@4 r2 object put \
-            "openrung-downloads/android/$ASSET" \
-            --file "$ASSET" \
-            --content-type application/vnd.android.package-archive \
-            --remote
-          npx --yes wrangler@4 r2 object put \
-            "openrung-downloads/android/openrung-android.apk" \
-            --file openrung-android.apk \
-            --content-type application/vnd.android.package-archive \
-            --remote
-
   # Publish update-manifest.json through the ONE serialized publisher (shared concurrency mutex,
   # always generated from latest main) — never from this job's checkout: a ~30-min build racing a
   # policy edit must not overwrite the newer policy with a stale-but-fresher-stamped manifest.

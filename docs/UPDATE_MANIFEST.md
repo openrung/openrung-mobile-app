@@ -155,20 +155,23 @@ Hard rules, in priority order:
 4. **"Continue anyway" stays.** A custom-broker user on an "unsupported" build may still work;
    informing beats bricking (availability-first design).
 
-## Serving the fronts (server-side TODO)
+## Serving the fronts
 
-Until the two front routes exist, clients silently fall through to the GitHub asset — the system
-works end-to-end from the first release. To light up the fronts, serve the R2 object
-`openrung-downloads/app/update-manifest.json` at `/api/v1/app-manifest` on both:
+The release asset is the one copy of the manifest. A broker front that answers
+`/api/v1/app-manifest` fetches it from the release URL (the third candidate) and serves the same
+bytes. Until a front does, clients fall through to the release URL, so the system works without
+the fronts. The routes are defined with the fronts, in the `openrung` repository
+(`deploy/broker-proxy`).
 
-- **Cloudflare Worker** (broker.openrung.org): bind the `openrung-downloads` bucket and return the
-  object on that path with `content-type: application/json` and `cache-control: max-age=300`.
-  Do not require any headers.
-- **CloudFront** (d2r7mdpyevvs1m.cloudfront.net): add a behavior for `/api/v1/app-manifest` with a
-  short TTL (300s), origin = the same R2 public endpoint (or proxy through the broker origin).
+- `content-type: application/json`, the bytes unchanged, and no header required of the client.
+- A front caches the manifest for at most 300 s in all.
+- That does not bound how long a new manifest takes to reach a client. A client that checks while
+  a front still serves the previous manifest, and already holds that one, counts the check as
+  successful and does not check again for `UPDATE_CHECK_INTERVAL_MS` (six hours).
 
 Integrity does not depend on these fronts (the payload is signed; a tampered copy just fails that
-candidate), so caching/proxying is safe.
+candidate, and a client never replaces a verified manifest with an older one), so caching and
+proxying are safe.
 
 Native transport changes none of the trust policy: TypeScript retains the exact
 raw envelope string, Ed25519 verification, freshness and rollback protection,
