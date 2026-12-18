@@ -72,7 +72,6 @@ export const ru: Partial<Strings> = {
   debugSettingTitle: 'Отладка',
   debugSettingSubtitle: 'Консоль подключения и диагностика.',
   debugTitle: 'Консоль отладки',
-  debugOtaPreview: 'Предварительные обновления интерфейса',
 
   // Open-source licenses.
   licensesSettingTitle: 'Лицензии с открытым исходным кодом',

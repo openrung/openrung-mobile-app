@@ -51,11 +51,6 @@ export interface UpdatePlatformInfo {
   latest: string | null;
   /** Versions below this cannot work anymore ("x.y.z"); null = no floor. */
   minSupported: string | null;
-  /**
-   * The section's `ota` list as JSON text, for native to verify (docs/OTA_BUNDLES.md). Each entry
-   * carries its own signature, so this side never reads them. Absent or null = none.
-   */
-  ota?: string | null;
 }
 
 export interface UpdateNotice {
@@ -237,22 +232,7 @@ function decodePlatform(value: unknown): UpdatePlatformInfo | null {
   const record = value as Record<string, unknown>;
   const latest = asSemver(record.latest);
   const minSupported = asSemver(record.min_supported);
-  const ota = encodeOtaOffers(record.ota);
-  if (latest === null && minSupported === null && ota === null) {
-    return null;
-  }
-  return ota === null ? { latest, minSupported } : { latest, minSupported, ota };
-}
-
-/** Matches the native binding's limit; a longer list is dropped rather than truncated. */
-const MAX_OTA_OFFERS_LENGTH = 64 * 1024;
-
-function encodeOtaOffers(value: unknown): string | null {
-  if (!Array.isArray(value) || value.length === 0) {
-    return null;
-  }
-  const encoded = JSON.stringify(value);
-  return encoded.length <= MAX_OTA_OFFERS_LENGTH ? encoded : null;
+  return latest === null && minSupported === null ? null : { latest, minSupported };
 }
 
 function decodeLocalizedMap(value: unknown): Record<string, string> | null {

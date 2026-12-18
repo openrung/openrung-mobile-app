@@ -74,7 +74,6 @@ export const fa: Partial<Strings> = {
   debugSettingTitle: 'اشکال‌زدایی',
   debugSettingSubtitle: 'کنسول اتصال و عیب‌یابی.',
   debugTitle: 'کنسول اشکال‌زدایی',
-  debugOtaPreview: 'پیش‌نمایش به‌روزرسانی‌های رابط کاربری',
 
   // Open-source licenses.
   licensesSettingTitle: 'مجوزهای متن‌باز',

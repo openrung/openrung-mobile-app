@@ -419,8 +419,6 @@ javap_output="$(
     io.nekohasekai.libbox.OpenRungBrokerSpeedTestResult \
     io.nekohasekai.libbox.OpenRungBrokerManifestResult \
     io.nekohasekai.libbox.OpenRungBrokerWSSTicketResult \
-    io.nekohasekai.libbox.OpenRungOtaOperation \
-    io.nekohasekai.libbox.OpenRungOtaResult \
     io.nekohasekai.libbox.OpenRungSingBoxConfigResult \
     io.nekohasekai.libbox.OpenRungTelemetryOutbox \
     io.nekohasekai.libbox.OpenRungTelemetryUpload \
@@ -491,11 +489,7 @@ for generated_symbol in \
   'sendHeartbeat(java.lang.String, java.lang.String);' \
   'beginUpload();' \
   'close();' \
-  'pendingCount();' \
-  'newOpenRungOtaOperationForAndroid(java.lang.String, java.lang.String);' \
-  'apply(java.lang.String, java.lang.String, long, boolean, java.lang.String);' \
-  'bundleSHA256();' \
-  'bundlePath();'; do
+  'pendingCount();'; do
   if ! grep -Fq "$generated_symbol" <<< "$javap_output"; then
     echo "error: libbox AAR is missing generated broker symbol: $generated_symbol" >&2
     exit 1

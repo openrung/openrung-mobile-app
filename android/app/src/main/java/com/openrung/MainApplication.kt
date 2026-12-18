@@ -7,7 +7,6 @@ import com.facebook.react.ReactHost
 import com.facebook.react.ReactNativeApplicationEntryPoint.loadReactNative
 import com.facebook.react.defaults.DefaultReactHost.getDefaultReactHost
 import com.openrung.bridge.OpenRungVpnPackage
-import com.openrung.ota.OtaBundles
 import com.openrung.widget.OpenRungWidget
 
 class MainApplication : Application(), ReactApplication {
@@ -21,9 +20,6 @@ class MainApplication : Application(), ReactApplication {
           // add(MyReactNativePackage())
           add(OpenRungVpnPackage())
         },
-      // An over-the-air UI bundle when one is installed and passes its checks; null loads the
-      // bundle inside the app (docs/OTA_BUNDLES.md).
-      jsBundleFilePath = OtaBundles.bundlePathForStart(applicationContext),
     )
   }
 

@@ -73,7 +73,6 @@ export const ar: Partial<Strings> = {
   debugSettingTitle: 'تصحيح الأخطاء',
   debugSettingSubtitle: 'وحدة تحكم الاتصال والتشخيص.',
   debugTitle: 'وحدة تحكم التصحيح',
-  debugOtaPreview: 'معاينة تحديثات الواجهة',
 
   // Open-source licenses screen.
   licensesSettingTitle: 'تراخيص المصدر المفتوح',

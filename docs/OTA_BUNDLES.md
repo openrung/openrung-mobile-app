@@ -4,10 +4,10 @@ An over-the-air (OTA) bundle replaces the app's JavaScript bundle without a
 store release. It can change TypeScript and bundled images. It cannot change
 native code, the engine, permissions or the bridge.
 
-> **Status: built, switched off.** The Go binding and both hosts are in place
-> and tested. No signing key is pinned and nothing publishes bundles. With no
-> pinned key every offer fails verification, so no install ever downloads or
-> loads a bundle.
+> **Status: binding only.** The Go binding below exists and is tested. No
+> host calls it, no host loads a downloaded bundle, no signing key is pinned
+> and nothing publishes bundles. With no pinned key every offer fails
+> verification, so the feature is off.
 
 ## What a bundle is
 
@@ -112,9 +112,6 @@ the whole archive and leaves nothing behind.
 | `install` | Unpacked. `Directory()`, `BundlePath()` and `BundleSHA256()` are set. |
 | `tombstone` | Go back to the built-in bundle. `Seq()` is set. |
 
-A failure that comes after a descriptor was chosen also sets `Seq()`, so a
-host can stop asking for an archive that can never unpack.
-
 A failed result has an `ErrorKind()`: the broker operation's network kinds,
 or `verification` (no acceptable signature or descriptor), `integrity` (no
 front served the signed bytes), `archive` (the signed archive breaks the
@@ -130,110 +127,3 @@ What the binding leaves to the host:
   for a bundle that failed its trial, and passes it in.
 - The host decides which bundle to load, checks `BundleSHA256()` before
   loading, and removes folders it no longer uses.
-
-## Hosts
-
-The Android and iOS hosts own everything the binding leaves out. They follow
-one set of rules, written as cases in `testdata/ota_state_vectors.json` and
-run by both (`OtaStateVectorsTest.kt`, `OtaStateVectorsTests.swift`).
-
-| | Android | iOS |
-| --- | --- | --- |
-| Rules | `ota/OtaState.kt` | `OpenRung/OtaState.swift` |
-| Store | `ota/OtaStore.kt` | `OpenRung/OtaStore.swift`, `OtaBundles.swift` |
-| Offers | `ota/OtaOffers.kt`, `NativeOtaTransport.kt` | `OpenRung/OtaOffers.swift` |
-| Bridge | `bridge/OpenRungOtaModule.kt` | `OpenRung/OpenRungOtaModule.swift` |
-| Start hook | `MainApplication.kt` | `AppDelegate.swift` |
-
-**The store** is a folder in app-private storage (`files/ota`, or
-`Application Support/ota`, excluded from backup). It holds the unpacked
-bundles and `state.json`: the build, the highest sequence number acted on,
-the preview switch, and at most one bundle with its folder name, the hash of
-its `bundle.hbc` and a status.
-
-**At each process start** the host decides once which bundle React Native
-loads, and writes that decision before it returns:
-
-| State found | Start loads |
-| --- | --- |
-| No state, an unreadable one, or one for another build | The built-in bundle. A new build keeps only the preview switch. |
-| No bundle | The built-in bundle. |
-| `pending` | That bundle, now on `trial`. |
-| `trial`, started once without a healthy report | That bundle, one more time. |
-| `trial`, started twice without a healthy report | The built-in bundle. The bundle is given up. |
-| `good` | That bundle, and the start is counted. |
-| `good`, started five times in a row without a healthy report | The built-in bundle. The bundle is given up. |
-| A preview bundle while the preview switch is off | The built-in bundle. The bundle is dropped. |
-
-Before it loads a bundle the host checks the file against its recorded hash.
-A missing or changed file is given up. If the decision cannot be written, the
-built-in bundle loads: a trial that cannot be counted is not started. After
-the decision the host deletes every folder in the store except the one it
-loads. Debug builds never load a bundle from the store.
-
-A bundle that was given up is not tried again, and nothing falls back to an
-earlier OTA bundle: the fallback is always the bundle inside the app.
-
-What a failing bundle looks like differs by platform. A bundle that throws
-while it loads ends the process on Android. On iOS the app stays on its
-launch screen until it is closed. Either way no healthy report is made, and
-the second such start is the last.
-
-**While the app runs:**
-
-- JavaScript reports a healthy start once the app has stayed up for five
-  seconds (`OTA_HEALTHY_AFTER_MS`). That turns a `trial` bundle `good` and
-  clears the count of unconfirmed starts. A bundle that was healthy once is
-  still counted, because the bundle itself carries the offers: one that can
-  no longer start could not otherwise be replaced.
-- An installed bundle becomes `pending` and starts at the next cold start. A
-  running UI is never reloaded, and the running bundle's folder stays until
-  then.
-- A tombstone drops the recorded bundle; the built-in one loads at the next
-  start.
-- An `archive` failure records the sequence number as seen. Any other failure
-  changes nothing, so the same offer is tried again later.
-- An install or a tombstone whose state change cannot be written is reported
-  as a `storage` failure and did not happen: the next offer does it again.
-- Turning the preview switch off drops a preview bundle at the next start,
-  whether it was running or still pending.
-
-**Bridge module `OpenRungOta`** (both platforms; absent on desktop):
-
-| Method | Result |
-| --- | --- |
-| `offer(offersJson)` | `{action, seq, errorKind}`. Never rejects. Offers run one at a time. |
-| `markHealthy()` | — |
-| `setCanaryEnabled(enabled)` | The value now stored. |
-| `getStatus()` | `{build, runningSeq, pendingSeq, canaryEnabled}` |
-
-**TypeScript** (`src/native/OpenRungOta.ts`) is a courier. The update check
-(`src/state/updateCheck.ts`) hands the `ota` list of its own platform section
-to `offer`, from a **verified** manifest only: after each successful check,
-and once at launch from the cached manifest so a failed download is retried.
-The list is passed as text and never read on this side. The Debug screen
-carries the preview switch, and About shows `· r<seq>` next to the version
-while an OTA bundle runs.
-
-## Exercising it locally
-
-`OPENRUNG_OTA_DEV_FRONT=http://127.0.0.1:<port>` (or `10.0.2.2` for the
-Android emulator) makes either engine build script produce an engine that
-accepts the committed **test** key and fetches bundles from that origin
-alone. Anyone can sign with the test key, so such an engine is for a
-developer's own device and must never be distributed. Three things keep it
-out of a release:
-
-- The scripts accept only an origin on the build machine and refuse the
-  variable in CI.
-- The binding exports exactly one marker, `OpenRungOtaProductionEngine` or
-  `OpenRungOtaDevelopmentEngine`.
-- Gradle and Xcode run `scripts/check-ota-engine.py` against the generated
-  binding. Release packaging requires the production marker. Rebuild older
-  engines with the platform's `build-libbox-release.sh` before packaging.
-
-For local testing, `-PopenrungAllowOtaDevEngine` lets Android use a development
-engine with the debug signing key and the application id suffix `.otadev`.
-On iOS only simulator builds accept a development engine, in Debug or with
-`OPENRUNG_ALLOW_OTA_DEV_ENGINE=YES`. Device builds and archives always require
-a production engine, including Debug archives.

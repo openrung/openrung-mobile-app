@@ -38,7 +38,6 @@ import {
   refreshSplitTunnelRegion,
   useAppSelector,
 } from './src/state/store';
-import { markOtaHealthy, OTA_HEALTHY_AFTER_MS } from './src/native/OpenRungOta';
 import { startUpdateCheck } from './src/state/updateCheck';
 import { palette } from './src/theme';
 
@@ -49,15 +48,6 @@ function App(): React.JSX.Element {
   // Kick off the fail-open update check (hydrate + throttled fetch + foreground re-checks).
   // It never gates rendering: the manifest only ever changes what AppRoutes shows.
   useEffect(() => startUpdateCheck(), []);
-
-  // An over-the-air bundle starts on trial: native goes back to the built-in bundle unless a
-  // start is reported healthy. Staying mounted this long is the report.
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      markOtaHealthy().catch(() => {});
-    }, OTA_HEALTHY_AFTER_MS);
-    return () => clearTimeout(timer);
-  }, []);
 
   // Publish this session's split-tunnel default at launch (not only when the sub-screen mounts):
   // selections are session-scoped, so native may still be routing the PREVIOUS session's choice
