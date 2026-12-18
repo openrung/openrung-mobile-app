@@ -14,7 +14,6 @@ on:
       - 'scripts/test-engine-vectors.py'
       - 'scripts/engine_contract_seams.py'
       - 'testdata/contract/**'
-      - 'testdata/ota_descriptor_vectors.json'
       - '.github/workflows/android-punch-check.yml'
   push:
     branches: [main]
@@ -30,7 +29,6 @@ on:
       - 'scripts/test-engine-vectors.py'
       - 'scripts/engine_contract_seams.py'
       - 'testdata/contract/**'
-      - 'testdata/ota_descriptor_vectors.json'
       - '.github/workflows/android-punch-check.yml'
 
 jobs:
