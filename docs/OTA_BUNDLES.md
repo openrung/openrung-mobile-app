@@ -230,7 +230,6 @@ It uses only Node built-ins.
 | `sign --platform P --seq N --tombstone` | Signs a tombstone the same way. |
 | `check` | Verifies the signing vectors and every descriptor under `release/ota`. Runs in CI (`npm run ota:check`). |
 | `verify [--archives DIR]` | Proves each committed descriptor's archive is what its source tag builds. Runs in CI on a pull request that changes `release/ota`. |
-| `collect --out DIR` | Writes each signed archive to `DIR/<sha256>`, for the publisher. |
 | `keygen` | Prints a new keypair. |
 
 **The build recipe is fixed**, because anything else gives a different
@@ -307,22 +306,17 @@ of builds no longer in use.
 1. Branch `ota/<version>` from the release tag `v<version>`, bring the UI
    commits over, and push a tag of the result, for example `ota/1.1.0-r3`.
 2. `build --source <tag>` for each platform, then `sign`.
-3. Upload each archive to the GitHub release `v<version>` under the name
-   `build` gave it, `ota-<sha256>.tar.gz`. `sign` prints the command.
+3. Upload each archive to the archives release, `ota-archives`, under the
+   name `build` gave it, `ota-<sha256>.tar.gz`. `sign` prints the command.
 4. `verify --archives build/ota` repeats locally what CI will do.
 5. Open a pull request with the descriptor files. `ota-check.yml` runs
    `verify`: for each descriptor it downloads the release asset, accepts it
    only if it is the signed archive, runs `guard` on the source tag, checks
    that the tag is for the descriptor's build, builds the tag in a clean
    folder and compares content digests.
-6. Merging it runs the manifest publisher (`update-manifest.yml`). It copies
-   each archive from its release to R2 `openrung-downloads/app/ota/<sha256>`,
-   again accepting only the signed bytes, and then publishes the manifest
-   with the envelopes in each platform section's `ota` list. An archive that
-   cannot be fetched or stored fails the run but does not hold the manifest
-   back, because the manifest also carries the version floor and the
-   notices. An app that is offered a bundle no front serves yet keeps what it
-   has and asks again later, and the hourly run tries the upload again.
+6. Merging it runs the manifest publisher (`update-manifest.yml`), which
+   puts the envelopes in each platform section's `ota` list. The archive is
+   already where the fronts take it from, so nothing else is uploaded.
 
 To pull a bundle back, publish a tombstone or a fixed bundle with a higher
 `seq` the same way. A tombstone needs steps 2 (`sign --tombstone`), 5 and 6
@@ -333,12 +327,32 @@ those bytes, only the files inside, which is why the comparison uses the
 content digest. The manifest key delivers a descriptor and cannot make one;
 the OTA key makes one and cannot deliver it.
 
-### Serving (server-side TODO)
+### The archives release
 
-Each front must serve the R2 object `openrung-downloads/app/ota/<sha256>` at
-`/api/v1/app-bundle/<sha256>`, with no required headers. Objects never
-change, so they can be cached without limit. Integrity does not depend on
-the fronts: the app accepts only the signed bytes.
+All archives are assets of one GitHub release of this repository, tagged
+`ota-archives`. It is one release for every version because a front gets
+only the hash from the app and must find the archive from that alone. It is
+created once, as a **pre-release**:
+
+```bash
+gh release create ota-archives --prerelease --title "Over-the-air bundle archives" \
+  --notes "Signed UI bundle archives, named by their SHA-256. See docs/OTA_BUNDLES.md."
+```
+
+It must stay a pre-release. The website's download link and the manifest
+publisher both follow the repository's latest release, and a pre-release is
+never that. Anyone who can edit releases can replace an asset, which does
+not matter: every reader, the app included, accepts only the bytes a
+descriptor signs.
+
+### Serving
+
+Each front answers `GET /api/v1/app-bundle/<sha256>` with the asset
+`ota-<sha256>.tar.gz` of the archives release, and needs no header from the
+app. An archive never changes, so a front may cache it without limit.
+Integrity does not depend on the fronts. The routes are defined with the
+fronts, in the `openrung` repository (`deploy/broker-proxy`); an app can
+download a bundle only once they are deployed.
 
 ## Exercising it locally
 

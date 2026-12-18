@@ -58,8 +58,8 @@ node scripts/update-manifest.mjs check
 `release/ota/<platform>-<build>.json` holds the signed descriptor of the
 over-the-air UI bundle for one build, written by `node scripts/ota.mjs sign`,
 and the tag of the source it was built from. Merging a change to this folder
-publishes: `update-manifest.yml` copies each archive from its GitHub release
-to the download bucket and puts the descriptors in the manifest. A pull
-request that changes the folder is checked by `ota-check.yml`. The steps are
-in [docs/OTA_BUNDLES.md](../docs/OTA_BUNDLES.md#publishing).
+publishes: `update-manifest.yml` puts the descriptors in the manifest. The
+archives themselves are assets of the `ota-archives` release, uploaded before
+the pull request, which `ota-check.yml` checks. The steps are in
+[docs/OTA_BUNDLES.md](../docs/OTA_BUNDLES.md#publishing).
 

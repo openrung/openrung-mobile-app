@@ -134,45 +134,6 @@ jobs:
             --release-published-at "$LATEST_PUBLISHED_AT" \
             "${desktop_args[@]}"
 
-      # An over-the-air descriptor names its archive by hash. The archive itself is an asset of
-      # the release it is for, uploaded by whoever signed the descriptor; this copies it to where
-      # the fronts serve it, before the manifest that offers it goes out. `collect` accepts only
-      # the signed bytes. Objects are named by their hash, so writing one again changes nothing,
-      # and doing it on every run retries an upload that failed. With no descriptor committed
-      # this does nothing.
-      #
-      # continue-on-error: the manifest also carries the supported-version floor and the
-      # notices, and those must not wait for a download or an upload. An app that is offered a
-      # bundle no front serves yet keeps what it has and asks again later. The last step of the
-      # job still fails the run, so a missing archive is never silent.
-      - name: Publish over-the-air archives to Cloudflare R2
-        id: ota_archives
-        if: steps.latest.outputs.tag != ''
-        continue-on-error: true
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          node scripts/ota.mjs collect --out ota-archives
-          shopt -s nullglob
-          archives=(ota-archives/*)
-          if [ "${#archives[@]}" -eq 0 ]; then
-            exit 0
-          fi
-          # Unlike the manifest mirror below, this is not optional: R2 is the only place the
-          # fronts serve an archive from.
-          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "::error::CLOUDFLARE_API_TOKEN is not set, so the over-the-air archives cannot be published."
-            exit 1
-          fi
-          for archive in "${archives[@]}"; do
-            npx --yes wrangler@4 r2 object put \
-              "openrung-downloads/app/ota/$(basename "$archive")" \
-              --file "$archive" \
-              --content-type application/octet-stream \
-              --remote
-          done
-
       # A scheduled run exists to notice a new desktop release. When it generates the bytes
       # already attached to the latest release (the signature is deterministic), the release
       # asset is left alone. Every other trigger always uploads it. The R2 mirror below is
@@ -218,9 +179,3 @@ jobs:
             --file update-manifest.json \
             --content-type application/json \
             --remote
-
-      - name: Fail if an over-the-air archive was not published
-        if: steps.ota_archives.outcome == 'failure'
-        run: |
-          echo "::error::An over-the-air archive was not published; see the step above. The manifest went out. The next run tries again."
-          exit 1

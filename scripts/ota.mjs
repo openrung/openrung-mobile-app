@@ -26,12 +26,10 @@
 //       Verifies the committed signing vectors against this signer and every descriptor under
 //       release/ota against the pinned keys. Runs in CI.
 //   node scripts/ota.mjs verify [--archives DIR]
-//       For every descriptor under release/ota: takes its archive (from the release of that
-//       version, or from DIR), checks it is the signed one, runs `guard` on its source tag,
-//       builds that tag in a clean folder and compares content digests. Runs in CI on a pull
-//       request that changes release/ota. Needs the tags, npm and the network.
-//   node scripts/ota.mjs collect --out DIR [--archives DIR]
-//       Writes each signed archive to DIR/<sha256>, for the publisher to upload.
+//       For every descriptor under release/ota: takes its archive (from the archives release,
+//       or from DIR), checks it is the signed one, runs `guard` on its source tag, builds that
+//       tag in a clean folder and compares content digests. Runs in CI on a pull request that
+//       changes release/ota. Needs the tags, npm and the network.
 //   node scripts/ota.mjs keygen
 //       Prints a fresh keypair as JSON. seed_b64 is SECRET: it stays offline with the operator
 //       and never goes to CI. public_key_hex is what gets pinned in the binding.
@@ -83,6 +81,12 @@ const SHA256_RE = /^[0-9a-f]{64}$/;
 const BUILD_RE = /^\d+\.\d+\.\d+\+\d+$/;
 const TAG_RE = /^[A-Za-z0-9][A-Za-z0-9._/-]*$/;
 const REPOSITORY = process.env.GITHUB_REPOSITORY || 'openrung/openrung-mobile-app';
+/**
+ * The one release whose assets are the signed archives. The fronts find an archive there by its
+ * hash alone, so it cannot be per version. It is a pre-release, which keeps it from ever being
+ * the repository's latest release.
+ */
+export const ARCHIVES_RELEASE = 'ota-archives';
 
 function fail(message) {
   throw new Error(message);
@@ -488,8 +492,9 @@ export function archiveOf(files) {
 export const archiveName = (sha256) => `ota-${sha256}.tar.gz`;
 
 /**
- * The signed archive of a descriptor: from a local folder, or else from the release of the
- * version it is for. Whatever the store returns, only the signed bytes are accepted.
+ * The signed archive of a descriptor: from a local folder, or else from the archives release,
+ * where the fronts take it from too. Whatever the store returns, only the signed bytes are
+ * accepted.
  */
 export async function archiveFor(descriptor, archivesDir) {
   const name = archiveName(descriptor.sha256);
@@ -498,7 +503,7 @@ export async function archiveFor(descriptor, archivesDir) {
     const path = [join(archivesDir, name), join(archivesDir, descriptor.platform, name)].find((candidate) => existsSync(candidate));
     archive = readFileSync(path ?? fail(`${name} is not in ${archivesDir}`));
   } else {
-    const url = `https://github.com/${REPOSITORY}/releases/download/v${descriptor.build.split('+')[0]}/${name}`;
+    const url = `https://github.com/${REPOSITORY}/releases/download/${ARCHIVES_RELEASE}/${name}`;
     const response = await fetch(url);
     if (!response.ok) {
       fail(`${url}: HTTP ${response.status}. Upload the archive to that release first.`);
@@ -745,19 +750,6 @@ export async function verify({ checkout = root, archivesDir, builder = cleanBuil
   return verified;
 }
 
-/** Writes every signed archive to outDir/<sha256>, for the publisher to upload. */
-export async function collect(outDir, { checkout = root, archivesDir } = {}) {
-  mkdirSync(outDir, { recursive: true });
-  const written = [];
-  for (const { descriptor } of soundDescriptors(checkout)) {
-    if (descriptor.sha256 !== null && !written.includes(descriptor.sha256)) {
-      writeFileSync(join(outDir, descriptor.sha256), await archiveFor(descriptor, archivesDir));
-      written.push(descriptor.sha256);
-    }
-  }
-  return written;
-}
-
 // --- Command line -----------------------------------------------------------------------------
 
 function parseArgs(argv) {
@@ -864,8 +856,8 @@ async function main(argv) {
       console.log(`signed ${payload}\n  -> ${out}`);
       if (file.source !== undefined) {
         console.log(
-          `next: the archive must be named ${archiveName(fields.sha256)} on the release v${fields.build.split('+')[0]}:\n` +
-            `  gh release upload v${fields.build.split('+')[0]} ${options.archive}`,
+          `next: the archive must be an asset of the release ${ARCHIVES_RELEASE}, named ${archiveName(fields.sha256)}:\n` +
+            `  gh release upload ${ARCHIVES_RELEASE} ${options.archive}`,
         );
       }
       return;
@@ -879,11 +871,6 @@ async function main(argv) {
     case 'verify': {
       const verified = await verify({ archivesDir: options.archives });
       console.log(verified.length === 0 ? '✓ No committed descriptor has an archive to verify.' : verified.map((line) => `✓ ${line}`).join('\n'));
-      return;
-    }
-    case 'collect': {
-      const written = await collect(resolve(options.out ?? fail('usage: ota.mjs collect --out DIR')), { archivesDir: options.archives });
-      console.log(`collected ${written.length} archive(s)`);
       return;
     }
     case 'check': {
@@ -913,7 +900,7 @@ async function main(argv) {
       return;
     }
     default:
-      fail('usage: ota.mjs build|digest|sign|guard|check|verify|collect|keygen (see the top of scripts/ota.mjs)');
+      fail('usage: ota.mjs build|digest|sign|guard|check|verify|keygen (see the top of scripts/ota.mjs)');
   }
 }
 

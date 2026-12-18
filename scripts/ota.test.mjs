@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -19,7 +19,6 @@ import {
   buildAt,
   buildOf,
   check,
-  collect,
   contentDigest,
   descriptorPayload,
   guardSource,
@@ -471,34 +470,6 @@ test('verify accepts only the signed archive of a guarded tag that builds the sa
     await assert.rejects(run({ ...descriptor(), [BINDING_PATH]: binding() }), /does not verify against any pinned key/);
     // Whatever went wrong, the build folders are removed.
     assert.equal(cleaned, 12);
-  } finally {
-    cleanup();
-  }
-});
-
-test('collect writes the signed archives by hash and refuses any other bytes', async () => {
-  const archive = archiveOf(FIXTURE_FILES);
-  const sha256 = createHash('sha256').update(archive).digest('hex');
-  const envelope = (platform, fields) =>
-    JSON.stringify({
-      ...signEnvelope(seed, descriptorPayload({ platform, build: '1.2.3+45', seq: 3, ...fields })),
-      ...(fields.sha256 === null ? {} : { source: 'ota/1.2.3-r1' }),
-    });
-  const { directory, write, cleanup } = checkout({
-    [BINDING_PATH]: binding(publicKey),
-    [`${DESCRIPTORS_DIR}/android-1.2.3+45.json`]: envelope('android', { sha256, size: archive.length }),
-    [`${DESCRIPTORS_DIR}/ios-1.2.3+45.json`]: envelope('ios', { sha256: null }),
-    [`archives/${archiveName(sha256)}`]: archive,
-  });
-  const out = join(directory, 'out');
-  try {
-    assert.deepEqual(await collect(out, { checkout: directory, archivesDir: join(directory, 'archives') }), [sha256]);
-    assert.ok(readFileSync(join(out, sha256)).equals(archive));
-
-    write(`archives/${archiveName(sha256)}`, Buffer.concat([archive, Buffer.from('x')]));
-    rmSync(out, { recursive: true });
-    await assert.rejects(collect(out, { checkout: directory, archivesDir: join(directory, 'archives') }), /not the archive its descriptor signs/);
-    assert.equal(existsSync(join(out, sha256)), false);
   } finally {
     cleanup();
   }
