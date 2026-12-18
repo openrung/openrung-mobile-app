@@ -118,6 +118,12 @@ export const ConnectCard = React.memo(function ConnectCardComponent({
       if (previous.w === width && previous.h === height) {
         return;
       }
+      if (previous.w === 0 && previous.h === 0) {
+        // First layout: a disc placed before the button had a size (the card
+        // mounted already connecting or connected) grows from the center.
+        setFillGeometry(current => (current == null ? current : geometryFor(width / 2, height / 2)));
+        return;
+      }
       // The button resized (window resize on iPad / iPhone Duo): keep the anchor but
       // re-stretch the disc so a full fill still reaches every corner.
       setFillGeometry(current => (current == null ? current : geometryFor(current.x, current.y)));
@@ -138,9 +144,10 @@ export const ConnectCard = React.memo(function ConnectCardComponent({
 
   // Drive the fill from the connection lifecycle.
   useEffect(() => {
-    if (status === 'preparing' || status === 'connecting') {
-      // Connect may also start from a map marker or a recents pill — without
-      // a button tap the disc grows from the center.
+    if (status === 'preparing' || status === 'connecting' || status === 'connected') {
+      // Connect may also start from a map marker or a recents pill, or the card
+      // may mount with the tunnel already up (widget connect, app reopened) —
+      // without a button tap the disc grows from the center.
       setFillGeometry(current => {
         if (current != null) {
           return current;
@@ -148,6 +155,8 @@ export const ConnectCard = React.memo(function ConnectCardComponent({
         const { w, h } = sizeRef.current;
         return geometryFor(w / 2, h / 2);
       });
+    }
+    if (status === 'preparing' || status === 'connecting') {
       // Creep towards "almost there" while the tunnel is negotiated…
       Animated.timing(fill, {
         toValue: 0.85,

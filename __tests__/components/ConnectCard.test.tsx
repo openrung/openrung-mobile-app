@@ -128,6 +128,52 @@ describe('ConnectCard', () => {
     expect(text).not.toContain('VOLUNTEER');
   });
 
+  it('draws the green fill when the card mounts already connected', async () => {
+    // The tunnel can be up before the card mounts (widget connect, app reopened),
+    // so status never passes through connecting. The dark label still fades in;
+    // without the disc under it the label would be unreadable.
+    let tree: ReactTestRenderer.ReactTestRenderer | undefined;
+    await ReactTestRenderer.act(async () => {
+      tree = ReactTestRenderer.create(
+        <ConnectCard
+          status="connected"
+          relayName="proud-falcon"
+          relayCountryCode={null}
+          connectedAtMs={null}
+          errorText={null}
+          relayClass={null}
+          isConnected
+          isWorking={false}
+          onToggle={jest.fn()}
+        />,
+      );
+    });
+    const findDisc = () =>
+      tree!.root.findAll(node => {
+        const style = StyleSheet.flatten(node.props.style) as { borderRadius?: number; left?: number };
+        return style?.borderRadius != null && style.left != null && node.props.pointerEvents === 'none';
+      })[0];
+    expect(findDisc()).toBeDefined();
+
+    // The first layout centers the disc and sizes it to cover the button.
+    const button = tree!.root.findAll(node => typeof node.props.onLayout === 'function')[0];
+    await ReactTestRenderer.act(async () => {
+      button.props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 56 } } });
+    });
+    const style = StyleSheet.flatten(findDisc().props.style) as {
+      left: number;
+      top: number;
+      borderRadius: number;
+    };
+    expect(style.borderRadius).toBeCloseTo(Math.hypot(150, 28), 3);
+    expect(style.left + style.borderRadius).toBeCloseTo(150, 3);
+    expect(style.top + style.borderRadius).toBeCloseTo(28, 3);
+
+    await ReactTestRenderer.act(async () => {
+      tree!.unmount();
+    });
+  });
+
   it('re-stretches the fill disc when the button is resized (window resize)', async () => {
     const baseProps: ConnectCardProps = {
       status: 'disconnected',
