@@ -463,8 +463,8 @@ hand per store upload.
 
 ## 9. Update manifest (in-app update check)
 
-Every release automatically publishes a signed `update-manifest.json` (release
-asset + R2 mirror) that shipped apps poll to learn about new versions, the
+Every release automatically publishes a signed `update-manifest.json` (a release
+asset) that shipped apps poll to learn about new versions, the
 supported-version floor, and operator broadcasts. Per release, decide ONE
 thing: does this release warrant a prompt? If yes, set `promote: "notify"` in
 [`release/update-policy.json`](release/update-policy.json) in the version-bump
