@@ -4,7 +4,7 @@
  * and social profiles. Version and licensing live here so the Settings tab
  * stays purely operational.
  */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback } from 'react';
 import {
   Linking,
   Pressable,
@@ -25,7 +25,6 @@ import {
   XIcon,
 } from '../components/SocialIcons';
 import { APP_VERSION, AppConfig } from '../config';
-import { otaStatus } from '../native/OpenRungOta';
 import { useStrings } from '../i18n';
 import { edgePadding, layout, useTabSceneColumns } from '../layout';
 import { monoFont, palette, tokens } from '../theme';
@@ -83,21 +82,6 @@ export function AboutScreen({
   onOpenLicenses,
 }: AboutScreenProps): React.JSX.Element {
   const s = useStrings();
-  // The over-the-air UI bundle running now, if any, shown next to the version for support.
-  const [uiRevision, setUiRevision] = useState<number | null>(null);
-  useEffect(() => {
-    let mounted = true;
-    otaStatus()
-      .then(status => {
-        if (mounted) {
-          setUiRevision(status?.runningSeq ?? null);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      mounted = false;
-    };
-  }, []);
   const { insets, twoColumns, contentWidth, columnWidth } = useTabSceneColumns();
   const columnStyle = { width: columnWidth };
 
@@ -129,10 +113,7 @@ export function AboutScreen({
             <View style={styles.heroRow}>
               <Text style={styles.heroWordmark}>{s.appName}</Text>
               <View style={styles.versionPill}>
-                <Text style={styles.versionText}>
-                  v{APP_VERSION}
-                  {uiRevision === null ? '' : ` · r${uiRevision}`}
-                </Text>
+                <Text style={styles.versionText}>v{APP_VERSION}</Text>
               </View>
             </View>
             <Text style={styles.heroTagline}>{s.homeTagline}</Text>

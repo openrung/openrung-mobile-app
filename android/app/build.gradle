@@ -99,14 +99,7 @@ android {
             // for this VPN app. A release build without the key fails (enforced by the
             // taskGraph guard below), unless a developer knowingly opts in to a throwaway
             // debug-signed local build with -PopenrungAllowDebugSignedRelease.
-            if (project.hasProperty('openrungAllowOtaDevEngine')) {
-                // A development engine accepts OTA bundles signed with a public test key
-                // (docs/OTA_BUNDLES.md). A build that carries one is never signed with the
-                // upload key and never has the production application id, so it can neither
-                // be uploaded nor replace a real install.
-                signingConfig signingConfigs.debug
-                applicationIdSuffix ".otadev"
-            } else if (project.hasProperty('OPENRUNG_UPLOAD_STORE_FILE')) {
+            if (project.hasProperty('OPENRUNG_UPLOAD_STORE_FILE')) {
                 signingConfig signingConfigs.release
             } else if (project.hasProperty('openrungAllowDebugSignedRelease')) {
                 signingConfig signingConfigs.debug
@@ -197,18 +190,6 @@ androidComponents {
     }
 }
 
-// Inspect the AAR on every release build, including builds that reuse a cached engine.
-// The development exception also forces debug signing and a separate application id above.
-def checkOtaEngine = tasks.register("checkOtaEngine", Exec) {
-    commandLine "python3", "$rootDir/../scripts/check-ota-engine.py", file("libs/libbox.aar")
-    if (project.hasProperty("openrungAllowOtaDevEngine")) {
-        args "--allow-development"
-    }
-}
-tasks.matching { it.name == "preReleaseBuild" }.configureEach {
-    dependsOn checkOtaEngine
-}
-
 // Refuse to *assemble* a release without a real signing key rather than silently
 // producing a debug-signed (forgeable) "release". Runs only when a release output task
 // for this module is actually scheduled, so debug builds and `./gradlew tasks` are
@@ -222,9 +203,8 @@ gradle.taskGraph.whenReady { graph ->
     boolean assemblingRelease = graph.allTasks.any { task ->
         task.project == project && task.name ==~ /(?i)(assemble|bundle|package).*Release/
     }
-    boolean allowOtaDevEngine = project.hasProperty('openrungAllowOtaDevEngine')
-    boolean hasUploadKey = project.hasProperty('OPENRUNG_UPLOAD_STORE_FILE') && !allowOtaDevEngine
-    boolean allowDebugSigned = project.hasProperty('openrungAllowDebugSignedRelease') || allowOtaDevEngine
+    boolean hasUploadKey = project.hasProperty('OPENRUNG_UPLOAD_STORE_FILE')
+    boolean allowDebugSigned = project.hasProperty('openrungAllowDebugSignedRelease')
     if (assemblingRelease && !hasUploadKey && !allowDebugSigned) {
         throw new GradleException(
                 "OpenRung release build has no signing key. Set OPENRUNG_UPLOAD_* in " +

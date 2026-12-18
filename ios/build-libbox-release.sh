@@ -279,8 +279,6 @@ cp "$binding_source/singbox_binding.go" \
   "$work_dir/source/experimental/libbox/openrung_singbox.go"
 cp "$binding_source/telemetry_binding.go" \
   "$work_dir/source/experimental/libbox/openrung_telemetry.go"
-cp "$binding_source/ota_binding.go" \
-  "$work_dir/source/experimental/libbox/openrung_ota.go"
 # The engine binding graft (file list, build-constraint guard, app-version
 # generator) is shared with the other platform's release script.
 bash "$repo_root/scripts/graft-engine-binding.sh" "$binding_source" \
@@ -498,17 +496,6 @@ for slice in ios-arm64 ios-arm64_x86_64-simulator; do
     ')retryAfterMillis;'; do
     if ! grep -Fq "$broker_symbol" "$header"; then
       echo "error: Apple build is missing generated broker symbol in $slice: $broker_symbol" >&2
-      exit 1
-    fi
-  done
-  for ota_symbol in \
-    'LibboxNewOpenRungOtaOperationForIOS' \
-    'LibboxOpenRungOtaResult' \
-    'highestSeenSeq:' \
-    ')bundleSHA256;' \
-    ')bundlePath;'; do
-    if ! grep -Fq "$ota_symbol" "$header"; then
-      echo "error: Apple build is missing generated OTA symbol in $slice: $ota_symbol" >&2
       exit 1
     fi
   done

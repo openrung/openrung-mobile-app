@@ -110,13 +110,6 @@ sourced per platform:
   publish fails on a `min_supported.desktop` above the resolved release. Mobile clients ignore
   the section, and a desktop client reads only this one.
 
-A platform section may also carry `ota`: a list of signed over-the-air bundle
-descriptors ([OTA_BUNDLES.md](OTA_BUNDLES.md)). The client passes the list of
-its own section to native code as text, from a verified manifest only, and
-never reads it. Each entry has its own signature from a separate key, so the
-manifest key can deliver a descriptor but cannot make one. Nothing publishes
-the field yet.
-
 `min_supported`, `promote` and `notice` come from `release/update-policy.json`. `generated_at` is
 the newest timestamp among **all** manifest inputs — the generating checkout's HEAD committer
 time and the `published_at` of the resolved latest app release and desktop client release —

@@ -7,7 +7,6 @@ on:
       - 'android/build-libbox-release.sh'
       - 'ios/build-libbox-release.sh'
       - 'scripts/graft-engine-binding.sh'
-      - 'scripts/*-ota-engine.py'
       - 'scripts/patch-singbox-source.sh'
       - 'scripts/singbox-patches/**'
       - 'SINGBOX_VERSION'
@@ -15,7 +14,6 @@ on:
       - 'scripts/test-engine-vectors.py'
       - 'scripts/engine_contract_seams.py'
       - 'testdata/contract/**'
-      - 'testdata/ota_descriptor_vectors.json'
       - '.github/workflows/android-punch-check.yml'
   push:
     branches: [main]
@@ -24,7 +22,6 @@ on:
       - 'android/build-libbox-release.sh'
       - 'ios/build-libbox-release.sh'
       - 'scripts/graft-engine-binding.sh'
-      - 'scripts/*-ota-engine.py'
       - 'scripts/patch-singbox-source.sh'
       - 'scripts/singbox-patches/**'
       - 'SINGBOX_VERSION'
@@ -32,7 +29,6 @@ on:
       - 'scripts/test-engine-vectors.py'
       - 'scripts/engine_contract_seams.py'
       - 'testdata/contract/**'
-      - 'testdata/ota_descriptor_vectors.json'
       - '.github/workflows/android-punch-check.yml'
 
 jobs:
@@ -49,7 +45,5 @@ jobs:
         run: go test -race ./...
       - name: Run A4 vectors through the engine binding
         run: python3 scripts/test-engine-vectors.py -race
-      - name: Test OTA engine packaging checks
-        run: python3 scripts/test-ota-engine.py
       - name: Check native release build scripts
         run: bash -n android/build-libbox-release.sh ios/build-libbox-release.sh scripts/graft-engine-binding.sh scripts/patch-singbox-source.sh

@@ -53,7 +53,6 @@ export const en = {
   debugSettingTitle: 'Debug',
   debugSettingSubtitle: 'Connection console and diagnostics.',
   debugTitle: 'Debug console',
-  debugOtaPreview: 'Preview UI updates',
   licensesSettingTitle: 'Open-source licenses',
   licensesSettingSubtitle: 'Licenses and attribution for bundled software.',
   licensesTitle: 'Open-source licenses',

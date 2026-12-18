@@ -187,15 +187,6 @@ reload; Android writes `language_tag` in the `openrung_widget` preferences. Like
 Android-only modules, it is separate so the VPN surface stays at six methods; TS no-ops
 when the module is absent.
 
-### Dedicated over-the-air bundle module (both platforms)
-
-Module name: **`OpenRungOta`** — `offer(offersJson)`, `markHealthy()`,
-`setCanaryEnabled(enabled)`, `getStatus()`. JavaScript hands it the update
-manifest's `ota` list as text and reports a healthy start; verifying a
-descriptor, downloading a bundle and choosing which bundle loads are native.
-Rules, state and the identical Android/iOS behaviour are in
-[OTA_BUNDLES.md](OTA_BUNDLES.md). Absent on desktop.
-
 ### Dedicated broker module
 
 Module name: **`OpenRungBroker`** (separate classic NativeModule; never add
@@ -776,9 +767,6 @@ used as evidence that Reality or WSS carried end-to-end traffic.
   ordinary-TLS fallback. `BROKERAPI_SRC` is an explicit local-development
   replace only. Kotlin/Swift generated adapters serve both platform-native
   VPN clients and the dedicated React Native module without a second runtime.
-- The AAR and the XCFramework also graft `ota_binding.go`
-  ([OTA_BUNDLES.md](OTA_BUNDLES.md)). The dedicated `OpenRungOta` module calls
-  it.
 - The signed descriptor must advertise an explicit HTTPS punch endpoint. Bare-IP
   self-signed coordinators are accepted only when their exact certificate SHA-256
   appears in `AppConfig.PUNCH_COORDINATOR_CERT_SHA256_BY_HOST`; hostname endpoints

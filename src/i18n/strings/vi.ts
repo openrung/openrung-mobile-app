@@ -71,7 +71,6 @@ export const vi: Partial<Strings> = {
   debugSettingTitle: 'Gỡ lỗi',
   debugSettingSubtitle: 'Bảng điều khiển kết nối và chẩn đoán.',
   debugTitle: 'Bảng điều khiển gỡ lỗi',
-  debugOtaPreview: 'Xem trước bản cập nhật giao diện',
 
   // Open-source licenses.
   licensesSettingTitle: 'Giấy phép nguồn mở',

@@ -265,7 +265,6 @@ cp "$punch_source/broker_binding.go" "$work_dir/source/experimental/libbox/openr
 cp "$punch_source/failure_binding.go" "$work_dir/source/experimental/libbox/openrung_failure.go"
 cp "$punch_source/singbox_binding.go" "$work_dir/source/experimental/libbox/openrung_singbox.go"
 cp "$punch_source/telemetry_binding.go" "$work_dir/source/experimental/libbox/openrung_telemetry.go"
-cp "$punch_source/ota_binding.go" "$work_dir/source/experimental/libbox/openrung_ota.go"
 # The engine binding graft (file list, build-constraint guard, app-version
 # generator) is shared with the other platform's release script.
 bash "$repo_root/scripts/graft-engine-binding.sh" "$punch_source" \
@@ -419,8 +418,6 @@ javap_output="$(
     io.nekohasekai.libbox.OpenRungBrokerSpeedTestResult \
     io.nekohasekai.libbox.OpenRungBrokerManifestResult \
     io.nekohasekai.libbox.OpenRungBrokerWSSTicketResult \
-    io.nekohasekai.libbox.OpenRungOtaOperation \
-    io.nekohasekai.libbox.OpenRungOtaResult \
     io.nekohasekai.libbox.OpenRungSingBoxConfigResult \
     io.nekohasekai.libbox.OpenRungTelemetryOutbox \
     io.nekohasekai.libbox.OpenRungTelemetryUpload \
@@ -491,11 +488,7 @@ for generated_symbol in \
   'sendHeartbeat(java.lang.String, java.lang.String);' \
   'beginUpload();' \
   'close();' \
-  'pendingCount();' \
-  'newOpenRungOtaOperationForAndroid(java.lang.String, java.lang.String);' \
-  'apply(java.lang.String, java.lang.String, long, boolean, java.lang.String);' \
-  'bundleSHA256();' \
-  'bundlePath();'; do
+  'pendingCount();'; do
   if ! grep -Fq "$generated_symbol" <<< "$javap_output"; then
     echo "error: libbox AAR is missing generated broker symbol: $generated_symbol" >&2
     exit 1
