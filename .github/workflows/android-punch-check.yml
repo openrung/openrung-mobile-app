@@ -40,6 +40,9 @@ jobs:
         with:
           go-version: '1.25.x'
           cache-dependency-path: android/punchbridge/go.sum
+      - name: Test shared UI updater
+        working-directory: android/punchbridge/uiupdate
+        run: go vet ./... && go test -race ./...
       - name: Test OpenRung protocols and gomobile bindings
         working-directory: android/punchbridge
         run: go test -race ./...

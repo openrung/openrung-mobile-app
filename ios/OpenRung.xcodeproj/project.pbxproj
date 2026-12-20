@@ -20,6 +20,7 @@
 		1001D8102F7EA1A694366DFF /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A9B3E3F0BA7E28C5D05A1731 /* Images.xcassets */; };
 		101812ACF2D87E69B666B516 /* DeviceAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4E77D10C22E8939116D44BD /* DeviceAttributes.swift */; };
 		1184B9B71AB9E1AFDD657EE4 /* PacketTunnelInternetProbeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAC6D89892DE900192CBBBA5 /* PacketTunnelInternetProbeTests.swift */; };
+		12B3138E1EE8B89060DADBBE /* OpenRungUIModule.m in Sources */ = {isa = PBXBuildFile; fileRef = D522591564E4F28A8B58D15A /* OpenRungUIModule.m */; };
 		1688E26406D6F8E93575AFCA /* RecentNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2570C01745DA49558877810 /* RecentNode.swift */; };
 		198250BBFD67BBEFEAFAD263 /* WidgetStrings.generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0E4A2CAE0A2D7131ABECFF1 /* WidgetStrings.generated.swift */; };
 		19FBB7FC7291C722918F5A8E /* BrokerClientError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74F84EC23AF9FEB7F7DADBB1 /* BrokerClientError.swift */; };
@@ -95,6 +96,7 @@
 		8D2D12D8D1E490D44FE18310 /* ConnectWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A395A6018929AC74C7C04BE /* ConnectWidget.swift */; };
 		8D46C1405D94CC96AFBC54A4 /* PacketTunnelEngineHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = 687FF2AE15E31BCE38EF9073 /* PacketTunnelEngineHost.swift */; };
 		909819E0FC7B3C1E78EA3128 /* PacketTunnelProxyEngineError.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA782A58E2F91FD89168D480 /* PacketTunnelProxyEngineError.swift */; };
+		90B9A36390F2C655269DD3DA /* OpenRungUIModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 699A3A5E385A1D2620A0541B /* OpenRungUIModule.swift */; };
 		91DF94A8B176C8B90DCFF6A5 /* EngineDirectories.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25CB8E64CF645C0DD1375294 /* EngineDirectories.swift */; };
 		91F8463281E62F45B690DD6D /* WidgetConnectHandoffTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 307968A6136909A19C25D586 /* WidgetConnectHandoffTests.swift */; };
 		929CFA1B533CC91BEAF124F9 /* EngineEventDispatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 017DD573ECE8D78A567BF132 /* EngineEventDispatcher.swift */; };
@@ -263,6 +265,7 @@
 		66C3AC37AF7128A85A7F7CC7 /* NativeBrokerTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeBrokerTransport.swift; sourceTree = "<group>"; };
 		687FF2AE15E31BCE38EF9073 /* PacketTunnelEngineHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacketTunnelEngineHost.swift; sourceTree = "<group>"; };
 		693B17B81972486FA17A7D41 /* geoip-cn.srs */ = {isa = PBXFileReference; path = "geoip-cn.srs"; sourceTree = "<group>"; };
+		699A3A5E385A1D2620A0541B /* OpenRungUIModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenRungUIModule.swift; sourceTree = "<group>"; };
 		70843BA8EB610C465D973B82 /* OpenRungWidget.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = OpenRungWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		719ACF45718CBF52773FCD6C /* OpenRungVpnModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenRungVpnModule.swift; sourceTree = "<group>"; };
 		721B540194A297878ADC76BE /* EngineOperationRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineOperationRunner.swift; sourceTree = "<group>"; };
@@ -319,6 +322,7 @@
 		D156734F7F68151301FEF878 /* SingBoxConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SingBoxConfiguration.swift; sourceTree = "<group>"; };
 		D1644E952F567CEDFA15E98D /* EngineNetworkObserver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineNetworkObserver.swift; sourceTree = "<group>"; };
 		D31D432475D7CD185403F2F1 /* EngineHostTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineHostTests.swift; sourceTree = "<group>"; };
+		D522591564E4F28A8B58D15A /* OpenRungUIModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = OpenRungUIModule.m; sourceTree = "<group>"; };
 		D53FA4E1D545CEBEDEB9E926 /* FailureClassifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FailureClassifier.swift; sourceTree = "<group>"; };
 		DB2E1916E6A3CA0FF658975C /* BridgeConfigurationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BridgeConfigurationTests.swift; sourceTree = "<group>"; };
 		DC6AEF8D510DD407C368119F /* RelayDescriptor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelayDescriptor.swift; sourceTree = "<group>"; };
@@ -398,6 +402,8 @@
 				9AA34278398F5C3F677BC7A6 /* OpenRungBrokerModule.m */,
 				5A5941A8CF4A810D424C4147 /* OpenRungBrokerModule.swift */,
 				3E549FCD792915F653D67D89 /* OpenRungBrokerModule+Invalidating.m */,
+				D522591564E4F28A8B58D15A /* OpenRungUIModule.m */,
+				699A3A5E385A1D2620A0541B /* OpenRungUIModule.swift */,
 				ED28831CA960E8B89D5D7D04 /* OpenRungVpnModule.m */,
 				719ACF45718CBF52773FCD6C /* OpenRungVpnModule.swift */,
 				C324645C0EDF2D567E9B361D /* OpenRungWidgetModule.m */,
@@ -1050,6 +1056,8 @@
 				BC893FD3741A777B0F4E7FC8 /* OpenRungBrokerModule+Invalidating.m in Sources */,
 				7CB2622B1AF9054F3A3CC5EA /* OpenRungBrokerModule.m in Sources */,
 				304A2FEF600E1876E02BB428 /* OpenRungBrokerModule.swift in Sources */,
+				12B3138E1EE8B89060DADBBE /* OpenRungUIModule.m in Sources */,
+				90B9A36390F2C655269DD3DA /* OpenRungUIModule.swift in Sources */,
 				E2C945F0A942AE0E937369EC /* OpenRungVpnModule.m in Sources */,
 				F82F4E03FAD0D3DFDB106718 /* OpenRungVpnModule.swift in Sources */,
 				3EEA599460C3CAB9FAE83B23 /* OpenRungWidgetModule.m in Sources */,

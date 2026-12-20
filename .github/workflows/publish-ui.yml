@@ -1,0 +1,79 @@
+name: Publish UI
+on:
+  workflow_dispatch:
+    inputs:
+      desktop_tag:
+        description: Desktop release to target (desktop-vX.Y.Z)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require a desktop release tag
+        env:
+          TAG: ${{ inputs.desktop_tag }}
+        run: '[[ "$TAG" =~ ^desktop-v[0-9]+\.[0-9]+\.[0-9]+$ ]]'
+      - uses: actions/checkout@v4
+        with:
+          repository: openrung/openrung
+          ref: refs/tags/${{ inputs.desktop_tag }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: desktop/mobile-app
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - working-directory: desktop/mobile-app
+        run: |
+          npm ci
+          npm --prefix ../frontend ci
+          bash scripts/build-ui.sh "$RUNNER_TEMP/ui"
+          cp ../VERSION "$RUNNER_TEMP/ui/desktop-version"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ui
+          path: ${{ runner.temp }}/ui
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    environment: ui-release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ui
+          path: ui
+      - name: Sign release metadata
+        env:
+          OPENRUNG_UI_SIGNING_SEED_B64: ${{ secrets.OPENRUNG_UI_SIGNING_SEED_B64 }}
+        run: node scripts/update-manifest.mjs sign-ui --dir ui --revision "$GITHUB_RUN_NUMBER"
+      - name: Publish bundles without changing the latest APK release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "ui-$GITHUB_RUN_NUMBER" --target "$GITHUB_SHA" --prerelease \
+            --title "UI $GITHUB_RUN_NUMBER" --notes "UI source $GITHUB_SHA" ui/*.zip ui/ui.json
+
+  manifest:
+    needs: publish
+    uses: ./.github/workflows/update-manifest.yml
+    permissions:
+      contents: write
+    secrets: inherit

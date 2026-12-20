@@ -4,7 +4,7 @@ name: Publish update manifest
 # serialized code path:
 #   - push to main touching release/update-policy.json (the broadcast path — no app release)
 #   - workflow_dispatch (manual re-publish)
-#   - workflow_call from release.yml after each release is created
+#   - workflow_call from release.yml or publish-ui.yml after a release
 #   - an hourly schedule, which picks up a desktop client release: those are published from the
 #     openrung repository, so nothing in this repository runs when one appears. A scheduled run
 #     that generates the manifest already published leaves the release asset alone.
@@ -13,7 +13,7 @@ name: Publish update manifest
 # manifest from its job-start checkout could otherwise overwrite a newer policy published while
 # it was building — with a wall-clock generated_at that clients would trust as newer.
 #
-# push-only + call from a push-only workflow (never pull_request) so fork PRs cannot reach the
+# No pull_request trigger, so fork PRs cannot reach the
 # signing seed secret.
 
 on:
@@ -109,6 +109,21 @@ jobs:
           tag=$(cut -f1 <<<"$newest")
           echo "version=${tag#desktop-v}" >> "$GITHUB_OUTPUT"
           echo "published_at=$(cut -f2 <<<"$newest")" >> "$GITHUB_OUTPUT"
+
+      - name: Resolve latest UI release
+        if: steps.latest.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          latest=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.prerelease and (.draft | not) and (.tag_name | test("^ui-[1-9][0-9]*$"))) | [.tag_name,.published_at] | @tsv' \
+            | sort -V | tail -n 1)
+          if [ -n "$latest" ]; then
+            read -r tag stamp <<< "$latest"
+            gh release download "$tag" --pattern ui.json --output ui.json
+            echo "UI_PUBLISHED_AT=$stamp" >> "$GITHUB_ENV"
+          fi
 
       - name: Generate update manifest
         if: steps.latest.outputs.tag != ''

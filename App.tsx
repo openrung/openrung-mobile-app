@@ -18,7 +18,7 @@
  * (exit).
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { AppState, Platform, StatusBar, StyleSheet, View } from 'react-native';
+import { AppState, NativeModules, Platform, StatusBar, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { NativeTabs } from './src/components/NativeTabs';
@@ -46,7 +46,6 @@ type SubRoute = 'DEBUG' | 'SPLIT_TUNNELING' | 'LICENSES' | 'LICENSE_TEXT' | null
 
 function App(): React.JSX.Element {
   // Kick off the fail-open update check (hydrate + throttled fetch + foreground re-checks).
-  // It never gates rendering: the manifest only ever changes what AppRoutes shows.
   useEffect(() => startUpdateCheck(), []);
 
   // Publish this session's split-tunnel default at launch (not only when the sub-screen mounts):
@@ -102,6 +101,10 @@ function AppRoutes(): React.JSX.Element {
     return false; // system default on home: exit
   }, [subRoute, tab]);
 
+  // Only accept a trial bundle after the main routes have mounted.
+  useEffect(() => {
+    NativeModules.OpenRungUI?.markHealthy();
+  }, []);
   useEffect(() => subscribeBackPress(goBack), [goBack]);
 
   const onSelectTab = useCallback((next: AppTab) => {

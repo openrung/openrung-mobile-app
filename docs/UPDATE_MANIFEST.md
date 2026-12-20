@@ -112,7 +112,7 @@ sourced per platform:
 
 `min_supported`, `promote` and `notice` come from `release/update-policy.json`. `generated_at` is
 the newest timestamp among **all** manifest inputs — the generating checkout's HEAD committer
-time and the `published_at` of the resolved latest app release and desktop client release —
+time and the `published_at` of the resolved latest app, desktop client and UI releases —
 never plain wall clock. Both inputs are
 monotone, so any input change strictly increases the stamp, which gives clients two guarantees:
 a late publish from stale inputs carries an honestly-older stamp (rollback monotonicity — a
@@ -210,3 +210,49 @@ fallback, sequential ordering, and fail-open background behavior.
   above the current package.json version.
 - **Kill a bad manifest fast:** revert the policy PR (or `workflow_dispatch` the publish workflow
   after fixing). Clients re-fetch within 6h, on next foreground, or on next cold start.
+
+## UI updates
+
+The optional top-level `ui` field contains a second schema-1 Ed25519 envelope.
+Its signed payload contains `schema: 1`, a positive integer `revision` and an
+`{runtime, sha256}` entry for each of `ios`, `android` and `desktop`. Mobile
+runtimes are the exact app version plus build number (for example `1.4.0+25`).
+Desktop uses its own exact version. The native host supplies its runtime.
+A missing UI public key disables loading and staging.
+
+### Enable at release time
+
+1. Run `node scripts/update-manifest.mjs keygen --name ui` privately. Store
+   `seed_b64` only in secure storage and the protected GitHub environment
+   `ui-release` as `OPENRUNG_UI_SIGNING_SEED_B64`. Restrict it to main and
+   require reviewer approval. Keep the existing manifest key separate.
+2. Pin only `public_key_hex` as `releaseKey` in
+   `android/punchbridge/uiupdate/manifest.go`. Bump the module VERSION and
+   desktop requirement together. Rebuild both Libbox artifacts and update
+   the desktop mobile-app pin. Ship native builds with those keys first.
+3. For presentation fixes to existing functionality, run **Publish UI** on
+   main and select the target desktop release tag. Check that the mobile
+   version and build numbers on main match the intended installed builds.
+   Keep the same native dependencies, Hermes compiler and bridge. Changes
+   to features, native dependencies, permissions or VPN behavior go through
+   the regular release process.
+
+The workflow builds Hermes bytecode plus assets for each mobile platform
+and a Vite build for desktop. It publishes the three ZIPs and signed
+`ui.json` in a GitHub prerelease named `ui-<run number>`. The existing
+manifest publisher includes the highest numbered UI release and accounts
+for its publication time in `generated_at`. Only the protected signing job
+uses the UI seed. The regular publisher needs only the public key.
+
+The current update check passes verified bytes to Go, which verifies both
+signatures and the runtime before fetching the matching ZIP. Go checks the
+archive hash and stages it for the next UI launch. Startup uses local data
+only. A pending trial is consumed before loading and becomes stable when
+React mounts. An interrupted launch falls back to the previous stable UI
+or the embedded copy. A failure after mount needs a new revision. Publish
+the corrected or reverted source with a higher run number to roll back.
+Deleting a release does not revoke a cached bundle.
+
+To test locally, run `go test -race ./...` in `android/punchbridge/uiupdate`.
+From the desktop submodule with both npm lockfiles installed, run
+`bash scripts/build-ui.sh /tmp/openrung-ui` to build unsigned archives.

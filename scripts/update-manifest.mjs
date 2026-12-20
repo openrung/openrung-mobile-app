@@ -23,6 +23,8 @@
 //       --release-published-at and --desktop-published-at (the resolved releases' published_at)
 //       fold the release inputs into generated_at so equal stamps always mean identical
 //       manifests — see generatedAtIso.
+//   node scripts/update-manifest.mjs sign-ui --dir ui --revision N
+//       Signs the three archive hashes and native build targets with the UI release key.
 //   node scripts/update-manifest.mjs check
 //       CI guard: validates release/update-policy.json and the committed test vectors. Run by
 //       .github/workflows/version-check.yml on every PR.
@@ -277,6 +279,49 @@ function generatedAtIso(releaseStamps) {
   return newestIso;
 }
 
+// UI releases are signed separately, in a protected job without npm dependencies.
+const uiKeys = () => read('android/punchbridge/uiupdate/manifest.go');
+const uiPin = () => uiKeys().match(/const releaseKey = "([a-f0-9]*)"/)?.[1];
+
+function signUI(dir, revision) {
+  const seed = Buffer.from(process.env.OPENRUNG_UI_SIGNING_SEED_B64 ?? '', 'base64');
+  const key = publicKeyRawFromSeed(seed);
+  if (key.toString('hex') !== uiPin() || loadVectors().pinned_keys.some(k => k.public_key_hex === uiPin())) {
+    throw new Error('Pin a distinct UI release public key before signing');
+  }
+  if (!Number.isSafeInteger(revision) || revision < 1) throw new Error('Invalid UI revision');
+  const version = currentAppVersion();
+  const build = read('ios/project.yml').match(/CURRENT_PROJECT_VERSION: "(\d+)"/)?.[1];
+  const desktop = readFileSync(join(dir, 'desktop-version'), 'utf8').trim();
+  if (!build || !SEMVER_RE.test(desktop)) throw new Error('Invalid native build');
+  const payload = { schema: 1, revision };
+  for (const [platform, runtime] of Object.entries({
+    ios: version + '+' + build,
+    android: version + '+' + currentVersionCode(),
+    desktop,
+  })) {
+    const bytes = readFileSync(join(dir, platform + '.zip'));
+    if (!bytes.length || bytes.length > 16 * 1024 * 1024) throw new Error('Invalid archive size');
+    payload[platform] = { runtime, sha256: createHash('sha256').update(bytes).digest('hex') };
+  }
+  const bytes = Buffer.from(JSON.stringify(payload));
+  writeFileSync(join(dir, 'ui.json'), JSON.stringify({
+    schema: 1,
+    payload_b64: bytes.toString('base64'),
+    sig: 'ed25519;' + keyIdOf(key) + ';' + signBytes(seed, bytes).toString('base64'),
+  }));
+}
+
+function signedUI() {
+  const ui = JSON.parse(read('ui.json'));
+  const [algorithm, , signature] = ui.sig.split(';');
+  if (ui.schema !== 1 || algorithm !== 'ed25519' || !uiPin() ||
+      !verifyBytes(Buffer.from(uiPin(), 'hex'), Buffer.from(ui.payload_b64, 'base64'), Buffer.from(signature, 'base64'))) {
+    throw new Error('Invalid UI release signature');
+  }
+  return ui;
+}
+
 // --- generate ---------------------------------------------------------------------------------
 
 function buildPayload(version, versionCode, policy, androidLatest, desktopLatest, generatedAt) {
@@ -307,6 +352,7 @@ function buildPayload(version, versionCode, policy, androidLatest, desktopLatest
         : { latest: desktopLatest, min_supported: policy.min_supported.desktop },
     promote: policy.promote,
     notice: policy.notice ?? null,
+    ...(process.env.UI_PUBLISHED_AT ? { ui: signedUI() } : {}),
   };
 }
 
@@ -367,6 +413,7 @@ function generate(
     androidLatest,
     desktopLatest,
     generatedAtIso({
+      UI_PUBLISHED_AT: process.env.UI_PUBLISHED_AT,
       '--release-published-at': releasePublishedAt,
       '--desktop-published-at': desktopPublishedAt,
     }),
@@ -413,6 +460,11 @@ function generate(
 // --- check ------------------------------------------------------------------------------------
 
 function check() {
+  const nativePin = uiKeys().match(/const manifestKey = "([a-f0-9]+)"/)?.[1];
+  if (!loadVectors().pinned_keys.some(k => k.public_key_hex === nativePin) ||
+      uiPin() === nativePin || (uiPin() !== '' && !/^[a-f0-9]{64}$/.test(uiPin()))) {
+    throw new Error('Invalid native manifest or UI signing key pin');
+  }
   const errors = [];
   const version = currentAppVersion();
 
@@ -518,6 +570,9 @@ const flag = (label, fallback) => {
 };
 
 switch (mode) {
+  case 'sign-ui':
+    signUI(flag('--dir', 'ui'), Number(flag('--revision')));
+    break;
   case 'generate':
     generate(
       flag('--out', 'update-manifest.json'),
@@ -535,7 +590,7 @@ switch (mode) {
     break;
   default:
     console.error(
-      'usage: update-manifest.mjs <generate [--out file] [--android-latest x.y.z] [--release-published-at iso8601] [--desktop-latest x.y.z] [--desktop-published-at iso8601] | check | keygen [--name n]>',
+      'usage: update-manifest.mjs <sign-ui --dir ui --revision N | generate [--out file] [--android-latest x.y.z] [--release-published-at iso8601] [--desktop-latest x.y.z] [--desktop-published-at iso8601] | check | keygen [--name n]>',
     );
     process.exit(1);
 }
