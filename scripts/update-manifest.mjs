@@ -279,7 +279,7 @@ function generatedAtIso(releaseStamps) {
   return newestIso;
 }
 
-// UI releases are signed separately, in a protected job without npm dependencies.
+// UI releases are signed separately, on the operator's machine (scripts/publish-ui.sh).
 const uiKeys = () => read('android/punchbridge/uiupdate/manifest.go');
 const uiPin = () => uiKeys().match(/const releaseKey = "([a-f0-9]*)"/)?.[1];
 

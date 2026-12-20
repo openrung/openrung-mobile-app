@@ -5,6 +5,8 @@ package uiupdate
 import (
 	"encoding/json"
 	"io/fs"
+	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -17,6 +19,11 @@ type state struct {
 }
 
 type Updater struct {
+	// Proxy, when set before the first Stage, chooses the proxy for an archive download
+	// (see http.Transport.Proxy). A host whose own traffic does not already use the tunnel
+	// sets it; the download is direct otherwise.
+	Proxy func(*http.Request) (*url.URL, error)
+
 	dir, platform, build, entry string
 	manifestPin, releasePin     string
 	fetch                       func(string, int64) ([]byte, error)
@@ -31,12 +38,15 @@ func New(base, platform, build string) *Updater {
 	if platform == "desktop" {
 		entry = "index.html"
 	}
-	return &Updater{
+	u := &Updater{
 		dir:      filepath.Join(base, "ui", platform, build),
 		platform: platform, build: build, entry: entry,
 		manifestPin: manifestKey, releasePin: releaseKey,
-		fetch: download,
 	}
+	u.fetch = func(platform string, revision int64) ([]byte, error) {
+		return download(u.Proxy, platform, revision)
+	}
+	return u
 }
 
 func (u *Updater) read(name string, limit int64) ([]byte, error) {

@@ -42,7 +42,7 @@ import {
   decodeUpdateEnvelope,
   setManifestSigningKeysForTests,
 } from '../../src/net/updateManifestClient';
-import { getSnapshot, resetStoreForTests } from '../../src/state/store';
+import { applyNativeState, getSnapshot, resetStoreForTests } from '../../src/state/store';
 import {
   UPDATE_CHECKED_AT_STORAGE_KEY,
   UPDATE_DISMISSED_BANNER_STORAGE_KEY,
@@ -106,18 +106,34 @@ const iosPayload = (ios: Record<string, unknown>, extra: Record<string, unknown>
   manifestPayload({ ios, ...extra });
 
 describe('refreshUpdateManifest', () => {
-  it('only stages verified fresh envelopes and retries an equal revision', async () => {
+  it('offers verified fresh envelopes to the UI updater only while connected', async () => {
     const stage = jest.fn();
     NativeModules.OpenRungUI = { stage };
+    const setStatus = (status: 'connected' | 'disconnected') =>
+      applyNativeState({ ...getSnapshot().native, status });
     try {
       const current = envelopeFor(iosPayload({ latest: '9.9.9' }, { generated_at: '2026-07-22T00:00:00Z' }));
       const old = envelopeFor(iosPayload({ latest: '9.9.9' }, { generated_at: '2026-07-01T00:00:00Z' }));
       const unsigned = envelopeFor(iosPayload({ latest: '9.9.9' }), { omitSig: true });
-      for (const raw of [unsigned, current, old, current]) {
+      const stop = startUpdateCheck();
+      await flush();
+      mockFetchReturning(current);
+      await refreshUpdateManifest(true);
+      expect(stage).not.toHaveBeenCalled(); // found while disconnected: held back
+
+      setStatus('connected');
+      expect(stage.mock.calls).toEqual([[current]]);
+      for (const raw of [unsigned, old, current]) {
         mockFetchReturning(raw);
         await refreshUpdateManifest(true);
       }
+      // Unsigned and stale copies are never offered; a fresh tie is, to retry a failed download.
       expect(stage.mock.calls).toEqual([[current], [current]]);
+
+      setStatus('disconnected');
+      setStatus('connected');
+      expect(stage.mock.calls).toEqual([[current], [current], [current]]);
+      stop();
     } finally {
       delete NativeModules.OpenRungUI;
     }

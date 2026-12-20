@@ -4,16 +4,17 @@ name: Publish update manifest
 # serialized code path:
 #   - push to main touching release/update-policy.json (the broadcast path — no app release)
 #   - workflow_dispatch (manual re-publish)
-#   - workflow_call from release.yml or publish-ui.yml after a release
-#   - an hourly schedule, which picks up a desktop client release: those are published from the
-#     openrung repository, so nothing in this repository runs when one appears. A scheduled run
+#   - workflow_call from release.yml after each release is created
+#   - an hourly schedule, which picks up a desktop client release and a UI release: the first is
+#     published from the openrung repository and the second from the operator's machine, so
+#     nothing in this repository runs when one appears. A scheduled run
 #     that generates the manifest already published leaves the release asset alone.
 # Serializing every path behind one concurrency mutex, and ALWAYS generating from latest main,
 # is what prevents the stale-publisher race: a ~30-min release build that generated its own
 # manifest from its job-start checkout could otherwise overwrite a newer policy published while
 # it was building — with a wall-clock generated_at that clients would trust as newer.
 #
-# No pull_request trigger, so fork PRs cannot reach the
+# push-only + call from a push-only workflow (never pull_request) so fork PRs cannot reach the
 # signing seed secret.
 
 on:

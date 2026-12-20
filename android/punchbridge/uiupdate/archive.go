@@ -12,6 +12,7 @@ import (
 	"io"
 	"io/fs"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -20,10 +21,13 @@ import (
 
 const maxSize = 16 << 20
 
-func download(platform string, revision int64) ([]byte, error) {
+// download fetches one archive, through proxy when the host supplies one.
+func download(proxy func(*http.Request) (*url.URL, error), platform string, revision int64) ([]byte, error) {
 	// Only immutable release assets. No URLs or paths supplied by JavaScript.
 	url := fmt.Sprintf("https://github.com/openrung/openrung-mobile-app/releases/download/ui-%d/%s.zip", revision, platform)
-	client := http.Client{Timeout: 90 * time.Second, CheckRedirect: func(req *http.Request, via []*http.Request) error {
+	transport := &http.Transport{Proxy: proxy}
+	defer transport.CloseIdleConnections()
+	client := http.Client{Transport: transport, Timeout: 90 * time.Second, CheckRedirect: func(req *http.Request, via []*http.Request) error {
 		if len(via) > 3 || req.URL.Scheme != "https" || req.URL.Host != "release-assets.githubusercontent.com" {
 			return http.ErrUseLastResponse
 		}

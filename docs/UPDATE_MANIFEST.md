@@ -222,35 +222,57 @@ A missing UI public key disables loading and staging.
 
 ### Enable at release time
 
-1. Run `node scripts/update-manifest.mjs keygen --name ui` privately. Store
-   `seed_b64` only in secure storage and the protected GitHub environment
-   `ui-release` as `OPENRUNG_UI_SIGNING_SEED_B64`. Restrict it to main and
-   require reviewer approval. Keep the existing manifest key separate.
+1. Run `node scripts/update-manifest.mjs keygen --name ui` on the operator's
+   machine. Keep `seed_b64` there, in secure storage. It is never given to
+   CI or to GitHub. Keep the existing manifest key separate.
 2. Pin only `public_key_hex` as `releaseKey` in
-   `android/punchbridge/uiupdate/manifest.go`. Bump the module VERSION and
-   desktop requirement together. Rebuild both Libbox artifacts and update
-   the desktop mobile-app pin. Ship native builds with those keys first.
-3. For presentation fixes to existing functionality, run **Publish UI** on
-   main and select the target desktop release tag. Check that the mobile
-   version and build numbers on main match the intended installed builds.
-   Keep the same native dependencies, Hermes compiler and bridge. Changes
-   to features, native dependencies, permissions or VPN behavior go through
-   the regular release process.
+   `android/punchbridge/uiupdate/manifest.go`. Rebuild both Libbox artifacts
+   and update the desktop mobile-app pin. Ship native builds with those keys
+   first.
 
-The workflow builds Hermes bytecode plus assets for each mobile platform
-and a Vite build for desktop. It publishes the three ZIPs and signed
-`ui.json` in a GitHub prerelease named `ui-<run number>`. The existing
-manifest publisher includes the highest numbered UI release and accounts
-for its publication time in `generated_at`. Only the protected signing job
-uses the UI seed. The regular publisher needs only the public key.
+### Publish
 
-The current update check passes verified bytes to Go, which verifies both
-signatures and the runtime before fetching the matching ZIP. Go checks the
+A UI release carries presentation fixes to existing functionality. Changes
+to features, native dependencies, permissions or VPN behavior go through
+the regular release process.
+
+1. Branch from the mobile store release tag (`v<version>`), commit the
+   presentation change and push the branch.
+2. Check out `openrung` at the target desktop release tag
+   (`desktop-vX.Y.Z`) and put that branch in `desktop/mobile-app`. Install
+   both npm lockfiles (`npm ci`, `npm --prefix ../frontend ci`).
+3. From `desktop/mobile-app`, with `OPENRUNG_UI_SIGNING_SEED_B64` set:
+
+   ```sh
+   bash scripts/publish-ui.sh
+   ```
+
+The script refuses to run when native code or dependencies differ from the
+store release tag, so a bundle cannot call native code the store build
+lacks. It builds Hermes bytecode plus assets for each mobile platform and a
+Vite build for desktop, signs the three archive hashes and their native
+build targets, and publishes the ZIPs and signed `ui.json` in a GitHub
+prerelease named `ui-<revision>`, one above the highest existing revision.
+It then starts the manifest publisher, which includes the highest numbered
+UI release and accounts for its publication time in `generated_at`. The
+publisher holds only the UI public key: it checks the release signature and
+cannot produce one.
+
+A platform whose installed build is not the one in the checkout ignores the
+release, because its runtime does not match.
+
+### On the device
+
+The update check passes the newest verified envelope to Go once per
+connection, and only while the tunnel is connected. Go verifies both
+signatures and the runtime before fetching the matching ZIP. The mobile
+apps' own traffic uses the tunnel while it is up; the desktop client sends
+the download through its loopback proxy in proxy mode. Go checks the
 archive hash and stages it for the next UI launch. Startup uses local data
 only. A pending trial is consumed before loading and becomes stable when
 React mounts. An interrupted launch falls back to the previous stable UI
 or the embedded copy. A failure after mount needs a new revision. Publish
-the corrected or reverted source with a higher run number to roll back.
+the corrected or reverted source as a new revision to roll back.
 Deleting a release does not revoke a cached bundle.
 
 To test locally, run `go test -race ./...` in `android/punchbridge/uiupdate`.
