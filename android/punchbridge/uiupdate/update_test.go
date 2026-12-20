@@ -12,6 +12,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/fs"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"testing"
@@ -56,13 +59,15 @@ func TestLifecycle(t *testing.T) {
 			base := t.TempDir()
 			pub, key, _ := ed25519.GenerateKey(nil)
 			codePub, codeKey, _ := ed25519.GenerateKey(nil)
+			retiredPub, _, _ := ed25519.GenerateKey(nil)
 			calls := 0
 			b := pack(t, New(base, platform, "1").entry)
 			fetchBytes := b
 			host := func() *Updater {
 				u := New(base, platform, "1")
-				u.manifestPin = hex.EncodeToString(pub)
-				u.releasePin = hex.EncodeToString(codePub)
+				// A retired key ahead of the current one, as during a rotation.
+				u.manifestPins = []string{hex.EncodeToString(retiredPub), hex.EncodeToString(pub)}
+				u.releasePins = []string{hex.EncodeToString(retiredPub), hex.EncodeToString(codePub)}
 				u.fetch = func(p string, r int64) ([]byte, error) {
 					calls++
 					if p != platform {
@@ -142,5 +147,46 @@ func TestRejectInvalidArchives(t *testing.T) {
 		if _, err := archive(b, fmt.Sprintf("%x", sha256.Sum256(b)), "bundle.hbc"); err == nil {
 			t.Fatal(entry)
 		}
+	}
+}
+
+func TestLaunchPrunesOtherBuilds(t *testing.T) {
+	base := t.TempDir()
+	old := filepath.Join(base, "ui", "android", "0")
+	if err := os.MkdirAll(old, 0700); err != nil {
+		t.Fatal(err)
+	}
+	u := New(base, "android", "1")
+	u.releasePins = []string{"00"}
+	if err := u.write("state.json", []byte("{}")); err != nil {
+		t.Fatal(err)
+	}
+	u.Launch()
+	if _, err := os.Stat(old); !os.IsNotExist(err) {
+		t.Fatal("kept another build's staged UI")
+	}
+	if _, err := os.Stat(filepath.Join(u.dir, "state.json")); err != nil {
+		t.Fatal("removed this build's state", err)
+	}
+}
+
+func TestDownloadUsesProxy(t *testing.T) {
+	var target string
+	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		target = r.Method + " " + r.Host
+		w.WriteHeader(http.StatusBadGateway)
+	}))
+	defer proxy.Close()
+	address, err := url.Parse(proxy.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	u := New(t.TempDir(), "desktop", "1")
+	u.Proxy = func(*http.Request) (*url.URL, error) { return address, nil }
+	if _, err := u.fetch("desktop", 1); err == nil {
+		t.Fatal("expected the refused tunnel to fail the download")
+	}
+	if target != "CONNECT github.com:443" {
+		t.Fatalf("download bypassed the proxy: %q", target)
 	}
 }

@@ -14,8 +14,15 @@ final class OpenRungUIModule: NSObject {
         let info = Bundle.main.infoDictionary
         guard let version = info?["CFBundleShortVersionString"] as? String,
               let build = info?["CFBundleVersion"] as? String,
-              let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+              let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
         else { return nil }
+        // Not the caches directory: the system may empty that file by file. A staged UI can be
+        // fetched again, so it stays out of backups.
+        var base = support.appendingPathComponent("OpenRungUI", isDirectory: true)
+        try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? base.setResourceValues(values)
         return LibboxNewOpenRungUI(base.path, "ios", "\(version)+\(build)")
 #endif
     }()

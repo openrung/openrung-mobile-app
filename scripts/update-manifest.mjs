@@ -280,14 +280,19 @@ function generatedAtIso(releaseStamps) {
 }
 
 // UI releases are signed separately, on the operator's machine (scripts/publish-ui.sh).
-const uiKeys = () => read('android/punchbridge/uiupdate/manifest.go');
-const uiPin = () => uiKeys().match(/const releaseKey = "([a-f0-9]*)"/)?.[1];
+// The keys the Go updater pins, read from its source: `var <name> = []string{...}`.
+function nativeKeys(name) {
+  const list = read('android/punchbridge/uiupdate/manifest.go')
+    .match(new RegExp('var ' + name + ' = \\[\\]string\\{([^}]*)\\}'));
+  if (!list) throw new Error('android/punchbridge/uiupdate/manifest.go: ' + name + ' not found');
+  return [...list[1].matchAll(/"([^"]*)"/g)].map(match => match[1]);
+}
 
 function signUI(dir, revision) {
   const seed = Buffer.from(process.env.OPENRUNG_UI_SIGNING_SEED_B64 ?? '', 'base64');
   const key = publicKeyRawFromSeed(seed);
-  if (key.toString('hex') !== uiPin() || loadVectors().pinned_keys.some(k => k.public_key_hex === uiPin())) {
-    throw new Error('Pin a distinct UI release public key before signing');
+  if (!nativeKeys('releaseKeys').includes(key.toString('hex'))) {
+    throw new Error('Pin the UI release public key before signing with it');
   }
   if (!Number.isSafeInteger(revision) || revision < 1) throw new Error('Invalid UI revision');
   const version = currentAppVersion();
@@ -312,19 +317,29 @@ function signUI(dir, revision) {
   }));
 }
 
+// The newest UI release, or null when no pinned key signed it (a retired key, a malformed
+// file). Such a release is left out and the manifest is still published: one bad UI release
+// must not hold back the version floors and notices.
 function signedUI() {
-  const ui = JSON.parse(read('ui.json'));
-  const [algorithm, , signature] = ui.sig.split(';');
-  if (ui.schema !== 1 || algorithm !== 'ed25519' || !uiPin() ||
-      !verifyBytes(Buffer.from(uiPin(), 'hex'), Buffer.from(ui.payload_b64, 'base64'), Buffer.from(signature, 'base64'))) {
-    throw new Error('Invalid UI release signature');
+  try {
+    const ui = JSON.parse(read('ui.json'));
+    const [algorithm, , signature] = ui.sig.split(';');
+    const payload = Buffer.from(ui.payload_b64, 'base64');
+    if (ui.schema === 1 && algorithm === 'ed25519' && nativeKeys('releaseKeys').some(key =>
+        verifyBytes(Buffer.from(key, 'hex'), payload, Buffer.from(signature, 'base64')))) {
+      return ui;
+    }
+  } catch {
+    // Falls through to the warning.
   }
-  return ui;
+  console.warn('! ui.json is not signed by a pinned UI release key: publishing without a UI release');
+  return null;
 }
 
 // --- generate ---------------------------------------------------------------------------------
 
 function buildPayload(version, versionCode, policy, androidLatest, desktopLatest, generatedAt) {
+  const ui = process.env.UI_PUBLISHED_AT ? signedUI() : null;
   return {
     schema: 1,
     generated_at: generatedAt,
@@ -352,7 +367,7 @@ function buildPayload(version, versionCode, policy, androidLatest, desktopLatest
         : { latest: desktopLatest, min_supported: policy.min_supported.desktop },
     promote: policy.promote,
     notice: policy.notice ?? null,
-    ...(process.env.UI_PUBLISHED_AT ? { ui: signedUI() } : {}),
+    ...(ui ? { ui } : {}),
   };
 }
 
@@ -460,9 +475,13 @@ function generate(
 // --- check ------------------------------------------------------------------------------------
 
 function check() {
-  const nativePin = uiKeys().match(/const manifestKey = "([a-f0-9]+)"/)?.[1];
-  if (!loadVectors().pinned_keys.some(k => k.public_key_hex === nativePin) ||
-      uiPin() === nativePin || (uiPin() !== '' && !/^[a-f0-9]{64}$/.test(uiPin()))) {
+  // The Go updater pins the same manifest keys as the app, and UI release keys that are
+  // well-formed and never double as manifest keys.
+  const manifestPins = nativeKeys('manifestKeys');
+  const releasePins = nativeKeys('releaseKeys');
+  const appPins = loadVectors().pinned_keys.map(k => k.public_key_hex);
+  if (manifestPins.length === 0 || [...manifestPins].sort().join() !== [...appPins].sort().join() ||
+      releasePins.some(key => !/^[a-f0-9]{64}$/.test(key) || manifestPins.includes(key))) {
     throw new Error('Invalid native manifest or UI signing key pin');
   }
   const errors = [];

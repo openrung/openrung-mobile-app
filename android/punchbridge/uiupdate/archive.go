@@ -28,7 +28,9 @@ func download(proxy func(*http.Request) (*url.URL, error), platform string, revi
 	transport := &http.Transport{Proxy: proxy}
 	defer transport.CloseIdleConnections()
 	client := http.Client{Transport: transport, Timeout: 90 * time.Second, CheckRedirect: func(req *http.Request, via []*http.Request) error {
-		if len(via) > 3 || req.URL.Scheme != "https" || req.URL.Host != "release-assets.githubusercontent.com" {
+		// GitHub serves release assets from a host under this domain and has
+		// renamed it before. The archive is checked against its signed digest.
+		if len(via) > 3 || req.URL.Scheme != "https" || !strings.HasSuffix(req.URL.Hostname(), ".githubusercontent.com") {
 			return http.ErrUseLastResponse
 		}
 		return nil

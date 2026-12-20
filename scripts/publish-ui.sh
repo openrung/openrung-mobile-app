@@ -14,13 +14,16 @@ fail() { echo "error: $*" >&2; exit 1; }
 version="$(node -p "require('./package.json').version")"
 commit="$(git rev-parse HEAD)"
 [ -z "$(git status --porcelain)" ] || fail "uncommitted changes"
-# An update may only use native code that the store build has.
-git diff --quiet "v$version" HEAD -- android ios package.json package-lock.json SINGBOX_VERSION ||
-  fail "native code or dependencies differ from v$version: cut a store release instead"
+# An update may only use native code that the store build has, so only
+# presentation source may differ from the store release.
+outside="$(git diff --name-only "v$version" HEAD | grep -Ev '^(App\.tsx|index\.js|src/|assets/|__tests__/|docs/)' || true)"
+[ -z "$outside" ] || fail "changes since v$version outside the UI source, cut a store release instead:
+$outside"
 [ -n "$(git branch -r --contains "$commit")" ] || fail "push $commit first"
 desktop_tag="$(git -C .. describe --tags --exact-match --match 'desktop-v*' HEAD 2>/dev/null)" ||
   fail "the openrung checkout is not at a desktop release tag"
 [ "$desktop_tag" = "desktop-v$(cat ../VERSION)" ] || fail "desktop/VERSION does not match $desktop_tag"
+[ -z "$(git -C .. status --porcelain -- frontend VERSION)" ] || fail "uncommitted changes in the desktop checkout"
 
 last="$(gh api --paginate "repos/$repo/releases?per_page=100" \
   --jq '.[].tag_name | select(test("^ui-[1-9][0-9]*$")) | ltrimstr("ui-")' | sort -n | tail -n 1)"

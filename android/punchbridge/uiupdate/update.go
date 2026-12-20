@@ -25,7 +25,7 @@ type Updater struct {
 	Proxy func(*http.Request) (*url.URL, error)
 
 	dir, platform, build, entry string
-	manifestPin, releasePin     string
+	manifestPins, releasePins   []string
 	fetch                       func(string, int64) ([]byte, error)
 	staging, mu                 sync.Mutex
 	state                       state
@@ -41,7 +41,7 @@ func New(base, platform, build string) *Updater {
 	u := &Updater{
 		dir:      filepath.Join(base, "ui", platform, build),
 		platform: platform, build: build, entry: entry,
-		manifestPin: manifestKey, releasePin: releaseKey,
+		manifestPins: manifestKeys, releasePins: releaseKeys,
 	}
 	u.fetch = func(platform string, revision int64) ([]byte, error) {
 		return download(u.Proxy, platform, revision)
@@ -96,9 +96,10 @@ func name(revision int64) string { return strconv.FormatInt(revision, 10) + ".zi
 // A crash leaves stable intact and Highest prevents retrying a broken release.
 // A nil filesystem or empty path means use the embedded UI.
 func (u *Updater) Launch() (fs.FS, string) {
-	if u == nil || u.releasePin == "" {
+	if u == nil || len(u.releasePins) == 0 {
 		return nil, ""
 	}
+	u.prune()
 	b, err := u.read("state.json", 1<<20)
 	var next state
 	if err != nil || json.Unmarshal(b, &next) != nil {
@@ -114,6 +115,18 @@ func (u *Updater) Launch() (fs.FS, string) {
 		}
 	}
 	return u.load(next.Stable)
+}
+
+// prune drops what other native builds staged: an update only fits the build
+// it was made for, and that build is gone once this one has replaced it.
+func (u *Updater) prune() {
+	builds := filepath.Dir(u.dir)
+	entries, _ := os.ReadDir(builds)
+	for _, entry := range entries {
+		if entry.Name() != filepath.Base(u.dir) {
+			os.RemoveAll(filepath.Join(builds, entry.Name()))
+		}
+	}
 }
 
 func (u *Updater) load(raw string) (fs.FS, string) {
@@ -162,7 +175,7 @@ func (u *Updater) MarkHealthy() {
 
 // Stage runs off the UI thread after a successful manifest check.
 func (u *Updater) Stage(raw string) error {
-	if u == nil || u.releasePin == "" || len(raw) > 128<<10 {
+	if u == nil || len(u.releasePins) == 0 || len(raw) > 128<<10 {
 		return nil
 	}
 	revision, digest, err := u.offer(raw)

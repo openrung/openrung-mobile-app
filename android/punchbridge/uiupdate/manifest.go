@@ -14,8 +14,13 @@ import (
 
 // The scheduled manifest publisher may advertise a release, but cannot sign code.
 // Pin a separate UI release key before shipping the first OTA-capable binary.
-const manifestKey = "3443068d4cb27dd474dee11155c365a44df6a24c560b8ae2cb019487b555bfc7"
-const releaseKey = ""
+// Each list may hold more than one key, so a key can be rotated: ship builds
+// that pin both the old and the new key before signing with the new one.
+// manifestKeys mirrors AppConfig.MANIFEST_SIGNING_KEYS (src/config.ts).
+var manifestKeys = []string{
+	"3443068d4cb27dd474dee11155c365a44df6a24c560b8ae2cb019487b555bfc7",
+}
+var releaseKeys = []string{}
 
 type envelope struct {
 	Schema  int
@@ -23,17 +28,23 @@ type envelope struct {
 	Sig     string
 }
 
-func (e envelope) verify(pin string, dst any) error {
-	key, err := hex.DecodeString(pin)
+// verify accepts a signature made by any of the pinned keys.
+func (e envelope) verify(pins []string, dst any) error {
 	parts := strings.Split(e.Sig, ";")
-	if err != nil || len(key) != ed25519.PublicKeySize || e.Schema != 1 || len(parts) != 3 || parts[0] != "ed25519" {
+	if e.Schema != 1 || len(parts) != 3 || parts[0] != "ed25519" {
 		return errors.New("invalid UI envelope")
 	}
 	signature, err := base64.StdEncoding.DecodeString(parts[2])
-	if err != nil || !ed25519.Verify(key, e.Payload, signature) {
+	if err != nil {
 		return errors.New("invalid UI signature")
 	}
-	return json.Unmarshal(e.Payload, dst)
+	for _, pin := range pins {
+		key, err := hex.DecodeString(pin)
+		if err == nil && len(key) == ed25519.PublicKeySize && ed25519.Verify(key, e.Payload, signature) {
+			return json.Unmarshal(e.Payload, dst)
+		}
+	}
+	return errors.New("invalid UI signature")
 }
 
 type artifact struct {
@@ -56,14 +67,14 @@ func (u *Updater) offer(raw string) (int64, string, error) {
 	if err := json.Unmarshal([]byte(raw), &outer); err != nil {
 		return 0, "", err
 	}
-	if err := outer.verify(u.manifestPin, &manifest); err != nil {
+	if err := outer.verify(u.manifestPins, &manifest); err != nil {
 		return 0, "", err
 	}
 	if manifest.Schema != 1 || manifest.UI == nil {
 		return 0, "", nil
 	}
 	var r release
-	if err := manifest.UI.verify(u.releasePin, &r); err != nil {
+	if err := manifest.UI.verify(u.releasePins, &r); err != nil {
 		return 0, "", err
 	}
 	if r.Schema != 1 || r.Revision <= 0 {

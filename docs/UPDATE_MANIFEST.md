@@ -225,10 +225,19 @@ A missing UI public key disables loading and staging.
 1. Run `node scripts/update-manifest.mjs keygen --name ui` on the operator's
    machine. Keep `seed_b64` there, in secure storage. It is never given to
    CI or to GitHub. Keep the existing manifest key separate.
-2. Pin only `public_key_hex` as `releaseKey` in
+2. Add only `public_key_hex` to `releaseKeys` in
    `android/punchbridge/uiupdate/manifest.go`. Rebuild both Libbox artifacts
    and update the desktop mobile-app pin. Ship native builds with those keys
    first.
+3. In the same change, say in this repository's `README.md` and in the
+   desktop client's that the apps fetch UI archives from GitHub release
+   assets while connected.
+
+Both key lists in `manifest.go` may hold several keys. To rotate one, ship
+native builds that pin the old and the new key, then sign with the new one.
+`manifestKeys` must equal `AppConfig.MANIFEST_SIGNING_KEYS`;
+`update-manifest.mjs check` enforces it. The manifest publisher leaves out a
+UI release that no pinned key signed and publishes the rest of the manifest.
 
 ### Publish
 
@@ -247,9 +256,10 @@ the regular release process.
    bash scripts/publish-ui.sh
    ```
 
-The script refuses to run when native code or dependencies differ from the
-store release tag, so a bundle cannot call native code the store build
-lacks. It builds Hermes bytecode plus assets for each mobile platform and a
+The script refuses to run when anything outside the UI source (`App.tsx`,
+`index.js`, `src/`, `assets/`, tests and docs) differs from the store
+release tag, or when the desktop checkout has uncommitted changes, so a
+bundle cannot call native code the store build lacks. It builds Hermes bytecode plus assets for each mobile platform and a
 Vite build for desktop, signs the three archive hashes and their native
 build targets, and publishes the ZIPs and signed `ui.json` in a GitHub
 prerelease named `ui-<revision>`, one above the highest existing revision.
@@ -258,8 +268,11 @@ UI release and accounts for its publication time in `generated_at`. The
 publisher holds only the UI public key: it checks the release signature and
 cannot produce one.
 
-A platform whose installed build is not the one in the checkout ignores the
-release, because its runtime does not match.
+A release names one build per platform, the one in the checkout it was
+built from, and the manifest carries only the newest release. A platform
+whose installed build is a different one ignores the release, because its
+runtime does not match, and a later release replaces the offer of an
+earlier one.
 
 ### On the device
 
@@ -268,8 +281,9 @@ connection, and only while the tunnel is connected. Go verifies both
 signatures and the runtime before fetching the matching ZIP. The mobile
 apps' own traffic uses the tunnel while it is up; the desktop client sends
 the download through its loopback proxy in proxy mode. Go checks the
-archive hash and stages it for the next UI launch. Startup uses local data
-only. A pending trial is consumed before loading and becomes stable when
+archive hash and stages it for the next UI launch, in app-private storage
+that is kept out of backups. What an earlier native build staged is removed
+at the first launch of the next one. Startup uses local data only. A pending trial is consumed before loading and becomes stable when
 React mounts. An interrupted launch falls back to the previous stable UI
 or the embedded copy. A failure after mount needs a new revision. Publish
 the corrected or reverted source as a new revision to roll back.
