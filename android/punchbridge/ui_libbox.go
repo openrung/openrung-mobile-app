@@ -18,6 +18,7 @@ func NewOpenRungUI(base, platform, build string) *OpenRungUI {
 	return &OpenRungUI{updater: u, path: path}
 }
 
-func (ui *OpenRungUI) BundlePath() string { return ui.path }
-func (ui *OpenRungUI) Stage(raw string)   { go ui.updater.Stage(raw) }
-func (ui *OpenRungUI) MarkHealthy()       { go ui.updater.MarkHealthy() }
+func (ui *OpenRungUI) BundlePath() string          { return ui.path }
+func (ui *OpenRungUI) Stage(raw string)            { ui.updater.Offer(raw) }
+func (ui *OpenRungUI) SetConnected(connected bool) { ui.updater.SetConnected(connected) }
+func (ui *OpenRungUI) MarkHealthy()                { go ui.updater.MarkHealthy() }

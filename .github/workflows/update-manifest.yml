@@ -111,7 +111,9 @@ jobs:
           echo "version=${tag#desktop-v}" >> "$GITHUB_OUTPUT"
           echo "published_at=$(cut -f2 <<<"$newest")" >> "$GITHUB_OUTPUT"
 
+      # UI metadata is optional. Only a downloaded release can advance its timestamp.
       - name: Resolve latest UI release
+        continue-on-error: true
         if: steps.latest.outputs.tag != ''
         env:
           GH_TOKEN: ${{ github.token }}

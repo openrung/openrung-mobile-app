@@ -5,6 +5,7 @@ package uiupdate
 import (
 	"archive/zip"
 	"bytes"
+	"context"
 	"crypto/ed25519"
 	"crypto/sha256"
 	"encoding/base64"
@@ -17,7 +18,9 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
+	"testing/synctest"
 )
 
 func pack(t *testing.T, entry string) []byte {
@@ -68,7 +71,7 @@ func TestLifecycle(t *testing.T) {
 				// A retired key ahead of the current one, as during a rotation.
 				u.manifestPins = []string{hex.EncodeToString(retiredPub), hex.EncodeToString(pub)}
 				u.releasePins = []string{hex.EncodeToString(retiredPub), hex.EncodeToString(codePub)}
-				u.fetch = func(p string, r int64) ([]byte, error) {
+				u.fetch = func(_ context.Context, p string, r int64) ([]byte, error) {
 					calls++
 					if p != platform {
 						t.Fatal(p)
@@ -85,19 +88,19 @@ func TestLifecycle(t *testing.T) {
 			if assets, _ := u.Launch(); assets != nil {
 				t.Fatal("expected embedded UI")
 			}
-			if u.Stage(offer(1, "1", key)) == nil || u.Stage("{}") == nil {
+			if u.stage(t.Context(), offer(1, "1", key)) == nil || u.stage(t.Context(), "{}") == nil {
 				t.Fatal("accepted invalid signature")
 			}
-			if err := u.Stage(offer(1, "2", codeKey)); err != nil || calls != 0 {
+			if err := u.stage(t.Context(), offer(1, "2", codeKey)); err != nil || calls != 0 {
 				t.Fatal("downloaded incompatible release")
 			}
 			first := offer(1, "1", codeKey)
 			fetchBytes = []byte("tampered")
-			if u.Stage(first) == nil || u.state.Highest != 0 {
+			if u.stage(t.Context(), first) == nil || u.state.Highest != 0 {
 				t.Fatal("accepted corrupt download")
 			}
 			fetchBytes = b
-			if err := u.Stage(first); err != nil {
+			if err := u.stage(t.Context(), first); err != nil {
 				t.Fatal(err)
 			}
 			u.MarkHealthy() // embedded session must not confirm pending
@@ -116,7 +119,7 @@ func TestLifecycle(t *testing.T) {
 			}
 			u.MarkHealthy()
 			second := offer(2, "1", codeKey)
-			if err := u.Stage(second); err != nil {
+			if err := u.stage(t.Context(), second); err != nil {
 				t.Fatal(err)
 			}
 			u = host()
@@ -128,7 +131,7 @@ func TestLifecycle(t *testing.T) {
 			if assets, _ := u.Launch(); assets == nil || u.trial != "" || u.state.Stable != first {
 				t.Fatal("failed rollback")
 			}
-			if err := u.Stage(second); err != nil || calls != 3 {
+			if err := u.stage(t.Context(), second); err != nil || calls != 3 {
 				t.Fatal("retried bad revision")
 			}
 			if err := u.write(name(1), []byte("tampered")); err != nil {
@@ -139,6 +142,68 @@ func TestLifecycle(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestOffersDuringDownload(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		u := New(t.TempDir(), "ios", "1")
+		pub, key, _ := ed25519.GenerateKey(nil)
+		codePub, codeKey, _ := ed25519.GenerateKey(nil)
+		u.manifestPins = []string{hex.EncodeToString(pub)}
+		u.releasePins = []string{hex.EncodeToString(codePub)}
+		b := pack(t, u.entry)
+		offer := func(revision int64) {
+			inner := sign(t, codeKey, release{Schema: 1, Revision: revision, IOS: artifact{
+				Runtime: "1", SHA256: fmt.Sprintf("%x", sha256.Sum256(b)),
+			}})
+			u.Offer(string(sign(t, key, map[string]any{"schema": 1, "ui": inner})))
+		}
+		var downloads []int64
+		resume := make(chan struct{})
+		u.fetch = func(ctx context.Context, _ string, revision int64) ([]byte, error) {
+			downloads = append(downloads, revision)
+			switch revision {
+			case 1:
+				<-resume
+			case 3:
+				<-ctx.Done()
+				return nil, ctx.Err()
+			}
+			return b, nil
+		}
+
+		offer(1) // hydrated offline
+		synctest.Wait()
+		if len(downloads) != 0 {
+			t.Fatal("downloaded while disconnected")
+		}
+		u.SetConnected(true)
+		synctest.Wait()
+		offer(2) // fresh manifest arrives while the cached one is downloading
+		synctest.Wait()
+		if !slices.Equal(downloads, []int64{1}) {
+			t.Fatalf("expected one active download, got %v", downloads)
+		}
+		close(resume)
+		synctest.Wait()
+		if u.state.Highest != 2 {
+			t.Fatal("lost the fresh offer")
+		}
+
+		offer(3)
+		synctest.Wait()
+		offer(4)
+		u.SetConnected(false)
+		synctest.Wait()
+		if u.running || u.state.Highest != 2 || !slices.Equal(downloads, []int64{1, 2, 3}) {
+			t.Fatalf("disconnect failed to stop downloads: %v", downloads)
+		}
+		u.SetConnected(true)
+		synctest.Wait()
+		if u.state.Highest != 4 || !slices.Equal(downloads, []int64{1, 2, 3, 4}) {
+			t.Fatalf("did not resume latest offer: %v", downloads)
+		}
+	})
 }
 
 func TestRejectInvalidArchives(t *testing.T) {
@@ -183,7 +248,7 @@ func TestDownloadUsesProxy(t *testing.T) {
 	}
 	u := New(t.TempDir(), "desktop", "1")
 	u.Proxy = func(*http.Request) (*url.URL, error) { return address, nil }
-	if _, err := u.fetch("desktop", 1); err == nil {
+	if _, err := u.fetch(t.Context(), "desktop", 1); err == nil {
 		t.Fatal("expected the refused tunnel to fail the download")
 	}
 	if target != "CONNECT github.com:443" {

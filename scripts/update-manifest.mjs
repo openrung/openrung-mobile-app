@@ -24,13 +24,13 @@
 //       fold the release inputs into generated_at so equal stamps always mean identical
 //       manifests — see generatedAtIso.
 //   node scripts/update-manifest.mjs sign-ui --dir ui --revision N
-//       Signs the three archive hashes and native build targets with the UI release key.
+//       Reads the base64 UI release seed from stdin and signs the three archive hashes and targets.
 //   node scripts/update-manifest.mjs check
 //       CI guard: validates release/update-policy.json and the committed test vectors. Run by
 //       .github/workflows/version-check.yml on every PR.
 //   node scripts/update-manifest.mjs keygen [--name active]
-//       Prints a fresh keypair as JSON: seed_b64 (SECRET — GitHub secret + password manager only,
-//       never committed), public_key_hex + key_id (pin in src/config.ts MANIFEST_SIGNING_KEYS),
+//       Prints a fresh keypair as JSON: seed_b64 (SECRET, see docs/UPDATE_MANIFEST.md),
+//       public_key_hex + key_id (pin manifest keys in src/config.ts MANIFEST_SIGNING_KEYS),
 //       and the vector_message/vector_signature_b64 pair to commit to testdata pinned_keys so CI
 //       can guard the pin without the seed.
 
@@ -289,7 +289,9 @@ function nativeKeys(name) {
 }
 
 function signUI(dir, revision) {
-  const seed = Buffer.from(process.env.OPENRUNG_UI_SIGNING_SEED_B64 ?? '', 'base64');
+  const encoded = readFileSync(0, 'utf8').trim();
+  if (!/^[A-Za-z0-9+/]{43}=$/.test(encoded)) throw new Error('Expected base64 UI signing seed on stdin');
+  const seed = Buffer.from(encoded, 'base64');
   const key = publicKeyRawFromSeed(seed);
   if (!nativeKeys('releaseKeys').includes(key.toString('hex'))) {
     throw new Error('Pin the UI release public key before signing with it');
@@ -338,8 +340,7 @@ function signedUI() {
 
 // --- generate ---------------------------------------------------------------------------------
 
-function buildPayload(version, versionCode, policy, androidLatest, desktopLatest, generatedAt) {
-  const ui = process.env.UI_PUBLISHED_AT ? signedUI() : null;
+function buildPayload(version, versionCode, policy, androidLatest, desktopLatest, generatedAt, ui) {
   return {
     schema: 1,
     generated_at: generatedAt,
@@ -421,6 +422,7 @@ function generate(
     }
   }
 
+  const ui = process.env.UI_PUBLISHED_AT ? signedUI() : null;
   const payload = buildPayload(
     version,
     currentVersionCode(),
@@ -428,10 +430,11 @@ function generate(
     androidLatest,
     desktopLatest,
     generatedAtIso({
-      UI_PUBLISHED_AT: process.env.UI_PUBLISHED_AT,
+      UI_PUBLISHED_AT: ui ? process.env.UI_PUBLISHED_AT : undefined,
       '--release-published-at': releasePublishedAt,
       '--desktop-published-at': desktopPublishedAt,
     }),
+    ui,
   );
   const payloadBytes = Buffer.from(JSON.stringify(payload), 'utf8');
   const envelope = { schema: 1, payload_b64: payloadBytes.toString('base64') };

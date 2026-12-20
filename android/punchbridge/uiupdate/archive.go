@@ -5,6 +5,7 @@ package uiupdate
 import (
 	"archive/zip"
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -22,7 +23,7 @@ import (
 const maxSize = 16 << 20
 
 // download fetches one archive, through proxy when the host supplies one.
-func download(proxy func(*http.Request) (*url.URL, error), platform string, revision int64) ([]byte, error) {
+func download(ctx context.Context, proxy func(*http.Request) (*url.URL, error), platform string, revision int64) ([]byte, error) {
 	// Only immutable release assets. No URLs or paths supplied by JavaScript.
 	url := fmt.Sprintf("https://github.com/openrung/openrung-mobile-app/releases/download/ui-%d/%s.zip", revision, platform)
 	transport := &http.Transport{Proxy: proxy}
@@ -35,7 +36,11 @@ func download(proxy func(*http.Request) (*url.URL, error), platform string, revi
 		}
 		return nil
 	}}
-	res, err := client.Get(url)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return nil, err
+	}
+	res, err := client.Do(req)
 	if err != nil {
 		return nil, err
 	}

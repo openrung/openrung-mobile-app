@@ -223,8 +223,10 @@ A missing UI public key disables loading and staging.
 ### Enable at release time
 
 1. Run `node scripts/update-manifest.mjs keygen --name ui` on the operator's
-   machine. Keep `seed_b64` there, in secure storage. It is never given to
-   CI or to GitHub. Keep the existing manifest key separate.
+   Mac. In Keychain Access, create a password item named
+   `openrung-ui-signing` with `seed_b64` as its password. Keep access
+   confirmation enabled. Never export the seed into the shell environment
+   or put it in a command line, GitHub or CI. Keep the manifest key separate.
 2. Add only `public_key_hex` to `releaseKeys` in
    `android/punchbridge/uiupdate/manifest.go`. Rebuild both Libbox artifacts
    and update the desktop mobile-app pin. Ship native builds with those keys
@@ -237,7 +239,8 @@ Both key lists in `manifest.go` may hold several keys. To rotate one, ship
 native builds that pin the old and the new key, then sign with the new one.
 `manifestKeys` must equal `AppConfig.MANIFEST_SIGNING_KEYS`;
 `update-manifest.mjs check` enforces it. The manifest publisher leaves out a
-UI release that no pinned key signed and publishes the rest of the manifest.
+UI release if its metadata is unavailable or no pinned key signed it, and
+publishes the rest of the manifest.
 
 ### Publish
 
@@ -250,23 +253,25 @@ the regular release process.
 2. Check out `openrung` at the target desktop release tag
    (`desktop-vX.Y.Z`) and put that branch in `desktop/mobile-app`. Install
    both npm lockfiles (`npm ci`, `npm --prefix ../frontend ci`).
-3. From `desktop/mobile-app`, with `OPENRUNG_UI_SIGNING_SEED_B64` set:
+3. From `desktop/mobile-app` on that Mac, run the publisher and approve
+   the Keychain read after the builds finish.
 
    ```sh
    bash scripts/publish-ui.sh
    ```
 
-The script refuses to run when anything outside the UI source (`App.tsx`,
-`index.js`, `src/`, `assets/`, tests and docs) differs from the store
-release tag, or when the desktop checkout has uncommitted changes, so a
-bundle cannot call native code the store build lacks. It builds Hermes bytecode plus assets for each mobile platform and a
-Vite build for desktop, signs the three archive hashes and their native
-build targets, and publishes the ZIPs and signed `ui.json` in a GitHub
+The publisher requires the store release tag and allows changes only in
+`App.tsx`, `index.js`, `src/`, `assets/`, tests and docs. Keep desktop build
+inputs clean and remove `OPENRUNG_MOBILE_APP` overrides, including in
+local Vite env files. The script builds Hermes bytecode and assets for
+each mobile platform and a Vite build for desktop. It pipes the Keychain
+password into the signer's stdin to sign the three archive hashes and
+native build targets, then publishes the ZIPs and signed `ui.json` in a GitHub
 prerelease named `ui-<revision>`, one above the highest existing revision.
 It then starts the manifest publisher, which includes the highest numbered
-UI release and accounts for its publication time in `generated_at`. The
-publisher holds only the UI public key: it checks the release signature and
-cannot produce one.
+UI release and accounts for its publication time in `generated_at`.
+The manifest publisher checks the release signature using only the UI
+public key.
 
 A release names one build per platform, the one in the checkout it was
 built from, and the manifest carries only the newest release. A platform
@@ -276,15 +281,19 @@ earlier one.
 
 ### On the device
 
-The update check passes the newest verified envelope to Go once per
-connection, and only while the tunnel is connected. Go verifies both
-signatures and the runtime before fetching the matching ZIP. The mobile
-apps' own traffic uses the tunnel while it is up; the desktop client sends
-the download through its loopback proxy in proxy mode. Go checks the
+The update check passes verified cached and fresh envelopes to Go.
+Go waits for a native tunnel connection and verifies both signatures
+and the runtime before fetching the matching ZIP. A newer offer waits
+for the active download to finish. Disconnecting cancels the download
+and reconnecting retries the latest offer. The mobile apps use the
+device tunnel while it is up. In proxy mode the desktop client sends the
+download through its loopback proxy. Go checks the
 archive hash and stages it for the next UI launch, in app-private storage
 that is kept out of backups. What an earlier native build staged is removed
-at the first launch of the next one. Startup uses local data only. A pending trial is consumed before loading and becomes stable when
-React mounts. An interrupted launch falls back to the previous stable UI
+at the first launch of the next one.
+
+Startup uses local data only. A pending trial is consumed before loading
+and becomes stable when React mounts. An interrupted launch falls back to the previous stable UI
 or the embedded copy. A failure after mount needs a new revision. Publish
 the corrected or reverted source as a new revision to roll back.
 Deleting a release does not revoke a cached bundle.

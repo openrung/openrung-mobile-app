@@ -3,6 +3,7 @@
 package uiupdate
 
 import (
+	"context"
 	"encoding/json"
 	"io/fs"
 	"net/http"
@@ -19,17 +20,24 @@ type state struct {
 }
 
 type Updater struct {
-	// Proxy, when set before the first Stage, chooses the proxy for an archive download
+	// Proxy, when set before the first offer, chooses the proxy for an archive download
 	// (see http.Transport.Proxy). A host whose own traffic does not already use the tunnel
 	// sets it; the download is direct otherwise.
 	Proxy func(*http.Request) (*url.URL, error)
 
 	dir, platform, build, entry string
 	manifestPins, releasePins   []string
-	fetch                       func(string, int64) ([]byte, error)
-	staging, mu                 sync.Mutex
-	state                       state
-	trial                       string
+	// Native tunnel events own this context. Never hold the connection lock over I/O.
+	connection sync.Mutex
+	session    context.Context
+	cancel     context.CancelFunc
+	latest     string
+	running    bool
+
+	fetch func(context.Context, string, int64) ([]byte, error)
+	mu    sync.Mutex
+	state state
+	trial string
 }
 
 // New scopes both the cache and the rollback floor to one native build.
@@ -43,8 +51,8 @@ func New(base, platform, build string) *Updater {
 		platform: platform, build: build, entry: entry,
 		manifestPins: manifestKeys, releasePins: releaseKeys,
 	}
-	u.fetch = func(platform string, revision int64) ([]byte, error) {
-		return download(u.Proxy, platform, revision)
+	u.fetch = func(ctx context.Context, platform string, revision int64) ([]byte, error) {
+		return download(ctx, u.Proxy, platform, revision)
 	}
 	return u
 }
@@ -173,31 +181,78 @@ func (u *Updater) MarkHealthy() {
 	}
 }
 
-// Stage runs off the UI thread after a successful manifest check.
-func (u *Updater) Stage(raw string) error {
+// Offer remembers the last manifest selected by the app, even while offline.
+func (u *Updater) Offer(raw string) {
 	if u == nil || len(u.releasePins) == 0 || len(raw) > 128<<10 {
-		return nil
+		return
 	}
+	u.connection.Lock()
+	defer u.connection.Unlock()
+	u.latest = raw
+	u.startLocked()
+}
+
+// SetConnected is called by the native VPN host, never by JavaScript.
+// Disconnect cancels the HTTP request (including redirects) and queued work.
+func (u *Updater) SetConnected(connected bool) {
+	if u == nil || len(u.releasePins) == 0 {
+		return
+	}
+	u.connection.Lock()
+	defer u.connection.Unlock()
+	if connected == (u.session != nil) {
+		return
+	}
+	if !connected {
+		u.cancel()
+		u.session, u.cancel = nil, nil
+		return
+	}
+	u.session, u.cancel = context.WithCancel(context.Background())
+	u.startLocked()
+}
+
+// Keep at most one download in flight. If a newer manifest or a new connection
+// arrived while it ran, process the latest offer before going idle.
+func (u *Updater) startLocked() {
+	if u.running || u.session == nil || u.latest == "" {
+		return
+	}
+	u.running = true
+	ctx, raw := u.session, u.latest
+	go func() {
+		u.stage(ctx, raw)
+		u.connection.Lock()
+		defer u.connection.Unlock()
+		u.running = false
+		if ctx != u.session || raw != u.latest {
+			u.startLocked()
+		}
+	}()
+}
+
+func (u *Updater) stage(ctx context.Context, raw string) error {
 	revision, digest, err := u.offer(raw)
 	if err != nil || revision == 0 {
 		return err
 	}
-	// A slow download must never delay acknowledgement of the running bundle.
-	if !u.staging.TryLock() {
-		return nil
+	if err := ctx.Err(); err != nil {
+		return err
 	}
-	defer u.staging.Unlock()
 	u.mu.Lock()
 	highest := u.state.Highest
 	u.mu.Unlock()
 	if revision <= highest {
 		return nil
 	}
-	b, err := u.fetch(u.platform, revision)
+	b, err := u.fetch(ctx, u.platform, revision)
 	if err != nil {
 		return err
 	}
 	if _, err = archive(b, digest, u.entry); err != nil {
+		return err
+	}
+	if err = ctx.Err(); err != nil {
 		return err
 	}
 	if err = u.write(name(revision), b); err != nil {

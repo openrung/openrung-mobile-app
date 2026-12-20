@@ -494,6 +494,7 @@ for generated_symbol in \
   'newOpenRungUI(java.lang.String, java.lang.String, java.lang.String);' \
   'bundlePath();' \
   'stage(java.lang.String);' \
+  'setConnected(boolean);' \
   'markHealthy();'; do
   if ! grep -Fq "$generated_symbol" <<< "$javap_output"; then
     echo "error: libbox AAR is missing generated broker symbol: $generated_symbol" >&2

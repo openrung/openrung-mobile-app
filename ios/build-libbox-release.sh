@@ -437,6 +437,7 @@ for slice in ios-arm64 ios-arm64_x86_64-simulator; do
     '@interface LibboxOpenRungUI' \
     ')bundlePath;' \
     ')stage:' \
+    ')setConnected:' \
     ')markHealthy;'; do
     if ! grep -Fq "$ui_symbol" "$header"; then
       echo "error: Apple build is missing the OpenRung UI updater API in $slice: $ui_symbol" >&2

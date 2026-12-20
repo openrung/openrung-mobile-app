@@ -970,7 +970,8 @@ hidden legacy transport switch.
 The optional `OpenRungUI` module receives the original envelope via
 `stage(raw)` and the first mounted routes via `markHealthy()`. The Go updater
 independently verifies the manifest and UI release signatures before
-staging a compatible UI. See [UI updates](UPDATE_MANIFEST.md#ui-updates).
+staging a compatible UI. Native VPN state gates the download. Disconnecting
+cancels it and reconnecting retries the latest offer. See [UI updates](UPDATE_MANIFEST.md#ui-updates).
 It exposes no URL or filesystem parameters to JavaScript.
 
 ## 8. Known prototype limitations (documented in README)

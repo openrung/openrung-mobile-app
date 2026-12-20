@@ -161,8 +161,7 @@ export function getSnapshot(): AppState {
   return state;
 }
 
-/** Calls `listener` after every store change; returns the unsubscribe function. */
-export function subscribeAppState(listener: () => void): () => void {
+function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
@@ -173,7 +172,7 @@ export function subscribeAppState(listener: () => void): () => void {
  * `useAppSelector` in components, so a native event (e.g. a debug log line) only re-renders
  * consumers whose selected slice actually changed. */
 export function useAppState(): AppState {
-  return useSyncExternalStore(subscribeAppState, getSnapshot);
+  return useSyncExternalStore(subscribe, getSnapshot);
 }
 
 /** Shallow equality over primitives, arrays (element-wise) and plain objects (own keys). */
@@ -250,7 +249,7 @@ export function useAppSelector<T>(
     return selected;
   }, []);
 
-  return useSyncExternalStore(subscribeAppState, getSelected);
+  return useSyncExternalStore(subscribe, getSelected);
 }
 
 /**

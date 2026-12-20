@@ -10,7 +10,7 @@ import {
   type UpdatePlatformInfo,
 } from '../net/updateManifestClient';
 import { installSource, openPlayListing } from '../native/OpenRungInstallSource';
-import { applyUpdateUiState, getAppState, subscribeAppState } from './store';
+import { applyUpdateUiState } from './store';
 
 /**
  * Update-check orchestration: hydrates the persisted manifest, refreshes it on cold start, on
@@ -44,10 +44,6 @@ let blockOverridden = false; // session-scoped "Continue anyway"
 // failed lookup is retried on the next foreground.
 let playInstall = Platform.OS === 'android';
 let installSourceKnown = false;
-// The newest verified envelope, and whether the UI updater has seen it during this connection.
-let uiEnvelope: string | null = null;
-let uiEnvelopeOffered = false;
-let unsubscribeAppState: (() => void) | null = null;
 let fetchInFlight = false;
 let started = false;
 let lifecycleGeneration = 0;
@@ -150,12 +146,12 @@ async function hydrate(generation: number): Promise<void> {
     if (raw !== null && decoded === null) {
       try {
         decoded = decodeUpdateEnvelope(raw);
-        if (decoded.verified) {
-          uiEnvelope = raw;
-        }
       } catch {
         // Cache no longer decodes/verifies (corruption, key rotation): drop it.
         AsyncStorage.removeItem(UPDATE_MANIFEST_STORAGE_KEY).catch(() => {});
+      }
+      if (decoded?.verified) {
+        NativeModules.OpenRungUI?.stage(raw);
       }
     }
     const checkedAtMs = checkedAt !== null ? Number(checkedAt) : Number.NaN;
@@ -209,23 +205,6 @@ function shouldReplaceCache(fetched: DecodedUpdateManifest): boolean {
 }
 
 /**
- * Offers the newest verified envelope to the UI updater, once per connection and only while the
- * tunnel is up, so a UI download never leaves the device outside it. The updater verifies the
- * envelope itself and ignores a release it already holds, so a repeated offer only retries a
- * download that failed.
- */
-function offerUiUpdate(): void {
-  if (getAppState().native.status !== 'connected') {
-    uiEnvelopeOffered = false;
-    return;
-  }
-  if (uiEnvelope !== null && !uiEnvelopeOffered) {
-    uiEnvelopeOffered = true;
-    NativeModules.OpenRungUI?.stage(uiEnvelope);
-  }
-}
-
-/**
  * Refreshes the manifest if due (6h after a success, 15min after a failed attempt; `force` skips
  * both). Never throws, never blocks callers on the network.
  */
@@ -271,11 +250,10 @@ export async function refreshUpdateManifest(force: boolean = false): Promise<voi
       // success throttle.
       return;
     }
-    // A fresh tie is offered again too, which retries a failed download.
+    // Also retry a failed download on a fresh tie. Go verifies the original bytes
+    // and both signatures independently before downloading anything.
     if (fetched.decoded.verified) {
-      uiEnvelope = fetched.raw;
-      uiEnvelopeOffered = false;
-      offerUiUpdate();
+      NativeModules.OpenRungUI?.stage(fetched.raw);
     }
     lastSuccessAtMs = Date.now();
     AsyncStorage.setItem(UPDATE_CHECKED_AT_STORAGE_KEY, String(lastSuccessAtMs)).catch(() => {});
@@ -308,8 +286,6 @@ export function startUpdateCheck(): () => void {
       return;
     }
     recompute();
-    unsubscribeAppState = subscribeAppState(offerUiUpdate);
-    offerUiUpdate();
     // Foreground re-checks only start once hydration has seeded the throttle state — an early
     // 'active' event must not bypass the persisted 6h throttle or race the cache hydration.
     if (started) {
@@ -345,8 +321,6 @@ export function startUpdateCheck(): () => void {
     lifecycleGeneration += 1;
     appStateSubscription?.remove();
     appStateSubscription = null;
-    unsubscribeAppState?.();
-    unsubscribeAppState = null;
     clearPeriodicCheckTimer();
     clearNoticeExpiryTimer();
     started = false;
@@ -418,10 +392,6 @@ export function resetUpdateCheckForTests(): void {
   playInstall = Platform.OS === 'android';
   installSourceKnown = false;
   fetchInFlight = false;
-  uiEnvelope = null;
-  uiEnvelopeOffered = false;
-  unsubscribeAppState?.();
-  unsubscribeAppState = null;
   started = false;
   appStateSubscription?.remove();
   appStateSubscription = null;
