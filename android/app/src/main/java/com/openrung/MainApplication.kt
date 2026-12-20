@@ -6,6 +6,7 @@ import com.facebook.react.ReactApplication
 import com.facebook.react.ReactHost
 import com.facebook.react.ReactNativeApplicationEntryPoint.loadReactNative
 import com.facebook.react.defaults.DefaultReactHost.getDefaultReactHost
+import com.hotupdater.HotUpdater
 import com.openrung.bridge.OpenRungVpnPackage
 import com.openrung.widget.OpenRungWidget
 
@@ -20,6 +21,10 @@ class MainApplication : Application(), ReactApplication {
           // add(MyReactNativePackage())
           add(OpenRungVpnPackage())
         },
+      // Release builds start the newest verified over-the-air bundle, or the one in the APK
+      // (docs/OTA_UPDATES.md). Debug builds load from Metro.
+      jsBundleFilePath =
+        if (BuildConfig.DEBUG) null else HotUpdater.getJSBundleFile(applicationContext),
     )
   }
 

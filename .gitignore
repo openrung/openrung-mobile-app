@@ -103,3 +103,7 @@ ds-bundle/
 # Isolated JNI contract test app outputs
 android/app/build-engine-contract/
 scripts/__pycache__/
+
+# hot-updater build output (docs/OTA_UPDATES.md)
+.hot-updater/
+/dist/

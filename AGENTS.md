@@ -24,7 +24,7 @@ The broker handles discovery; relays carry user traffic.
 | Path | Owns |
 | --- | --- |
 | `App.tsx`, `src/screens/`, `src/components/` | Navigation and UI. |
-| `src/state/`, `src/model/` | App state, native events and directory models. |
+| `src/state/`, `src/model/` | App state, native events, directory models and the over-the-air update check (`docs/OTA_UPDATES.md`). |
 | `src/native/`, `src/net/` | Bridge contracts and app-side broker/update clients. |
 | `src/i18n/`, `src/licenses/` | Translations and bundled license text. |
 | `android/app/` | Kotlin VPN host, React Native bridges and Android integration. |

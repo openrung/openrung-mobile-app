@@ -1,3 +1,4 @@
+import HotUpdater
 import UIKit
 import React
 import React_RCTAppDelegate
@@ -51,7 +52,8 @@ class ReactNativeDelegate: RCTDefaultReactNativeFactoryDelegate {
 #if DEBUG
     RCTBundleURLProvider.sharedSettings().jsBundleURL(forBundleRoot: "index")
 #else
-    Bundle.main.url(forResource: "main", withExtension: "jsbundle")
+    // The newest verified over-the-air bundle, or the one in the app (docs/OTA_UPDATES.md).
+    HotUpdater.bundleURL()
 #endif
   }
 }

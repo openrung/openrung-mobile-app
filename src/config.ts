@@ -104,6 +104,17 @@ export const AppConfig = {
   /** Where the "Update" buttons send desktop client users: the download page, pinned likewise. */
   UPDATE_URL_DESKTOP: 'https://openrung.org/download/',
 
+  /**
+   * Base URL of the over-the-air UI update server, or null while the feature is off
+   * (docs/OTA_UPDATES.md). Pinned: a build never takes it from the network. Set it only together
+   * with the bundle-signing public key in both native projects: a build without that key
+   * installs unsigned bundles (enforced by __tests__/core/otaConfig.test.ts).
+   */
+  OTA_UPDATE_URL: null as string | null,
+
+  /** Minimum interval between over-the-air update checks within one app process. */
+  OTA_CHECK_INTERVAL_MS: 6 * 3_600_000,
+
   /** Minimum interval between successful update-manifest checks (cold start + app foreground). */
   UPDATE_CHECK_INTERVAL_MS: 6 * 3_600_000,
 

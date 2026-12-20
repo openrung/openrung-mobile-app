@@ -4,7 +4,8 @@
 // GPL sing-box/libbox core plus the React Native layer (react-native,
 // @maplibre/maplibre-react-native, @react-native-async-storage/async-storage,
 // @noble/ed25519, @noble/hashes, react-native-bottom-tabs,
-// react-native-safe-area-context, react-native-svg — all MIT).
+// react-native-safe-area-context, react-native-svg, @hot-updater/react-native —
+// all MIT).
 
 /** One bundled/linked third-party component shown on the licenses screen. */
 export interface LicenseComponent {
@@ -46,6 +47,7 @@ export const components: LicenseComponent[] = [
   { name: "@noble/hashes", license: "MIT", url: "https://github.com/paulmillr/noble-hashes" },
   { name: "react-native-bottom-tabs", license: "MIT", url: "https://github.com/callstack/react-native-bottom-tabs" },
   { name: "react-native-safe-area-context", license: "MIT", url: "https://github.com/AppAndFlow/react-native-safe-area-context" },
+  { name: "@hot-updater/react-native", license: "MIT", url: "https://github.com/gronxb/hot-updater" },
   { name: "react-native-svg", license: "MIT", url: "https://github.com/software-mansion/react-native-svg" },
 ];
 
@@ -1285,6 +1287,20 @@ Appendix A.
 - **License:** MIT — Copyright (c) 2019 Th3rd Wave.
 - **Upstream:** https://github.com/AppAndFlow/react-native-safe-area-context
 
+### @hot-updater/react-native
+
+- **Component:** \`@hot-updater/react-native\` 1.2.9 (over-the-air updates of
+  the JavaScript bundle; ships a native module in both apps — \`HotUpdater\` pod
+  on iOS, \`com.hotupdater\` on Android), with the JavaScript packages it depends
+  on: \`@hot-updater/protocol\`, \`@hot-updater/plugin-insights\`,
+  \`@hot-updater/plugin-remote-config\` and \`use-sync-external-store\`.
+- **License:** MIT (\`use-sync-external-store\`: MIT — Copyright (c) Meta
+  Platforms, Inc. and affiliates).
+- **Upstream:** https://github.com/gronxb/hot-updater
+- Note: the Android module carries a copy of the Brotli decoder (MIT —
+  Copyright (c) 2009, 2010, 2013-2016 by the Brotli Authors) and links
+  \`org.apache.commons:commons-compress\` and OkHttp (Apache-2.0, section 4).
+
 ### react-native-svg
 
 - **Component:** \`react-native-svg\` 15.x (SVG rendering for the tab-bar and
@@ -1323,6 +1339,8 @@ Bundled in the Android APK:
   fdlibm/SUN-licensed math portions that must be acknowledged)
 - \`org.jetbrains.kotlinx:kotlinx-coroutines-android\` 1.9.0
 - \`org.jetbrains.kotlinx:kotlinx-serialization-json\` 1.7.3
+- \`org.apache.commons:commons-compress\` 1.27.1 (pulled in by
+  \`@hot-updater/react-native\`)
 - \`androidx.*\` libraries pulled in by React Native and the native modules
   (appcompat, core-ktx, and transitive AndroidX artifacts)
 
