@@ -362,6 +362,7 @@ import zipfile
 aar_path, classes_path = sys.argv[1:]
 required_classes = [
     "io/nekohasekai/libbox/OpenRungEngine.class",
+    "io/nekohasekai/libbox/OpenRungUI.class",
     "io/nekohasekai/libbox/OpenRungEngineListener.class",
     "io/nekohasekai/libbox/OpenRungMobileHost.class",
     "io/nekohasekai/libbox/OpenRungMobileRun.class",
@@ -406,6 +407,7 @@ javap_output="$(
   "$JAVA_HOME/bin/javap" -classpath "$classes_jar" \
     io.nekohasekai.libbox.Libbox \
     io.nekohasekai.libbox.OpenRungEngine \
+    io.nekohasekai.libbox.OpenRungUI \
     io.nekohasekai.libbox.OpenRungEngineListener \
     io.nekohasekai.libbox.OpenRungMobileHost \
     io.nekohasekai.libbox.OpenRungMobileRun \
@@ -488,7 +490,12 @@ for generated_symbol in \
   'sendHeartbeat(java.lang.String, java.lang.String);' \
   'beginUpload();' \
   'close();' \
-  'pendingCount();'; do
+  'pendingCount();' \
+  'newOpenRungUI(java.lang.String, java.lang.String, java.lang.String);' \
+  'bundlePath();' \
+  'stage(java.lang.String);' \
+  'setConnected(boolean);' \
+  'markHealthy();'; do
   if ! grep -Fq "$generated_symbol" <<< "$javap_output"; then
     echo "error: libbox AAR is missing generated broker symbol: $generated_symbol" >&2
     exit 1

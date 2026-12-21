@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { AppState, Linking, Platform, type NativeEventSubscription } from 'react-native';
+import { AppState, Linking, NativeModules, Platform, type NativeEventSubscription } from 'react-native';
 
 import { APP_UPDATE_URL, APP_VERSION, AppConfig } from '../config';
 import { deriveUpdateUiState, updatePlatformInfo } from '../model/updateStatus';
@@ -150,6 +150,9 @@ async function hydrate(generation: number): Promise<void> {
         // Cache no longer decodes/verifies (corruption, key rotation): drop it.
         AsyncStorage.removeItem(UPDATE_MANIFEST_STORAGE_KEY).catch(() => {});
       }
+      if (decoded?.verified) {
+        NativeModules.OpenRungUI?.stage(raw);
+      }
     }
     const checkedAtMs = checkedAt !== null ? Number(checkedAt) : Number.NaN;
     if (decoded !== null && Number.isFinite(checkedAtMs) && checkedAtMs > 0) {
@@ -246,6 +249,11 @@ export async function refreshUpdateManifest(force: boolean = false): Promise<voi
       // success — otherwise a bad front could freeze floor/notice delivery behind the 6h
       // success throttle.
       return;
+    }
+    // Also retry a failed download on a fresh tie. Go verifies the original bytes
+    // and both signatures independently before downloading anything.
+    if (fetched.decoded.verified) {
+      NativeModules.OpenRungUI?.stage(fetched.raw);
     }
     lastSuccessAtMs = Date.now();
     AsyncStorage.setItem(UPDATE_CHECKED_AT_STORAGE_KEY, String(lastSuccessAtMs)).catch(() => {});

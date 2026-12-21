@@ -17,7 +17,12 @@ final class OpenRungVpnModule: RCTEventEmitter {
 
     private var manager: NETunnelProviderManager?
     private var vpnStatus: NEVPNStatus = .invalid
-    private var status: ConnectionStatus = .disconnected
+    private var status: ConnectionStatus = .disconnected {
+        didSet {
+            // A shared snapshot can outlive the system tunnel. Require both.
+            OpenRungUIModule.updater?.setConnected(status == .connected && vpnStatus == .connected)
+        }
+    }
     private var sessionID: String?
     private var relayLabel: String?
     private var relayName: String?
@@ -60,6 +65,7 @@ final class OpenRungVpnModule: RCTEventEmitter {
     }
 
     deinit {
+        OpenRungUIModule.updater?.setConnected(false)
         if let vpnStatusObserver {
             NotificationCenter.default.removeObserver(vpnStatusObserver)
         }

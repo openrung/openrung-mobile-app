@@ -27,7 +27,7 @@ done
 # The build constraint excludes these files from the standalone binding module.
 # The graft provides PlatformInterface/CommandServer and always includes them:
 # strip exactly the constraint line and the blank line after it, nothing else.
-for constrained in engine_libbox.go engine_libbox_test.go engine_mobile_libbox.go engine_mobile_libbox_test.go; do
+for constrained in ui_libbox.go engine_libbox.go engine_libbox_test.go engine_mobile_libbox.go engine_mobile_libbox_test.go; do
   if [ "$(head -n 1 "$binding_source/$constrained")" != '//go:build openrung_libbox' ] ||
     [ -n "$(sed -n 2p "$binding_source/$constrained")" ]; then
     echo "error: $constrained graft constraint changed" >&2
@@ -35,6 +35,13 @@ for constrained in engine_libbox.go engine_libbox_test.go engine_mobile_libbox.g
   fi
   # Graft-only tests verify the concrete service adapter on the build host.
   tail -n +3 "$binding_source/$constrained" > "$libbox_dest/openrung_$constrained"
+done
+
+# The desktop build consumes the same package directly through its mobile submodule.
+mkdir -p "$libbox_dest/uiupdate"
+for source in "$binding_source"/uiupdate/*.go; do
+  case "$source" in *_test.go) continue ;; esac
+  cp "$source" "$libbox_dest/uiupdate/"
 done
 
 # Set the engine's process-wide app version during package initialization,

@@ -5,8 +5,9 @@ name: Publish update manifest
 #   - push to main touching release/update-policy.json (the broadcast path — no app release)
 #   - workflow_dispatch (manual re-publish)
 #   - workflow_call from release.yml after each release is created
-#   - an hourly schedule, which picks up a desktop client release: those are published from the
-#     openrung repository, so nothing in this repository runs when one appears. A scheduled run
+#   - an hourly schedule, which picks up a desktop client release and a UI release: the first is
+#     published from the openrung repository and the second from the operator's machine, so
+#     nothing in this repository runs when one appears. A scheduled run
 #     that generates the manifest already published leaves the release asset alone.
 # Serializing every path behind one concurrency mutex, and ALWAYS generating from latest main,
 # is what prevents the stale-publisher race: a ~30-min release build that generated its own
@@ -109,6 +110,23 @@ jobs:
           tag=$(cut -f1 <<<"$newest")
           echo "version=${tag#desktop-v}" >> "$GITHUB_OUTPUT"
           echo "published_at=$(cut -f2 <<<"$newest")" >> "$GITHUB_OUTPUT"
+
+      # UI metadata is optional. Only a downloaded release can advance its timestamp.
+      - name: Resolve latest UI release
+        continue-on-error: true
+        if: steps.latest.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          latest=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.prerelease and (.draft | not) and (.tag_name | test("^ui-[1-9][0-9]*$"))) | [.tag_name,.published_at] | @tsv' \
+            | sort -V | tail -n 1)
+          if [ -n "$latest" ]; then
+            read -r tag stamp <<< "$latest"
+            gh release download "$tag" --pattern ui.json --output ui.json
+            echo "UI_PUBLISHED_AT=$stamp" >> "$GITHUB_ENV"
+          fi
 
       - name: Generate update manifest
         if: steps.latest.outputs.tag != ''

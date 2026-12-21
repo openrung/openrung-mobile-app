@@ -967,6 +967,13 @@ freshness, rollback monotonicity, cache contents, and candidate preference.
 Rollback of this migration is by shipping/reverting the app version, never a
 hidden legacy transport switch.
 
+The optional `OpenRungUI` module receives the original envelope via
+`stage(raw)` and the first mounted routes via `markHealthy()`. The Go updater
+independently verifies the manifest and UI release signatures before
+staging a compatible UI. Native VPN state gates the download. Disconnecting
+cancels it and reconnecting retries the latest offer. See [UI updates](UPDATE_MANIFEST.md#ui-updates).
+It exposes no URL or filesystem parameters to JavaScript.
+
 ## 8. Known prototype limitations (documented in README)
 
 - In-app language switch does not relayout RTL (fa/ar) without app restart.
