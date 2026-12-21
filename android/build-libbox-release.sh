@@ -374,10 +374,6 @@ required_classes = [
     "io/nekohasekai/libbox/OpenRungBrokerRelayResult.class",
     "io/nekohasekai/libbox/OpenRungBrokerManifestResult.class",
     "io/nekohasekai/libbox/OpenRungBrokerWSSTicketResult.class",
-    "io/nekohasekai/libbox/OpenRungSingBoxConfigResult.class",
-    "io/nekohasekai/libbox/OpenRungTelemetryOutbox.class",
-    "io/nekohasekai/libbox/OpenRungTelemetryUpload.class",
-    "io/nekohasekai/libbox/OpenRungTelemetryFlushResult.class",
 ]
 required_native_libraries = [
     "jni/armeabi-v7a/libbox.so",
@@ -417,20 +413,13 @@ javap_output="$(
     io.nekohasekai.libbox.OpenRungBrokerResult \
     io.nekohasekai.libbox.OpenRungBrokerRelayResult \
     io.nekohasekai.libbox.OpenRungBrokerManifestResult \
-    io.nekohasekai.libbox.OpenRungBrokerWSSTicketResult \
-    io.nekohasekai.libbox.OpenRungSingBoxConfigResult \
-    io.nekohasekai.libbox.OpenRungTelemetryOutbox \
-    io.nekohasekai.libbox.OpenRungTelemetryUpload \
-    io.nekohasekai.libbox.OpenRungTelemetryFlushResult
+    io.nekohasekai.libbox.OpenRungBrokerWSSTicketResult
 )"
 # Every entry below must be a symbol a Kotlin/Swift/React Native call site actually links. Pinning
 # an unconsumed binding method here gates releases on surface nothing uses — `downloadSpeedTest`
 # and `runSpeedTest` were pinned that way and removed. Add a symbol here when you add its call
 # site, not before.
-# B1's engine API is linked by the native ABI smoke tests before B2/B3 cutover.
 for generated_symbol in \
-  'newOpenRungEngineForAndroid(java.lang.String, io.nekohasekai.libbox.PlatformInterface, io.nekohasekai.libbox.OpenRungWSSProtector, io.nekohasekai.libbox.OpenRungEngineListener) throws java.lang.Exception;' \
-  'newOpenRungEngineForIOS(java.lang.String, io.nekohasekai.libbox.PlatformInterface, io.nekohasekai.libbox.OpenRungEngineListener) throws java.lang.Exception;' \
   'start(java.lang.String, java.lang.String, java.lang.String) throws java.lang.Exception;' \
   'disconnect() throws java.lang.Exception;' \
   'stop(long) throws java.lang.Exception;' \
@@ -470,19 +459,7 @@ for generated_symbol in \
   'errorKind();' \
   'httpStatus();' \
   'retryAfterMillis();' \
-  'openRungClassifyFailure(java.lang.String);' \
-  'openRungFailureDetail(java.lang.String);' \
-  'openRungBuildSingBoxConfig(java.lang.String);' \
-  'configJSON();' \
-  'newOpenRungTelemetryOutboxForAndroid(java.lang.String, java.lang.String, java.lang.String, java.lang.String);' \
-  'enqueue(java.lang.String);' \
-  'enqueueBatchJSON(java.lang.String);' \
-  'applySessionAttributes(java.lang.String, java.lang.String);' \
-  'flushNextBatch(java.lang.String);' \
-  'sendHeartbeat(java.lang.String, java.lang.String);' \
-  'beginUpload();' \
   'close();' \
-  'pendingCount();' \
   'newOpenRungUI(java.lang.String, java.lang.String, java.lang.String);' \
   'bundlePath();' \
   'stage(java.lang.String);' \

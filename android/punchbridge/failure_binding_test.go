@@ -4,15 +4,16 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"strings"
 	"syscall"
 	"testing"
+
+	"github.com/openrung/openrung/connectcore/clienttelemetry"
 )
 
 // The vendored contract vectors this binding is a consumer of, plus the
-// binding-input fixture that ties the platform adapters to it. The vector
-// version is pinned like every other suite's: a bump upstream means revisiting
-// this one too.
+// fixture that describes each mobile row as failure facts. The vector version
+// is pinned like every other suite's: a bump upstream means revisiting this one
+// too.
 const (
 	classificationVectorsPath      = "../../testdata/contract/classification.json"
 	classificationBindingInputPath = "../../testdata/classification-binding-inputs.json"
@@ -42,8 +43,8 @@ type classificationBindingInputFile struct {
 
 // classificationErrnoSymbols resolves the vectors' POSIX errno symbols
 // locally, as the contract requires of every suite: numbers differ per kernel,
-// and in production the adapter and this binding are always compiled for the
-// same platform.
+// and in production the platform host and this binding are always compiled for
+// the same platform.
 var classificationErrnoSymbols = map[string]syscall.Errno{
 	"ECONNREFUSED": syscall.ECONNREFUSED,
 	"ECONNRESET":   syscall.ECONNRESET,
@@ -95,8 +96,7 @@ func loadClassificationBindingInputs(t *testing.T) classificationBindingInputFil
 	return inputs
 }
 
-// suitesFor mirrors the platform suites' rule: the kind's list, narrowed by
-// the row's own when it has one.
+// suitesFor returns the kind's list, narrowed by the row's own when it has one.
 func (f classificationVectorFile) suitesFor(row classificationVectorCase) []string {
 	if row.Suites != nil {
 		return row.Suites
@@ -114,10 +114,25 @@ func isMobileClassificationRow(vectors classificationVectorFile, row classificat
 	return false
 }
 
-// wireClassificationInput turns one fixture entry into the binding's wire
-// JSON, resolving errno_symbol to this platform's number — the same transform
-// the Kotlin and Swift suites apply before comparing their adapters' output.
-func wireClassificationInput(t *testing.T, id string, entry map[string]any) string {
+// classifyFailureFacts classifies one failure_facts object the way VerifyPath's
+// caller does: the facts become a Go error chain, and connectcore's shared
+// ladder picks the token.
+func classifyFailureFacts(t *testing.T, facts map[string]any) string {
+	t.Helper()
+	encoded, err := json.Marshal(facts)
+	if err != nil {
+		t.Fatalf("encoding facts: %v", err)
+	}
+	var input openRungFailureInput
+	if err := decodeOpenRungObject(string(encoded), &input); err != nil {
+		t.Fatalf("decoding facts %s: %v", encoded, err)
+	}
+	return clienttelemetry.ClassifyError(openRungFailureError(input))
+}
+
+// resolveClassificationFacts returns one fixture entry with errno_symbol
+// resolved to this platform's number.
+func resolveClassificationFacts(t *testing.T, id string, entry map[string]any) map[string]any {
 	t.Helper()
 	wire := make(map[string]any, len(entry))
 	for key, value := range entry {
@@ -135,22 +150,14 @@ func wireClassificationInput(t *testing.T, id string, entry map[string]any) stri
 		}
 		wire["errno"] = int(errno)
 	}
-	encoded, err := json.Marshal(wire)
-	if err != nil {
-		t.Fatalf("%s: encoding wire input: %v", id, err)
-	}
-	return string(encoded)
+	return wire
 }
 
-// TestOpenRungClassifyFailureMatchesTheContractVectors composes with the
-// Kotlin and Swift suites: they pin platform exception → fixture input, this
-// pins fixture input → token through the real binding entry point, so every
-// mobile-claimed vector row runs against the shared classifier end to end.
-// Windows rows are skipped for the platform suites' reason (only a Windows
-// network stack produces Winsock numbers; neither mobile OS does), and the
-// 'none' kind never reaches the binding — the adapters return "" for a null
-// error before extracting anything, which the Kotlin suite pins.
-func TestOpenRungClassifyFailureMatchesTheContractVectors(t *testing.T) {
+// TestFailureFactsMatchTheContractVectors runs every mobile-claimed vector row,
+// described as failure facts, through the shared classifier. Windows rows are
+// skipped because only a Windows network stack produces Winsock numbers, and
+// the 'none' kind because the hosts send no facts without an error.
+func TestFailureFactsMatchTheContractVectors(t *testing.T) {
 	vectors := loadClassificationVectors(t)
 	fixture := loadClassificationBindingInputs(t)
 
@@ -165,12 +172,12 @@ func TestOpenRungClassifyFailureMatchesTheContractVectors(t *testing.T) {
 		}
 		entry, ok := fixture.Inputs[row.ID]
 		if !ok {
-			t.Errorf("%s: mobile-claimed row has no binding-input fixture entry", row.ID)
+			t.Errorf("%s: mobile-claimed row has no fixture entry", row.ID)
 			continue
 		}
 		covered[row.ID] = true
 		ran++
-		if got := OpenRungClassifyFailure(wireClassificationInput(t, row.ID, entry)); got != row.Expect {
+		if got := classifyFailureFacts(t, resolveClassificationFacts(t, row.ID, entry)); got != row.Expect {
 			t.Errorf("%s: classified %q, want %q", row.ID, got, row.Expect)
 		}
 	}
@@ -185,11 +192,10 @@ func TestOpenRungClassifyFailureMatchesTheContractVectors(t *testing.T) {
 	}
 }
 
-// TestOpenRungClassifyFailureBrokerKinds pins the projection the platforms'
-// hand-written classifyNativeFailure/failureReason tables used to own: every
-// bounded broker-binding kind, including the two platform-only ones
-// (unavailable, decode) and a future kind, lands on the same token.
-func TestOpenRungClassifyFailureBrokerKinds(t *testing.T) {
+// TestFailureFactsBrokerKinds pins the token of every bounded broker-binding
+// kind, including the two platform-only ones (unavailable, decode) and a future
+// kind.
+func TestFailureFactsBrokerKinds(t *testing.T) {
 	cases := []struct {
 		kind       string
 		httpStatus int
@@ -216,11 +222,7 @@ func TestOpenRungClassifyFailureBrokerKinds(t *testing.T) {
 		if testCase.httpStatus > 0 {
 			input["http_status"] = testCase.httpStatus
 		}
-		encoded, err := json.Marshal(input)
-		if err != nil {
-			t.Fatalf("encoding input: %v", err)
-		}
-		if got := OpenRungClassifyFailure(string(encoded)); got != testCase.want {
+		if got := classifyFailureFacts(t, input); got != testCase.want {
 			t.Errorf(
 				"broker kind %q (status %d): classified %q, want %q",
 				testCase.kind,
@@ -232,10 +234,9 @@ func TestOpenRungClassifyFailureBrokerKinds(t *testing.T) {
 	}
 }
 
-// TestOpenRungClassifyFailurePrecedence pins how the shared ladder orders
-// chains that carry several facts at once — the scenarios the platform ladders
-// used to decide themselves.
-func TestOpenRungClassifyFailurePrecedence(t *testing.T) {
+// TestFailureFactsPrecedence pins how the shared ladder orders chains that
+// carry several facts at once.
+func TestFailureFactsPrecedence(t *testing.T) {
 	refused := int(syscall.ECONNREFUSED)
 	cases := []struct {
 		name  string
@@ -292,59 +293,23 @@ func TestOpenRungClassifyFailurePrecedence(t *testing.T) {
 		},
 	}
 	for _, testCase := range cases {
-		encoded, err := json.Marshal(testCase.input)
-		if err != nil {
-			t.Fatalf("%s: encoding input: %v", testCase.name, err)
-		}
-		if got := OpenRungClassifyFailure(string(encoded)); got != testCase.want {
+		if got := classifyFailureFacts(t, testCase.input); got != testCase.want {
 			t.Errorf("%s: classified %q, want %q", testCase.name, got, testCase.want)
 		}
 	}
 }
 
-// TestOpenRungClassifyFailureBoundsBadInput: the classifier runs on the
+// TestFailureFactsBoundUndescribableFailures: the classifier runs on the
 // telemetry reporting path, so anything undescribable degrades to the bounded
-// residual instead of failing the report.
-func TestOpenRungClassifyFailureBoundsBadInput(t *testing.T) {
-	cases := []struct {
-		name  string
-		input string
-	}{
-		{name: "empty facts", input: `{}`},
-		{name: "not JSON", input: `not json`},
-		{name: "empty string", input: ``},
-		{name: "unknown field", input: `{"reason": "connection_refused"}`},
-		{name: "trailing data", input: `{"timeout": true} {}`},
-		{name: "unknown selection sentinel", input: `{"selection": "no_such_sentinel"}`},
-		{name: "negative errno", input: `{"errno": -1}`},
-		{name: "wrong field type", input: `{"errno": "ECONNREFUSED"}`},
-	}
-	for _, testCase := range cases {
-		if got := OpenRungClassifyFailure(testCase.input); got != "unknown" {
-			t.Errorf("%s: classified %q, want %q", testCase.name, got, "unknown")
+// residual.
+func TestFailureFactsBoundUndescribableFailures(t *testing.T) {
+	for name, facts := range map[string]map[string]any{
+		"empty facts":                {},
+		"unknown selection sentinel": {"selection": "no_such_sentinel"},
+		"negative errno":             {"errno": -1},
+	} {
+		if got := classifyFailureFacts(t, facts); got != "unknown" {
+			t.Errorf("%s: classified %q, want %q", name, got, "unknown")
 		}
-	}
-}
-
-func TestOpenRungFailureDetailBoundsTheMessage(t *testing.T) {
-	if got := OpenRungFailureDetail(""); got != "" {
-		t.Errorf("empty message: got %q, want empty", got)
-	}
-	short := "connect timed out"
-	if got := OpenRungFailureDetail(short); got != short {
-		t.Errorf("short message: got %q, want it unchanged", got)
-	}
-	exactly256 := strings.Repeat("a", 256)
-	if got := OpenRungFailureDetail(exactly256); got != exactly256 {
-		t.Errorf("256-byte message: got %d bytes, want it unchanged", len(got))
-	}
-	if got := OpenRungFailureDetail(strings.Repeat("a", 300)); len(got) != 256 {
-		t.Errorf("300-byte message: got %d bytes, want 256", len(got))
-	}
-	// 254 ASCII bytes + a 4-byte emoji = 258 bytes; a naive 256-byte cut would
-	// split the emoji.
-	base := strings.Repeat("a", 254)
-	if got := OpenRungFailureDetail(base + "😀"); got != base {
-		t.Errorf("rune boundary: got %q, want the emoji dropped whole", got)
 	}
 }

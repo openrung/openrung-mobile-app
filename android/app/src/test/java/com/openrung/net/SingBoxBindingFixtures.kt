@@ -10,7 +10,7 @@ import java.io.File
  * The sing-box binding fixtures shared by the three platform suites and `android/punchbridge`'s
  * Go tests: one `<scenario>.input.json` per platform scenario (the binding input the assembly
  * must produce), and one frozen `<scenario>.golden.json` holding the bound builder's output.
- * The Go suite is the only writer of the goldens and pins input→config through the real binding;
+ * The Go suite is the only writer of the goldens and pins input→config through the shared Go builder;
  * the suites here pin platform state→input and re-run this platform's structural emission
  * assertions against the goldens — so the existing expectations hold against the bound output
  * without the JVM loading the gomobile engine.

@@ -239,8 +239,7 @@ targets:
           - "-Wl,-all_load"
 
   # Hostless logic tests compile the production lifecycle queue, dispatcher,
-  # settings projection and provider probes without React or Libbox. Legacy
-  # error fixtures retain ADR-001 vector coverage without shipping dead policy.
+  # settings projection and provider probes without React or Libbox.
   # The real Swift/Go A4 suite builds an isolated test framework via
   # scripts/test-ios-engine-vectors.py; no test hooks enter release artifacts.
   OpenRungTests:

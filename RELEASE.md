@@ -122,8 +122,8 @@ override are not releasable.
 
 ### Bumping the connectcore pin
 
-Both artifacts also consume the shared client-policy layer (the failure
-classifier behind `OpenRungClassifyFailure`) as the tagged Go module
+Both artifacts also consume the shared client-policy layer (the connection
+engine and its failure classifier) as the tagged Go module
 `github.com/openrung/openrung/connectcore`. Use only a released
 `connectcore/vX.Y.Z` tag from `openrung/openrung`; never add a committed local
 `replace`. Manual fallback, from `android/punchbridge`:
@@ -252,12 +252,10 @@ Roll out in this order:
    exact relay/front pair; redirects remain disabled.
 2. Build `android/app/libs/libbox.aar` and
    `ios/ThirdParty/Libbox.xcframework` from their pinned inputs with the two
-   release scripts. Confirm the AAR contains the WSS client, protector,
-   listener, result, and front-validation symbols plus the broker operation
-   constructors/results. Confirm both Apple device arm64 and simulator
-   arm64/x86_64 slices export matching
-   `LibboxNewOpenRungPunchClientForIOS`,
-   `LibboxNewOpenRungWSSClientForIOS`,
+   release scripts. Confirm the AAR contains the mobile engine constructor,
+   the WSS socket protector, and the broker operation constructors/results.
+   Confirm both Apple device arm64 and simulator arm64/x86_64 slices export
+   matching `LibboxNewOpenRungMobileEngineForIOS`,
    `LibboxNewOpenRungBrokerOperationForIOS`,
    `LibboxNewOpenRungBrokerOperationForReactNative`, speed/manifest operation
    methods, and their result getters. A local
@@ -276,7 +274,7 @@ Roll out in this order:
    and other CDNs retain ordinary URL-derived SNI. Never retry the same
    single-use ticket with SNI after an ambiguous no-SNI handshake failure.
    Android additionally verifies punch and WSS socket-protection refusal never
-   connects; iOS verifies the PacketTunnel-only Apple constructors use the
+   connects; iOS verifies the PacketTunnel-only Apple engine constructor uses the
    nil-protector punchcore/wsscore paths, and that startup/health classification
    uses the bounded `createTCPConnectionThroughTunnel` probe rather than a
    provider-originated `URLSession`. A simulator build is necessary but is not

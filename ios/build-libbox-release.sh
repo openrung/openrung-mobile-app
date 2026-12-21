@@ -367,41 +367,11 @@ for slice in ios-arm64 ios-arm64_x86_64-simulator; do
     echo "error: Apple build is missing required $slice framework files" >&2
     exit 1
   fi
-  if ! grep -Fq 'LibboxNewOpenRungWSSClientForIOS' "$header"; then
-    echo "error: Apple build is missing the OpenRung iOS WSS API in $slice" >&2
-    exit 1
-  fi
-  if ! grep -Fq 'LibboxNewOpenRungPunchClientForIOS(NSString* _Nullable baseURL, NSString* _Nullable relayID, BOOL insecureTLS, NSString* _Nullable certSHA256, id<LibboxOpenRungPunchListener> _Nullable listener);' "$header"; then
-    echo "error: Apple build is missing the nil-protector OpenRung iOS punch constructor in $slice" >&2
-    exit 1
-  fi
-  for punch_symbol in \
-    '@protocol LibboxOpenRungPunchListener <NSObject>' \
-    '@interface LibboxOpenRungPunchClient : NSObject' \
-    '@interface LibboxOpenRungPunchResult : NSObject' \
-    ')close;' \
-    ')establish;' \
-    ')bridgeHost;' \
-    ')bridgePort;' \
-    ')errorText;' \
-    ')natClass;' \
-    ')peerIP;' \
-    ')rttMillis;' \
-    ')reason;' \
-    ')sessionID;' \
-    ')succeeded;'; do
-    if ! grep -Fq "$punch_symbol" "$header"; then
-      echo "error: Apple build is missing generated punch symbol in $slice: $punch_symbol" >&2
-      exit 1
-    fi
-  done
   if ! grep -Fq 'LibboxNewOpenRungBrokerOperationForIOS' "$header"; then
     echo "error: Apple build is missing the OpenRung iOS broker constructor in $slice" >&2
     exit 1
   fi
   for engine_symbol in \
-    'LibboxNewOpenRungEngineForAndroid' \
-    'LibboxNewOpenRungEngineForIOS' \
     'LibboxNewOpenRungMobileEngineForIOS' \
     'LibboxNewOpenRungMobileEngineForAndroid' \
     '@protocol LibboxOpenRungMobileHost <NSObject>' \
@@ -441,39 +411,6 @@ for slice in ios-arm64 ios-arm64_x86_64-simulator; do
     ')markHealthy;'; do
     if ! grep -Fq "$ui_symbol" "$header"; then
       echo "error: Apple build is missing the OpenRung UI updater API in $slice: $ui_symbol" >&2
-      exit 1
-    fi
-  done
-  for classifier_symbol in \
-    'LibboxOpenRungClassifyFailure' \
-    'LibboxOpenRungFailureDetail'; do
-    if ! grep -Fq "$classifier_symbol" "$header"; then
-      echo "error: Apple build is missing the OpenRung failure classifier API in $slice: $classifier_symbol" >&2
-      exit 1
-    fi
-  done
-  for singbox_symbol in \
-    'LibboxOpenRungBuildSingBoxConfig' \
-    'LibboxOpenRungSingBoxConfigResult' \
-    ')configJSON;'; do
-    if ! grep -Fq "$singbox_symbol" "$header"; then
-      echo "error: Apple build is missing the OpenRung sing-box builder API in $slice: $singbox_symbol" >&2
-      exit 1
-    fi
-  done
-  for telemetry_symbol in \
-    'LibboxNewOpenRungTelemetryOutboxForIOS' \
-    'LibboxOpenRungTelemetryOutbox' \
-    'LibboxOpenRungTelemetryUpload' \
-    'LibboxOpenRungTelemetryFlushResult' \
-    ')enqueue:' \
-    ')applySessionAttributes:' \
-    ')flushNextBatch:' \
-    ')sendHeartbeat:' \
-    ')beginUpload;' \
-    ')pendingCount;'; do
-    if ! grep -Fq "$telemetry_symbol" "$header"; then
-      echo "error: Apple build is missing the OpenRung telemetry outbox API in $slice: $telemetry_symbol" >&2
       exit 1
     fi
   done

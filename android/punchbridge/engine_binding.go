@@ -44,9 +44,9 @@ type OpenRungEngine interface {
 	TeardownComplete() bool
 }
 
-// Construction is deliberately separate from connect arguments. The native
-// constructors in engine_libbox.go supply the platform identity and runtime;
-// JSON cannot select an unprotected Android path or a subprocess runtime.
+// Construction is deliberately separate from connect arguments. The caller
+// supplies the platform identity and runtime; JSON cannot select an unprotected
+// Android path or a subprocess runtime.
 type openRungEngineConfig struct {
 	Mode               string `json:"mode"`
 	MTU                int    `json:"mtu"`

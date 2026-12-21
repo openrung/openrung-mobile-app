@@ -13,7 +13,6 @@ import (
 	"syscall"
 
 	"github.com/openrung/openrung/connectcore/client"
-	"github.com/openrung/openrung/connectcore/clienttelemetry"
 )
 
 // openRungFailureInput is one platform-described connect failure: the facts a
@@ -56,45 +55,6 @@ type openRungFailureInput struct {
 // errOpenRungUnclassifiedFailure matches no ladder rung, so it classifies as
 // the bounded "unknown" residual.
 var errOpenRungUnclassifiedFailure = errors.New("unclassified platform failure")
-
-// OpenRungClassifyFailure maps one platform-described connect failure to the
-// stable lowercase snake_case failure_reason token the broker's "Failure
-// reasons" dashboard groups by. The input is one JSON object in the
-// openRungFailureInput shape; the token comes from connectcore's shared
-// classifier (clienttelemetry.ClassifyError), which every Go client uses, so
-// the mobile platforms and the desktop/CLI clients file the same failure under
-// the same token by construction. A call always describes an existing error,
-// so the result is never ""; anything undescribable — including a malformed
-// input, which must degrade rather than take down the reporting path — stays
-// in the bounded "unknown" bucket. The nil-error → "" rule stays in the
-// platform adapters, which never call the binding without an error in hand.
-func OpenRungClassifyFailure(inputJSON string) string {
-	input, err := decodeOpenRungFailureInput(inputJSON)
-	if err != nil {
-		return "unknown"
-	}
-	return clienttelemetry.ClassifyError(openRungFailureError(input))
-}
-
-// OpenRungFailureDetail bounds one platform-selected failure message to the
-// broker's per-attribute limit (256 UTF-8 bytes, cut on a rune boundary),
-// which is clienttelemetry.ErrorDetail's policy. Choosing WHICH message —
-// the root cause's, a wrapper's — stays with the platform, whose exception
-// chain the binding cannot see.
-func OpenRungFailureDetail(text string) string {
-	if text == "" {
-		return ""
-	}
-	return clienttelemetry.ErrorDetail(errors.New(text))
-}
-
-func decodeOpenRungFailureInput(inputJSON string) (openRungFailureInput, error) {
-	var input openRungFailureInput
-	if err := decodeOpenRungObject(inputJSON, &input); err != nil {
-		return openRungFailureInput{}, err
-	}
-	return input, nil
-}
 
 // openRungFailureError reconstructs the input as one Go error chain and lets
 // connectcore's ladder order the facts. Two placements are deliberate, because

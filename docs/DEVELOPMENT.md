@@ -163,7 +163,7 @@ JavaScript tests do not validate VPN behavior; see the
 
 ## Contract vectors
 
-`testdata/contract/` holds golden vectors that four suites across two repos run
+`testdata/contract/` holds golden vectors that suites across two repos run
 against the same expectations: the failure-classification token set, the
 relay-directory decode, broker-front list, and engine event sequences. They are **copies** —
 `connectcore/contract/vectors/` in `openrung/openrung` is the only source of truth, and
@@ -181,9 +181,9 @@ network on purpose: a copy that has quietly drifted from upstream is exactly
 what it exists to catch, so an unreachable upstream fails rather than passing.
 
 The suites that consume them are `__tests__/contract/` (Jest),
-`ContractClassificationVectorsTest` / `ContractBrokerFrontsTest` (Android unit
-tests, run by `android-unit-test.yml`), and `ContractClassificationVectorsTests`
-/ `ContractBrokerFrontsTests` (XCTest, run locally — there is no iOS CI job).
+`ContractBrokerFrontsTest` (Android unit tests, run by `android-unit-test.yml`),
+`ContractBrokerFrontsTests` (XCTest, run locally — there is no iOS CI job), and
+the `android/punchbridge` Go suite, which runs the failure-classification rows.
 Each file's `suites` field says which suites the contract expects; `pin.json`
 records which of those this repo runs today and, for any it does not yet, the
 reason. `contract:check` fails on a declared consumer that is neither.
