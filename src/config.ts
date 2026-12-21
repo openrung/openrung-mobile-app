@@ -18,12 +18,10 @@ export const AppConfig = {
   DEFAULT_BROKER_URL: 'https://broker.openrung.org/',
 
   /**
-   * Relay fetch used to populate the exit-node map directory. This is the broker's maximum
-   * allowed page size (broker 0.21.0 and later) — the broker rejects anything larger with
-   * HTTP 400. It must match connectcore's DirectoryRelayLimit, the page a targeted connect
-   * fetches, or a relay picked from the map may be missing from that page.
+   * Match the directory page used by the pinned native connectcore so every
+   * relay shown on the map is available for a targeted connection.
    */
-  DIRECTORY_RELAY_LIMIT: 50,
+  DIRECTORY_RELAY_LIMIT: 20,
 
   /**
    * Public source repository. Surfaced in the in-app open-source licenses screen and used as the
