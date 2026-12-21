@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"runtime"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -33,12 +34,14 @@ func (p *testProtector) Protect(fd int64) bool {
 
 // loopbackPunchHTTPClient reaches an httptest coordinator, which punchcore's
 // hardened client refuses because the address is not public.
-func loopbackPunchHTTPClient(bool, string) (*http.Client, error) {
-	return &http.Client{
-		Timeout:       10 * time.Second,
-		CheckRedirect: rejectPunchRedirect,
-		Transport:     &http.Transport{DisableKeepAlives: true},
-	}, nil
+func loopbackPunchHTTPClient(insecure bool, fingerprint string) (*http.Client, error) {
+	client, err := openRungPunchHTTPClient(insecure, fingerprint)
+	if err != nil {
+		return nil, err
+	}
+	// Keep the production TLS and redirect checks for the test server.
+	client.Transport.(*http.Transport).DialContext = nil
+	return client, nil
 }
 
 func TestProtectFailureStopsBeforeDiscovery(t *testing.T) {
@@ -220,6 +223,25 @@ func TestCloseCancelsBlockedEstablish(t *testing.T) {
 	}
 }
 
+func TestPinnedPunchHTTPClientRejectsLoopback(t *testing.T) {
+	server := httptest.NewTLSServer(http.NotFoundHandler())
+	defer server.Close()
+	fingerprint := sha256.Sum256(server.Certificate().Raw)
+	for _, insecure := range []bool{false, true} {
+		client, err := openRungPunchHTTPClient(insecure, hex.EncodeToString(fingerprint[:]))
+		if err != nil {
+			t.Fatal(err)
+		}
+		response, err := client.Get(server.URL)
+		if err == nil {
+			response.Body.Close()
+			t.Errorf("insecure=%t: pinned client reached loopback", insecure)
+		} else if !strings.Contains(err.Error(), "requires a public address") {
+			t.Errorf("insecure=%t: unexpected dial error: %v", insecure, err)
+		}
+	}
+}
+
 func TestPinnedPunchHTTPClient(t *testing.T) {
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = io.WriteString(w, "ok")
@@ -227,7 +249,7 @@ func TestPinnedPunchHTTPClient(t *testing.T) {
 	defer server.Close()
 
 	fingerprint := sha256.Sum256(server.Certificate().Raw)
-	client, err := openRungPunchHTTPClient(true, hex.EncodeToString(fingerprint[:]))
+	client, err := loopbackPunchHTTPClient(true, hex.EncodeToString(fingerprint[:]))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -238,7 +260,7 @@ func TestPinnedPunchHTTPClient(t *testing.T) {
 	_ = response.Body.Close()
 
 	badPin := make([]byte, sha256.Size)
-	badClient, err := openRungPunchHTTPClient(true, hex.EncodeToString(badPin))
+	badClient, err := loopbackPunchHTTPClient(true, hex.EncodeToString(badPin))
 	if err != nil {
 		t.Fatal(err)
 	}

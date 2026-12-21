@@ -528,7 +528,7 @@ The exact descriptor URL and opaque ticket are passed unchanged to
 Its loopback endpoint is validated and supplied to the existing Reality client.
 The shared transport implementation is the tagged Go module
 `github.com/openrung/openrung/wsscore`, pinned in
-`android/punchbridge/go.mod` (currently v0.7.0); the repository contains only the gomobile adapter,
+`android/punchbridge/go.mod` (currently v0.9.0); the repository contains only the gomobile adapter,
 ticket/lifecycle policy, telemetry, and platform integration. Android constructs
 the client with a `SocketProtector`; before the outer CDN socket connects it
 delegates to `VpnService.protect(fd)`. A missing callback, exception, panic, or

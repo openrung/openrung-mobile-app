@@ -59,7 +59,7 @@ sing-box name is used only descriptively.
 
 This is first-party shared broker transport code rather than a third-party
 project, but its tagged source is a separate native release input. The complete
-MPL-2.0 text is bundled as `LICENSE`. The same linked copy supplies the native
+MPL-2.0 text appears in Appendix A. The same linked copy supplies the native
 VPN clients and the dedicated React Native broker module; no additional Go
 runtime or HTTP dependency is distributed by this migration.
 
@@ -72,8 +72,8 @@ runtime or HTTP dependency is distributed by this migration.
 
 This is first-party shared transport code rather than a third-party project,
 but it is called out because its tagged source and transitive dependencies are
-separate native release inputs. The complete MPL-2.0 text is bundled as
-`LICENSE`.
+separate native release inputs. The complete MPL-2.0 text appears in
+Appendix A.
 
 ### OpenRung connectcore — MPL-2.0
 
@@ -85,8 +85,8 @@ separate native release inputs. The complete MPL-2.0 text is bundled as
 
 This is first-party shared client-policy code (the failure classifier every
 OpenRung client runs) rather than a third-party project, but its tagged source
-is a separate native release input. The complete MPL-2.0 text is bundled as
-`LICENSE`.
+is a separate native release input. The complete MPL-2.0 text appears in
+Appendix A.
 
 ### OpenRung punchcore — MPL-2.0
 
@@ -97,7 +97,7 @@ is a separate native release input. The complete MPL-2.0 text is bundled as
 
 This is first-party shared NAT-punch session code rather than a third-party
 project, but its tagged source is a separate native release input. The complete
-MPL-2.0 text is bundled as `LICENSE`.
+MPL-2.0 text appears in Appendix A.
 
 #### sing-box transitive components (compiled into the apps)
 

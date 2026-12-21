@@ -406,13 +406,11 @@ func openRungPunchHTTPClient(insecure bool, fingerprint string) (*http.Client, e
 	if insecure && len(pin) == 0 {
 		return nil, errors.New("self-signed punch coordinator requires a SHA-256 certificate pin")
 	}
-	if !insecure && len(pin) == 0 {
-		// Preserves the historical hardened default for public-CA coordinators:
-		// 10s timeout, redirects refused, keep-alives disabled.
-		return punchcore.HardenedHTTPClient(), nil
-	}
-	tlsConfig := &tls.Config{MinVersion: tls.VersionTLS12}
+	// Certificate pinning changes only TLS verification. Keep punchcore's
+	// public-address dialer and redirect policy for every coordinator.
+	client := punchcore.HardenedHTTPClient()
 	if len(pin) != 0 {
+		tlsConfig := &tls.Config{MinVersion: tls.VersionTLS12}
 		// Exact leaf pinning replaces public-CA verification for the deployed self-signed
 		// bare-IP coordinator. The callback also enforces the certificate validity window.
 		tlsConfig.InsecureSkipVerify = true //nolint:gosec // authenticated below by exact SHA-256 pin
@@ -434,15 +432,9 @@ func openRungPunchHTTPClient(insecure bool, fingerprint string) (*http.Client, e
 			}
 			return nil
 		}
+		client.Transport.(*http.Transport).TLSClientConfig = tlsConfig
 	}
-	return &http.Client{
-		Timeout:       10 * time.Second,
-		CheckRedirect: rejectPunchRedirect,
-		Transport: &http.Transport{
-			DisableKeepAlives: true,
-			TLSClientConfig:   tlsConfig,
-		},
-	}, nil
+	return client, nil
 }
 
 func decodeCertFingerprint(value string) ([]byte, error) {
@@ -455,11 +447,4 @@ func decodeCertFingerprint(value string) ([]byte, error) {
 		return nil, errors.New("invalid punch coordinator SHA-256 certificate pin")
 	}
 	return decoded, nil
-}
-
-func rejectPunchRedirect(_ *http.Request, _ []*http.Request) error {
-	// Never let an unauthenticated/self-signed coordinator redirect the client
-	// to a different scheme or host. The signed relay directory is the only
-	// source allowed to select the punch endpoint.
-	return http.ErrUseLastResponse
 }
