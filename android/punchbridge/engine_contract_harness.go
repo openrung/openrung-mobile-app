@@ -261,6 +261,9 @@ func NewOpenRungContractScenario(raw, directory string, listener OpenRungEngineL
 	}
 	if sc.Script.Punch != nil {
 		core.PunchEnabled = true
+		// A fixed coordinator, as in connectcore's own vector runner: the
+		// scripted relay's host is not a valid directory-supplied origin.
+		core.PunchURL = "https://hub.example"
 		core.PunchEstablisher = func(context.Context, punchcore.HubClient, string) (*connectcore.PunchPath, punchcore.PunchResult, error) {
 			return nil, punchcore.PunchResult{Reason: sc.Script.Punch.Reason}, errors.New("scripted punch failure")
 		}

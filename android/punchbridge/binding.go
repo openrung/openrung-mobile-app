@@ -136,13 +136,16 @@ type OpenRungPunchClient struct {
 	// session package's explicitly allowed nil-protector path.
 	requireProtector bool
 
-	dial        openRungPunchDialer
-	est         *openrungpunch.Establishment
-	attemptDone chan struct{}
-	serveDone   chan struct{}
-	closeDone   chan struct{}
-	closed      bool
-	attempted   bool
+	dial openRungPunchDialer
+	// hubHTTPClient builds the coordinator client; tests replace it to reach
+	// a loopback coordinator, which the production client refuses to dial.
+	hubHTTPClient func(insecure bool, fingerprint string) (*http.Client, error)
+	est           *openrungpunch.Establishment
+	attemptDone   chan struct{}
+	serveDone     chan struct{}
+	closeDone     chan struct{}
+	closed        bool
+	attempted     bool
 }
 
 // NewOpenRungPunchClient prepares a cancelable Android client. Establish
@@ -219,6 +222,7 @@ func newOpenRungPunchClient(
 		listener:         listener,
 		requireProtector: requireProtector,
 		dial:             dialOpenRungPunch,
+		hubHTTPClient:    openRungPunchHTTPClient,
 		closeDone:        make(chan struct{}),
 	}
 }
@@ -251,6 +255,7 @@ func (c *OpenRungPunchClient) Establish() *OpenRungPunchResult {
 	protector := c.protector
 	requireProtector := c.requireProtector
 	dial := c.dial
+	hubHTTPClient := c.hubHTTPClient
 	c.mu.Unlock()
 	defer close(attemptDone)
 
@@ -261,7 +266,7 @@ func (c *OpenRungPunchClient) Establish() *OpenRungPunchResult {
 		return failedPunchResult("client", errors.New("punch dialer is unavailable"), "")
 	}
 
-	httpClient, err := openRungPunchHTTPClient(insecureTLS, certSHA256)
+	httpClient, err := hubHTTPClient(insecureTLS, certSHA256)
 	if err != nil {
 		return failedPunchResult("config", err, "")
 	}
@@ -401,13 +406,11 @@ func openRungPunchHTTPClient(insecure bool, fingerprint string) (*http.Client, e
 	if insecure && len(pin) == 0 {
 		return nil, errors.New("self-signed punch coordinator requires a SHA-256 certificate pin")
 	}
-	if !insecure && len(pin) == 0 {
-		// Preserves the historical hardened default for public-CA coordinators:
-		// 10s timeout, redirects refused, keep-alives disabled.
-		return punchcore.HardenedHTTPClient(), nil
-	}
-	tlsConfig := &tls.Config{MinVersion: tls.VersionTLS12}
+	// Certificate pinning changes only TLS verification. Keep punchcore's
+	// public-address dialer and redirect policy for every coordinator.
+	client := punchcore.HardenedHTTPClient()
 	if len(pin) != 0 {
+		tlsConfig := &tls.Config{MinVersion: tls.VersionTLS12}
 		// Exact leaf pinning replaces public-CA verification for the deployed self-signed
 		// bare-IP coordinator. The callback also enforces the certificate validity window.
 		tlsConfig.InsecureSkipVerify = true //nolint:gosec // authenticated below by exact SHA-256 pin
@@ -429,15 +432,9 @@ func openRungPunchHTTPClient(insecure bool, fingerprint string) (*http.Client, e
 			}
 			return nil
 		}
+		client.Transport.(*http.Transport).TLSClientConfig = tlsConfig
 	}
-	return &http.Client{
-		Timeout:       10 * time.Second,
-		CheckRedirect: rejectPunchRedirect,
-		Transport: &http.Transport{
-			DisableKeepAlives: true,
-			TLSClientConfig:   tlsConfig,
-		},
-	}, nil
+	return client, nil
 }
 
 func decodeCertFingerprint(value string) ([]byte, error) {
@@ -450,11 +447,4 @@ func decodeCertFingerprint(value string) ([]byte, error) {
 		return nil, errors.New("invalid punch coordinator SHA-256 certificate pin")
 	}
 	return decoded, nil
-}
-
-func rejectPunchRedirect(_ *http.Request, _ []*http.Request) error {
-	// Never let an unauthenticated/self-signed coordinator redirect the client
-	// to a different scheme or host. The signed relay directory is the only
-	// source allowed to select the punch endpoint.
-	return http.ErrUseLastResponse
 }

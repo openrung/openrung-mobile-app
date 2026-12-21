@@ -487,17 +487,10 @@ for slice in ios-arm64 ios-arm64_x86_64-simulator; do
   fi
   for broker_symbol in \
     'sendTelemetryBatchJSON:' \
-    'runSpeedTest:' \
     'fetchManifestCandidate:' \
     'requestWSSTicket:' \
-    'LibboxOpenRungBrokerSpeedTestResult' \
     'LibboxOpenRungBrokerManifestResult' \
     'LibboxOpenRungBrokerWSSTicketResult' \
-    ')bytes;' \
-    ')ttfbMillis;' \
-    ')downloadDurationMillis;' \
-    ')totalDurationMillis;' \
-    ')mbps;' \
     ')bodyJSON;' \
     ')sourceURL;' \
     ')ticket;' \
