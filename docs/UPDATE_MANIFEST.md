@@ -220,20 +220,17 @@ runtimes are the exact app version plus build number (for example `1.4.0+25`).
 Desktop uses its own exact version. The native host supplies its runtime.
 A missing UI public key disables loading and staging.
 
-### Enable at release time
+### Signing key and native releases
 
-1. Run `node scripts/update-manifest.mjs keygen --name ui` on the operator's
-   Mac. In Keychain Access, create a password item named
-   `openrung-ui-signing` with `seed_b64` as its password. Keep access
-   confirmation enabled. Never export the seed into the shell environment
-   or put it in a command line, GitHub or CI. Keep the manifest key separate.
-2. Add only `public_key_hex` to `releaseKeys` in
-   `android/punchbridge/uiupdate/manifest.go`. Rebuild both Libbox artifacts
-   and update the desktop mobile-app pin. Ship native builds with those keys
-   first.
-3. In the same change, say in this repository's `README.md` and in the
-   desktop client's that the apps fetch UI archives from GitHub release
-   assets while connected.
+The UI release public key is pinned in `releaseKeys` in
+`android/punchbridge/uiupdate/manifest.go`. The publisher reads the
+base64 seed from the operator's macOS Keychain item `openrung-ui-signing`.
+Keep access confirmation enabled. Never export the seed into the shell
+environment or put it in a command line, GitHub or CI.
+
+Use the existing key for routine releases. When adding a key, rebuild
+both Libbox artifacts and update the desktop mobile-app pin. Ship native
+builds that trust the key before publishing UI updates signed with it.
 
 Both key lists in `manifest.go` may hold several keys. To rotate one, ship
 native builds that pin the old and the new key, then sign with the new one.
