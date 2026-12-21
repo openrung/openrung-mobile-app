@@ -311,8 +311,8 @@ network change.
 
 ### React Native broker transport release gate
 
-`OpenRungBroker` exposes only directory discovery, speed test, speed-test
-telemetry, manifest-candidate fetch, and request cancellation. Confirm WSS
+`OpenRungBroker` exposes only directory discovery, telemetry, manifest-candidate
+fetch, and request cancellation. Confirm WSS
 tickets or front URLs never cross that bridge: RN discovery must remove the
 VPN-only `wss_fronts` field before resolving JavaScript. Every request must
 create one single-use operation, and cancelling the Kotlin coroutine or Swift

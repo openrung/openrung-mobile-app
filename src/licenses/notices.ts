@@ -19,10 +19,10 @@ export interface LicenseComponent {
  */
 export const components: LicenseComponent[] = [
   { name: "sing-box (libbox)", license: "GPL-3.0-or-later", url: "https://github.com/SagerNet/sing-box" },
-  { name: "OpenRung brokerapi", license: "GPL-3.0-or-later", url: "https://github.com/openrung/openrung/tree/main/brokerapi" },
-  { name: "OpenRung wsscore", license: "GPL-3.0-or-later", url: "https://github.com/openrung/openrung/tree/main/wsscore" },
-  { name: "OpenRung connectcore", license: "GPL-3.0-or-later", url: "https://github.com/openrung/openrung/tree/main/connectcore" },
-  { name: "OpenRung punchcore", license: "GPL-3.0-or-later", url: "https://github.com/openrung/openrung/tree/main/punchcore" },
+  { name: "OpenRung brokerapi", license: "MPL-2.0", url: "https://github.com/openrung/openrung/tree/main/brokerapi" },
+  { name: "OpenRung wsscore", license: "MPL-2.0", url: "https://github.com/openrung/openrung/tree/main/wsscore" },
+  { name: "OpenRung connectcore", license: "MPL-2.0", url: "https://github.com/openrung/openrung/tree/main/connectcore" },
+  { name: "OpenRung punchcore", license: "MPL-2.0", url: "https://github.com/openrung/openrung/tree/main/punchcore" },
   { name: "Gorilla WebSocket", license: "BSD-2-Clause", url: "https://github.com/gorilla/websocket" },
   { name: "HashiCorp yamux", license: "MPL-2.0", url: "https://github.com/hashicorp/yamux/tree/v0.1.2" },
   { name: "gVisor", license: "Apache-2.0", url: "https://github.com/google/gvisor" },
@@ -1146,54 +1146,54 @@ GPL-3.0-or-later and carry the same additional term.
 OpenRung is **not affiliated with or endorsed by** sing-box or SagerNet; the
 sing-box name is used only descriptively.
 
-### OpenRung brokerapi — GPL-3.0-or-later
+### OpenRung brokerapi — MPL-2.0
 
 - **Component:** \`github.com/openrung/openrung/brokerapi\` at the exact version
   pinned in \`android/punchbridge/go.mod\` (linked into both Libbox artifacts).
-- **License:** GNU General Public License v3.0 or later.
+- **License:** Mozilla Public License 2.0.
 - **Upstream/source:** https://github.com/openrung/openrung/tree/main/brokerapi
 
 This is first-party shared broker transport code rather than a third-party
 project, but its tagged source is a separate native release input. The complete
-GPL-3.0 text is bundled as \`LICENSE\`. The same linked copy supplies the native
+MPL-2.0 text is bundled as \`LICENSE\`. The same linked copy supplies the native
 VPN clients and the dedicated React Native broker module; no additional Go
 runtime or HTTP dependency is distributed by this migration.
 
-### OpenRung wsscore — GPL-3.0-or-later
+### OpenRung wsscore — MPL-2.0
 
 - **Component:** \`github.com/openrung/openrung/wsscore\` at the exact version
   pinned in \`android/punchbridge/go.mod\` (linked into both Libbox artifacts).
-- **License:** GNU General Public License v3.0 or later.
+- **License:** Mozilla Public License 2.0.
 - **Upstream/source:** https://github.com/openrung/openrung/tree/main/wsscore
 
 This is first-party shared transport code rather than a third-party project,
 but it is called out because its tagged source and transitive dependencies are
-separate native release inputs. The complete GPL-3.0 text is bundled as
+separate native release inputs. The complete MPL-2.0 text is bundled as
 \`LICENSE\`.
 
-### OpenRung connectcore — GPL-3.0-or-later
+### OpenRung connectcore — MPL-2.0
 
 - **Component:** \`github.com/openrung/openrung/connectcore\` at the exact
   version pinned in \`android/punchbridge/go.mod\` (linked into both Libbox
   artifacts).
-- **License:** GNU General Public License v3.0 or later.
+- **License:** Mozilla Public License 2.0.
 - **Upstream/source:** https://github.com/openrung/openrung/tree/main/connectcore
 
 This is first-party shared client-policy code (the failure classifier every
 OpenRung client runs) rather than a third-party project, but its tagged source
-is a separate native release input. The complete GPL-3.0 text is bundled as
+is a separate native release input. The complete MPL-2.0 text is bundled as
 \`LICENSE\`.
 
-### OpenRung punchcore — GPL-3.0-or-later
+### OpenRung punchcore — MPL-2.0
 
 - **Component:** \`github.com/openrung/openrung/punchcore\` at the exact version
   pinned in \`android/punchbridge/go.mod\` (linked into both Libbox artifacts).
-- **License:** GNU General Public License v3.0 or later.
+- **License:** Mozilla Public License 2.0.
 - **Upstream/source:** https://github.com/openrung/openrung/tree/main/punchcore
 
 This is first-party shared NAT-punch session code rather than a third-party
 project, but its tagged source is a separate native release input. The complete
-GPL-3.0 text is bundled as \`LICENSE\`.
+MPL-2.0 text is bundled as \`LICENSE\`.
 
 #### sing-box transitive components (compiled into the apps)
 
@@ -1403,7 +1403,7 @@ OpenRung broker, connect-policy, punch, and WSS modules, consumed as
 classifier, punch, and WSS bindings with the same brokerapi, connectcore,
 punchcore, and wsscore pins. All
 four modules are
-first-party GPL-3.0-or-later code; their complete tagged source is available
+first-party MPL-2.0 code; their complete tagged source is available
 from **https://github.com/openrung/openrung**, which this offer also covers. The
 build paths
 (\`android/build-libbox-release.sh\` and \`ios/build-libbox-release.sh\`) and the
@@ -1417,7 +1417,7 @@ least three (3) years on request.
 
 ## Appendix A — License texts
 
-### Mozilla Public License 2.0 (yamux)
+### Mozilla Public License 2.0 (yamux and the OpenRung shared modules)
 
 The following text is reproduced verbatim from the pinned
 \`github.com/hashicorp/yamux\` v0.1.2 \`LICENSE\` file:

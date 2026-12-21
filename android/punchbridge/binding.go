@@ -136,13 +136,16 @@ type OpenRungPunchClient struct {
 	// session package's explicitly allowed nil-protector path.
 	requireProtector bool
 
-	dial        openRungPunchDialer
-	est         *openrungpunch.Establishment
-	attemptDone chan struct{}
-	serveDone   chan struct{}
-	closeDone   chan struct{}
-	closed      bool
-	attempted   bool
+	dial openRungPunchDialer
+	// hubHTTPClient builds the coordinator client; tests replace it to reach
+	// a loopback coordinator, which the production client refuses to dial.
+	hubHTTPClient func(insecure bool, fingerprint string) (*http.Client, error)
+	est           *openrungpunch.Establishment
+	attemptDone   chan struct{}
+	serveDone     chan struct{}
+	closeDone     chan struct{}
+	closed        bool
+	attempted     bool
 }
 
 // NewOpenRungPunchClient prepares a cancelable Android client. Establish
@@ -219,6 +222,7 @@ func newOpenRungPunchClient(
 		listener:         listener,
 		requireProtector: requireProtector,
 		dial:             dialOpenRungPunch,
+		hubHTTPClient:    openRungPunchHTTPClient,
 		closeDone:        make(chan struct{}),
 	}
 }
@@ -251,6 +255,7 @@ func (c *OpenRungPunchClient) Establish() *OpenRungPunchResult {
 	protector := c.protector
 	requireProtector := c.requireProtector
 	dial := c.dial
+	hubHTTPClient := c.hubHTTPClient
 	c.mu.Unlock()
 	defer close(attemptDone)
 
@@ -261,7 +266,7 @@ func (c *OpenRungPunchClient) Establish() *OpenRungPunchResult {
 		return failedPunchResult("client", errors.New("punch dialer is unavailable"), "")
 	}
 
-	httpClient, err := openRungPunchHTTPClient(insecureTLS, certSHA256)
+	httpClient, err := hubHTTPClient(insecureTLS, certSHA256)
 	if err != nil {
 		return failedPunchResult("config", err, "")
 	}

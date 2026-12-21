@@ -31,6 +31,16 @@ func (p *testProtector) Protect(fd int64) bool {
 	return p.allow
 }
 
+// loopbackPunchHTTPClient reaches an httptest coordinator, which punchcore's
+// hardened client refuses because the address is not public.
+func loopbackPunchHTTPClient(bool, string) (*http.Client, error) {
+	return &http.Client{
+		Timeout:       10 * time.Second,
+		CheckRedirect: rejectPunchRedirect,
+		Transport:     &http.Transport{DisableKeepAlives: true},
+	}, nil
+}
+
 func TestProtectFailureStopsBeforeDiscovery(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/api/v1/punch/config" {
@@ -44,6 +54,7 @@ func TestProtectFailureStopsBeforeDiscovery(t *testing.T) {
 
 	protector := &testProtector{allow: false}
 	client := NewOpenRungPunchClient(server.URL, "relay-test", false, "", protector, nil)
+	client.hubHTTPClient = loopbackPunchHTTPClient
 	defer client.Close()
 	result := client.Establish()
 	if result.Succeeded() || result.Reason() != "protect" {
@@ -183,6 +194,7 @@ func TestCloseCancelsBlockedEstablish(t *testing.T) {
 	defer server.Close()
 
 	client := NewOpenRungPunchClient(server.URL, "relay-test", false, "", &testProtector{allow: true}, nil)
+	client.hubHTTPClient = loopbackPunchHTTPClient
 	resultChannel := make(chan *OpenRungPunchResult, 1)
 	go func() { resultChannel <- client.Establish() }()
 	<-requestStarted

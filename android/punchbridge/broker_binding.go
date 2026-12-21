@@ -43,7 +43,6 @@ type OpenRungBrokerOperation interface {
 	RequestWSSTicket(
 		brokerURL, relayID, frontID, clientID, sessionID string,
 	) *OpenRungBrokerWSSTicketResult
-	RunSpeedTest(brokerURL string) *OpenRungBrokerSpeedTestResult
 	FetchManifestCandidate(candidateURL string) *OpenRungBrokerManifestResult
 	Close()
 }
@@ -231,84 +230,6 @@ func (r OpenRungBrokerWSSTicketResult) GoString() string {
 	return r.String()
 }
 
-// OpenRungBrokerSpeedTestResult contains brokerapi's complete-request speed
-// measurement. Mbps intentionally uses TotalDuration, not download-only time.
-type OpenRungBrokerSpeedTestResult struct {
-	outcome                openRungBrokerOutcome
-	bytes                  int64
-	ttfbMillis             int64
-	downloadDurationMillis int64
-	totalDurationMillis    int64
-	mbps                   float64
-}
-
-func (r *OpenRungBrokerSpeedTestResult) Succeeded() bool {
-	return r != nil && r.outcome.succeeded
-}
-
-func (r *OpenRungBrokerSpeedTestResult) ErrorKind() string {
-	if r == nil {
-		return ""
-	}
-	return r.outcome.errorKind
-}
-
-func (r *OpenRungBrokerSpeedTestResult) ErrorText() string {
-	if r == nil {
-		return ""
-	}
-	return r.outcome.errorText
-}
-
-func (r *OpenRungBrokerSpeedTestResult) HTTPStatus() int32 {
-	if r == nil {
-		return 0
-	}
-	return r.outcome.httpStatus
-}
-
-func (r *OpenRungBrokerSpeedTestResult) RetryAfterMillis() int64 {
-	if r == nil {
-		return 0
-	}
-	return r.outcome.retryAfterMillis
-}
-
-func (r *OpenRungBrokerSpeedTestResult) Bytes() int64 {
-	if r == nil {
-		return 0
-	}
-	return r.bytes
-}
-
-func (r *OpenRungBrokerSpeedTestResult) TTFBMillis() int64 {
-	if r == nil {
-		return 0
-	}
-	return r.ttfbMillis
-}
-
-func (r *OpenRungBrokerSpeedTestResult) DownloadDurationMillis() int64 {
-	if r == nil {
-		return 0
-	}
-	return r.downloadDurationMillis
-}
-
-func (r *OpenRungBrokerSpeedTestResult) TotalDurationMillis() int64 {
-	if r == nil {
-		return 0
-	}
-	return r.totalDurationMillis
-}
-
-func (r *OpenRungBrokerSpeedTestResult) Mbps() float64 {
-	if r == nil {
-		return 0
-	}
-	return r.mbps
-}
-
 // OpenRungBrokerManifestResult contains one transport-only manifest candidate.
 // Signature, rollback, freshness, and fail-open policy remain platform-owned.
 type OpenRungBrokerManifestResult struct {
@@ -383,7 +304,6 @@ type openRungBrokerClient interface {
 		string,
 		brokerapi.WSSTicketRequest,
 	) (brokerapi.WSSTicketResponse, error)
-	RunSpeedTest(context.Context, string) (brokerapi.SpeedTestResult, error)
 }
 
 type openRungBrokerOperation struct {
@@ -587,33 +507,6 @@ func (o *openRungBrokerOperation) RequestWSSTicket(
 		url:             ticket.URL,
 		expiresAtMillis: ticket.ExpiresAt.UnixMilli(),
 	}
-}
-
-func (o *openRungBrokerOperation) RunSpeedTest(
-	brokerURL string,
-) *OpenRungBrokerSpeedTestResult {
-	ctx, done, err := o.begin()
-	if err != nil {
-		return failedOpenRungBrokerSpeedTestResult(ctx, err)
-	}
-	defer close(done)
-	if o.client == nil {
-		return failedOpenRungBrokerSpeedTestResult(ctx, openRungClassifiedError("validation"))
-	}
-	if _, err := brokerapi.SpeedTestURL(
-		brokerURL,
-		brokerapi.DefaultSpeedTestWarmupBytes,
-	); err != nil {
-		return failedOpenRungBrokerSpeedTestResult(ctx, openRungClassifiedError("validation"))
-	}
-	result, err := o.client.RunSpeedTest(ctx, brokerURL)
-	if err != nil {
-		return failedOpenRungBrokerSpeedTestResult(ctx, err)
-	}
-	if ctx.Err() != nil {
-		return failedOpenRungBrokerSpeedTestResult(ctx, ctx.Err())
-	}
-	return successfulOpenRungBrokerSpeedTestResult(result)
 }
 
 func (o *openRungBrokerOperation) FetchManifestCandidate(
@@ -857,31 +750,11 @@ func failedOpenRungBrokerWSSTicketResult(
 	return &OpenRungBrokerWSSTicketResult{outcome: classifyOpenRungBrokerError(ctx, err)}
 }
 
-func failedOpenRungBrokerSpeedTestResult(
-	ctx context.Context,
-	err error,
-) *OpenRungBrokerSpeedTestResult {
-	return &OpenRungBrokerSpeedTestResult{outcome: classifyOpenRungBrokerError(ctx, err)}
-}
-
 func failedOpenRungBrokerManifestResult(
 	ctx context.Context,
 	err error,
 ) *OpenRungBrokerManifestResult {
 	return &OpenRungBrokerManifestResult{outcome: classifyOpenRungBrokerError(ctx, err)}
-}
-
-func successfulOpenRungBrokerSpeedTestResult(
-	result brokerapi.SpeedTestResult,
-) *OpenRungBrokerSpeedTestResult {
-	return &OpenRungBrokerSpeedTestResult{
-		outcome:                successfulOpenRungBrokerOutcome(),
-		bytes:                  result.Bytes,
-		ttfbMillis:             result.TTFB.Milliseconds(),
-		downloadDurationMillis: result.DownloadDuration.Milliseconds(),
-		totalDurationMillis:    result.TotalDuration.Milliseconds(),
-		mbps:                   result.MegabitsPerSecond,
-	}
 }
 
 func classifyOpenRungBrokerError(
