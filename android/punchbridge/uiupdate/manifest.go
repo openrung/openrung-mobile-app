@@ -13,14 +13,16 @@ import (
 )
 
 // The scheduled manifest publisher may advertise a release, but cannot sign code.
-// Pin a separate UI release key before shipping the first OTA-capable binary.
+// releaseKeys authorizes UI archives independently of the manifest signing keys.
 // Each list may hold more than one key, so a key can be rotated: ship builds
 // that pin both the old and the new key before signing with the new one.
 // manifestKeys mirrors AppConfig.MANIFEST_SIGNING_KEYS (src/config.ts).
 var manifestKeys = []string{
 	"3443068d4cb27dd474dee11155c365a44df6a24c560b8ae2cb019487b555bfc7",
 }
-var releaseKeys = []string{}
+var releaseKeys = []string{
+	"3ef109268d90eb7902421782413cae27b8323641458164bc55e2c532ebbdeaa0",
+}
 
 type envelope struct {
 	Schema  int

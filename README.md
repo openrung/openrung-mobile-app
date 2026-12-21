@@ -59,6 +59,10 @@ Split tunneling is on by default for local-network access. Country presets are
 selected using your device's time zone and can be changed in Settings. Routing
 choices reset when the app restarts; excluded Android apps are remembered.
 
+While the VPN is connected, the app can download signed interface updates
+from GitHub release assets. It verifies the update against your installed
+app version and applies it on the next launch.
+
 Read the [privacy policy](https://www.openrung.org/privacy) for information about
 data handling.
 
