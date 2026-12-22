@@ -17,14 +17,6 @@ import org.junit.Test
  */
 class SingBoxConfigurationSplitTunnelTest {
     @Test
-    fun `all-empty split rules emit the exact no-split configuration`() {
-        assertEquals(
-            SingBoxBindingFixtures.goldenText("android-tun"),
-            SingBoxBindingFixtures.goldenText("android-split-empty"),
-        )
-    }
-
-    @Test
     fun `lan-only bypass adds exactly one route rule and nothing else`() {
         val baseline = SingBoxBindingFixtures.golden("android-tun")
         val config = SingBoxBindingFixtures.golden("android-split-lan")
@@ -98,80 +90,6 @@ class SingBoxConfigurationSplitTunnelTest {
             val tag = ruleSet["tag"]!!.jsonPrimitive.content
             assertEquals("/data/user/0/rulesets/$tag.srs", ruleSet["path"]!!.jsonPrimitive.content)
         }
-    }
-
-    @Test
-    fun `both countries plus lan keep the full canonical rule order`() {
-        val config = SingBoxBindingFixtures.golden("android-split-ir-cn-lan")
-
-        val routeRules = config.routeRules().map { it.jsonObject }
-        assertEquals(9, routeRules.size)
-        assertEquals("hijack-dns", routeRules[0]["action"]!!.jsonPrimitive.content)
-        assertEquals("reject", routeRules[2]["action"]!!.jsonPrimitive.content)
-        assertEquals("sniff", routeRules[3]["action"]!!.jsonPrimitive.content)
-        assertEquals("proxy", routeRules[4]["outbound"]!!.jsonPrimitive.content)
-        assertEquals(true, routeRules[5]["ip_is_private"]!!.jsonPrimitive.content.toBoolean())
-        assertEquals(
-            listOf("geosite-ir", "geoip-ir"),
-            routeRules[6]["rule_set"]!!.jsonArray.map { it.jsonPrimitive.content },
-        )
-        assertEquals(
-            listOf("geosite-cn", "geoip-cn"),
-            routeRules[7]["rule_set"]!!.jsonArray.map { it.jsonPrimitive.content },
-        )
-
-        val dns = config["dns"]!!.jsonObject
-        // Only China contributes a resolver today (see connectcore's split-tunnel resolver
-        // table), but the ROUTE rules above still cover both countries.
-        val directServers = dns["servers"]!!.jsonArray.map { it.jsonObject }
-            .filter { it["tag"]!!.jsonPrimitive.content.startsWith("dns-direct-") }
-        assertEquals(
-            listOf("dns-direct-cn"),
-            directServers.map { it["tag"]!!.jsonPrimitive.content },
-        )
-        assertEquals(
-            listOf("223.5.5.5"),
-            directServers.map { it["server"]!!.jsonPrimitive.content },
-        )
-        assertEquals(
-            listOf("dns.alidns.com"),
-            directServers.map { it["tls"]!!.jsonObject["server_name"]!!.jsonPrimitive.content },
-        )
-        assertTrue(directServers.none { it.containsKey("detour") })
-        assertEquals(
-            listOf("dns-direct-cn"),
-            dns["rules"]!!.jsonArray.map { it.jsonObject }
-                .filter { it.containsKey("rule_set") && it.containsKey("server") }
-                .map { it["server"]!!.jsonPrimitive.content },
-        )
-        assertEquals(
-            listOf("geosite-ir", "geoip-ir", "geosite-cn", "geoip-cn"),
-            config["route"]!!.jsonObject["rule_set"]!!.jsonArray
-                .map { it.jsonObject["tag"]!!.jsonPrimitive.content },
-        )
-    }
-
-    @Test
-    fun `excluded packages land on the tun inbound and never as include_package`() {
-        val tunInbound = SingBoxBindingFixtures.golden("android-split-packages").tunInbound()
-        assertEquals(
-            listOf("com.tencent.mm", "org.telegram.messenger"),
-            tunInbound["exclude_package"]!!.jsonArray.map { it.jsonPrimitive.content },
-        )
-        assertFalse(tunInbound.containsKey("include_package"))
-    }
-
-    @Test
-    fun `bridge mode keeps split rules and still omits the endpoint route exclusion`() {
-        val direct = SingBoxBindingFixtures.golden("android-split-ir-cn-lan")
-        val bridged = SingBoxBindingFixtures.golden("android-split-ir-cn-lan-bridge")
-
-        assertEquals(direct["dns"], bridged["dns"])
-        assertEquals(direct["route"], bridged["route"])
-        // Leak-precedent regression guard: the punch/WSS loopback adapter must never regain a
-        // peer /32 exclusion because split tunneling is on.
-        assertFalse(bridged.tunInbound().containsKey("route_exclude_address"))
-        assertTrue(direct.tunInbound().containsKey("route_exclude_address"))
     }
 
     private fun JsonObject.routeRules(): JsonArray =

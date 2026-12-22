@@ -9,15 +9,6 @@ final class SplitTunnelConfigurationTests: XCTestCase {
     // testdata/singbox-binding (see SingBoxBindingFixtures); the scenario inputs those goldens
     // are built from are pinned by SingBoxConfigurationBindingInputTests below.
 
-    func testNilAndInertRulesEmitBaselineConfig() throws {
-        // Rules contributing nothing must be a no-op (nil-vs-absent is assembly-level: both
-        // produce the ios-tun input, pinned by the binding-input suite).
-        XCTAssertEqual(
-            try SingBoxBindingFixtures.goldenText("ios-tun"),
-            try SingBoxBindingFixtures.goldenText("ios-split-empty")
-        )
-    }
-
     func testLanOnlyRulesAddExactlyOnePrivateBypassRouteRule() throws {
         var baseline = try SingBoxBindingFixtures.golden("ios-tun")
         var split = try SingBoxBindingFixtures.golden("ios-split-lan")
@@ -118,17 +109,6 @@ final class SplitTunnelConfigurationTests: XCTestCase {
             split.removeValue(forKey: key)
         }
         XCTAssertEqual(try canonicalJSON(baseline), try canonicalJSON(split))
-    }
-
-    func testBridgeModeKeepsSplitRulesAndStillOmitsRouteExcludeAddress() throws {
-        let direct = try SingBoxBindingFixtures.golden("ios-split-ir-cn-lan")
-        let bridged = try SingBoxBindingFixtures.golden("ios-split-ir-cn-lan-bridge")
-
-        XCTAssertEqual(try canonicalJSON(direct["dns"]), try canonicalJSON(bridged["dns"]))
-        XCTAssertEqual(try canonicalJSON(direct["route"]), try canonicalJSON(bridged["route"]))
-        // Leak-precedent regression guard: the bridge's loopback endpoint stays inside the TUN.
-        let bridgedTun = try firstInbound(bridged)
-        XCTAssertNil(bridgedTun["route_exclude_address"])
     }
 
     func testCountryConstantsMatchSpec() {

@@ -33,6 +33,7 @@
 		2809AA415FE496DE7FF7A72C /* DnsProbeMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D55BA84C5D35B80DFF05F1A /* DnsProbeMessage.swift */; };
 		286ECE0BFC324EBCF884B342 /* EngineEventDispatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 017DD573ECE8D78A567BF132 /* EngineEventDispatcher.swift */; };
 		2974D733C70C1ABB136CB299 /* WidgetConnectHandoff.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25A0AE829E0238B6D669F172 /* WidgetConnectHandoff.swift */; };
+		2A49A398D43CC8B5747C7699 /* SingBoxBindingFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AFC5776CF676D4CA22B6BCE /* SingBoxBindingFixtures.swift */; };
 		2A5E5581CC1AAE9FBB88A343 /* OpenRungBrokerCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B04CC982440EBB0C449CA5A /* OpenRungBrokerCoordinator.swift */; };
 		2C39A0A469369E1B4F5BF110 /* VpnProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08940D8064F149D1231B5996 /* VpnProfile.swift */; };
 		2CDCA0FED6BDD8CC2C4F4D43 /* PacketTunnelDeviceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C86E239B778F6D082F7A9603 /* PacketTunnelDeviceTests.swift */; };
@@ -60,7 +61,6 @@
 		523936029217C10BD01D40DC /* ActivityLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C27022D3D9D7FEEC839F406 /* ActivityLog.swift */; };
 		52D89A89774F19C46546C291 /* WidgetStrings.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5E0974D4A99562D6F1BFAC5 /* WidgetStrings.swift */; };
 		530480AE1F8CFBA36F83CC7E /* InstallationKeyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 608D9A44A52A6055A226285D /* InstallationKeyTests.swift */; };
-		536944876A7078C70A1B3B8E /* BridgeConfigurationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB2E1916E6A3CA0FF658975C /* BridgeConfigurationTests.swift */; };
 		54D85793856E78B8DF9B1629 /* PacketTunnelEngineHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = 687FF2AE15E31BCE38EF9073 /* PacketTunnelEngineHost.swift */; };
 		5773648FA4FA3BB89AC47684 /* geoip-ir.srs in Resources */ = {isa = PBXBuildFile; fileRef = 921594E8D4D0BD552D35698C /* geoip-ir.srs */; };
 		582566C8B59E519B2D10CD5B /* DnsProbeMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D55BA84C5D35B80DFF05F1A /* DnsProbeMessage.swift */; };
@@ -103,7 +103,6 @@
 		9806DF1AA177A05D22FA2708 /* ProbeTargets.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9C369738D2565177A979FAC /* ProbeTargets.swift */; };
 		982E14D3077355EF8F7F3DB5 /* ProbeTargets.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9C369738D2565177A979FAC /* ProbeTargets.swift */; };
 		99B702F68572D5E1569A623C /* EngineProbeFailure.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14A9747132FEF5151EC8466B /* EngineProbeFailure.swift */; };
-		9B19065CFCC93684ADE3C707 /* WssTestFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3DFA10EE6C65833EE32289D /* WssTestFixtures.swift */; };
 		9B3097DAD33017F59D7B0774 /* SplitTunnelConfigurationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 293D5236C6FC627E5993262E /* SplitTunnelConfigurationTests.swift */; };
 		9E3FE5CDA11DD5EEC1F54942 /* SharedConnectionState.swift in Sources */ = {isa = PBXBuildFile; fileRef = D11601E153A60E8B30351E20 /* SharedConnectionState.swift */; };
 		9F68B01CA95040199F0372B4 /* WidgetConnectPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B17994DB0863944B2ADA70E /* WidgetConnectPolicy.swift */; };
@@ -269,6 +268,7 @@
 		85346F8EB84E4D64A2F44F7C /* WidgetSystemTunnel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSystemTunnel.swift; sourceTree = "<group>"; };
 		88418ED16021B1DB4B15A07C /* IOSConnectcore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSConnectcore.swift; sourceTree = "<group>"; };
 		88FBD70740FE33FC9CC6564B /* SplitTunnelConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplitTunnelConfig.swift; sourceTree = "<group>"; };
+		8AFC5776CF676D4CA22B6BCE /* SingBoxBindingFixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SingBoxBindingFixtures.swift; sourceTree = "<group>"; };
 		8E7518B2A5F26BA00BA159E1 /* geosite-ir.srs */ = {isa = PBXFileReference; path = "geosite-ir.srs"; sourceTree = "<group>"; };
 		90B81EBD6EB3B24EBE741D16 /* EngineDeviceTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = EngineDeviceTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		921594E8D4D0BD552D35698C /* geoip-ir.srs */ = {isa = PBXFileReference; path = "geoip-ir.srs"; sourceTree = "<group>"; };
@@ -294,7 +294,6 @@
 		B9D3B66E26E617B7B00140A4 /* PacketTunnelProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacketTunnelProvider.swift; sourceTree = "<group>"; };
 		C28E2B488D1B810BD0BB8AA1 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		C324645C0EDF2D567E9B361D /* OpenRungWidgetModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = OpenRungWidgetModule.m; sourceTree = "<group>"; };
-		C3DFA10EE6C65833EE32289D /* WssTestFixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WssTestFixtures.swift; sourceTree = "<group>"; };
 		C4E77D10C22E8939116D44BD /* DeviceAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceAttributes.swift; sourceTree = "<group>"; };
 		C579D097E8A1E48704E822C4 /* Pods-OpenRung.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-OpenRung.release.xcconfig"; path = "Target Support Files/Pods-OpenRung/Pods-OpenRung.release.xcconfig"; sourceTree = "<group>"; };
 		C86E239B778F6D082F7A9603 /* PacketTunnelDeviceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacketTunnelDeviceTests.swift; sourceTree = "<group>"; };
@@ -309,7 +308,6 @@
 		D1644E952F567CEDFA15E98D /* EngineNetworkObserver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineNetworkObserver.swift; sourceTree = "<group>"; };
 		D31D432475D7CD185403F2F1 /* EngineHostTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineHostTests.swift; sourceTree = "<group>"; };
 		D522591564E4F28A8B58D15A /* OpenRungUIModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = OpenRungUIModule.m; sourceTree = "<group>"; };
-		DB2E1916E6A3CA0FF658975C /* BridgeConfigurationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BridgeConfigurationTests.swift; sourceTree = "<group>"; };
 		DC6AEF8D510DD407C368119F /* RelayDescriptor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelayDescriptor.swift; sourceTree = "<group>"; };
 		DD4088394FB9EBCF808F81C2 /* ClientIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClientIdentity.swift; sourceTree = "<group>"; };
 		DF920411822BB14A21F63E45 /* WidgetDisconnectIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetDisconnectIntent.swift; sourceTree = "<group>"; };
@@ -465,7 +463,6 @@
 		837FBBD5687C0AB326CC593E /* OpenRungTests */ = {
 			isa = PBXGroup;
 			children = (
-				DB2E1916E6A3CA0FF658975C /* BridgeConfigurationTests.swift */,
 				CC60C417C2C56A9F45E90C8D /* ConnectionStateSnapshotTests.swift */,
 				77C0ADAE13A64A7038DFE0A6 /* ContractBrokerFrontsTests.swift */,
 				CF68A64E6FB095B8FD6A3F3F /* DnsConfigurationTests.swift */,
@@ -479,11 +476,11 @@
 				ECC225DFB311B748621B135B /* PacketTunnelDnsProbeTests.swift */,
 				AAC6D89892DE900192CBBBA5 /* PacketTunnelInternetProbeTests.swift */,
 				1B2084F9963200D23BD750AC /* RelayDescriptorDisplayNameTests.swift */,
+				8AFC5776CF676D4CA22B6BCE /* SingBoxBindingFixtures.swift */,
 				293D5236C6FC627E5993262E /* SplitTunnelConfigurationTests.swift */,
 				307968A6136909A19C25D586 /* WidgetConnectHandoffTests.swift */,
 				63569585CE8E2256E0B3CAB1 /* WidgetSharedStateTests.swift */,
 				1C74CCF66CDEA752E0829CDB /* WidgetStringsTests.swift */,
-				C3DFA10EE6C65833EE32289D /* WssTestFixtures.swift */,
 			);
 			path = OpenRungTests;
 			sourceTree = "<group>";
@@ -945,7 +942,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				069A422F72032F6301328723 /* AppConfig.swift in Sources */,
-				536944876A7078C70A1B3B8E /* BridgeConfigurationTests.swift in Sources */,
 				D2021049A4947FDF31F8DB88 /* ConnectionStateSnapshotTests.swift in Sources */,
 				006F36ED698121FA8DA045C3 /* ConnectionStatus.swift in Sources */,
 				08F12A1BB6BE2540FEF05AEB /* ContractBrokerFrontsTests.swift in Sources */,
@@ -981,6 +977,7 @@
 				04E6EC731317368212246134 /* RelayDescriptorDisplayNameTests.swift in Sources */,
 				DB776EA0CB28A8D6A698A6D7 /* SingBoxConfiguration.swift in Sources */,
 				84468A6D600DC1F02F4A0E08 /* SplitTunnelConfig.swift in Sources */,
+				2A49A398D43CC8B5747C7699 /* SingBoxBindingFixtures.swift in Sources */,
 				9B3097DAD33017F59D7B0774 /* SplitTunnelConfigurationTests.swift in Sources */,
 				C9A3DF0A041675D6294AEB0D /* WidgetConnectHandoff.swift in Sources */,
 				91F8463281E62F45B690DD6D /* WidgetConnectHandoffTests.swift in Sources */,
@@ -991,7 +988,6 @@
 				E7C6E459612A410CC3489D91 /* WidgetStrings.swift in Sources */,
 				AB06A29F0FACEEA87021256C /* WidgetStringsTests.swift in Sources */,
 				EECCAE50C043070F283A1C18 /* WidgetSystemTunnel.swift in Sources */,
-				9B19065CFCC93684ADE3C707 /* WssTestFixtures.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -15,9 +15,12 @@ the JVM or the pod-free XCTest bundle loading the gomobile engine:
 - `SingBoxConfigurationBindingInputTest(.kt)` / `SingBoxConfigurationBindingInputTests` (Swift)
   pin the engine settings each platform hands connectcore against the inputs, minus the
   `relay` and bridge fields connectcore supplies itself.
-- The platform structural suites (`SingBoxConfigurationDnsTest`, `SingBoxConfigurationSplitTunnelTest`,
-  `SingBoxConfigurationPunchTest`, `DnsConfigurationTests`, `SplitTunnelConfigurationTests`, …)
-  assert their emission expectations against the goldens.
+- `SingBoxConfigurationDnsTest` / `SingBoxConfigurationSplitTunnelTest` /
+  `StartupProbeChinaBypassTest` (Kotlin) and `DnsConfigurationTests` /
+  `SplitTunnelConfigurationTests` (Swift) hold the goldens to the platform's own constants
+  (default resolvers, probe domains), plus the LAN-only shape, which `connectcore/client` does
+  not assert. Every other expectation about the emitted config belongs to the
+  `connectcore/client` tests: add new ones there, not here.
 
 The `relay` object in every input carries the broker's canonical wire names and one shared
 test identity; scenario axes are the platform (`route_find_process` and `excluded_packages`

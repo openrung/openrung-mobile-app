@@ -582,7 +582,7 @@ used as evidence that Reality or WSS carried end-to-end traffic.
   owns epochs, recovery and retry policy.
 - `net/` retains SingBoxConfiguration for builder inputs/budgets, DnsProbe,
   InternetProbe, ProbeResource, TunnelPathProbe, and probe targets. `model/` retains
-  RelayDescriptor and RecentNode. `telemetry/` retains ClientIdentity,
+  RelayDescriptor (display names only) and RecentNode. `telemetry/` retains ClientIdentity,
   ApplicationConnectionAggregator and RunApplicationConnections; session events,
   traffic totals, heartbeat and uploads belong to connectcore.
 - The Android ProxyEngine, native connect ladder, WssFallbackPolicy,

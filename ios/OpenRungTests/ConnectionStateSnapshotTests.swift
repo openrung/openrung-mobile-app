@@ -11,7 +11,7 @@ final class ConnectionStateSnapshotTests: XCTestCase {
             brokerURL: "https://broker.example",
             relayLabel: "Tokyo, Japan",
             relayName: "Relay 7",
-            relayClass: RelayConstants.nodeClassFoundation,
+            relayClass: "foundation",
             lastError: nil,
             logLines: ["Connected"],
             recentRegions: [
@@ -44,13 +44,13 @@ final class ConnectionStateSnapshotTests: XCTestCase {
             status: .connected,
             brokerURL: "https://broker.example",
             relayName: "Relay 7",
-            relayClass: RelayConstants.nodeClassVolunteer
+            relayClass: "volunteer"
         )
         let decoded = try JSONDecoder().decode(
             ConnectionStateSnapshot.self,
             from: JSONEncoder().encode(snapshot)
         )
-        XCTAssertEqual(decoded.relayClass, RelayConstants.nodeClassVolunteer)
+        XCTAssertEqual(decoded.relayClass, "volunteer")
         XCTAssertEqual(decoded, snapshot)
     }
 
@@ -161,14 +161,14 @@ final class ConnectionStateSnapshotTests: XCTestCase {
         snapshot.apply(
             status: .connected,
             relayName: "Relay 7",
-            relayClass: RelayConstants.nodeClassFoundation
+            relayClass: "foundation"
         )
-        XCTAssertEqual(snapshot.relayClass, RelayConstants.nodeClassFoundation)
+        XCTAssertEqual(snapshot.relayClass, "foundation")
 
         // A mid-session status re-assert with no arguments keeps the identity.
         snapshot.apply(status: .connected)
         XCTAssertEqual(snapshot.relayName, "Relay 7")
-        XCTAssertEqual(snapshot.relayClass, RelayConstants.nodeClassFoundation)
+        XCTAssertEqual(snapshot.relayClass, "foundation")
 
         // Any non-connected status auto-clears both, with no explicit clearing arguments.
         snapshot.apply(status: .disconnecting)
@@ -181,7 +181,7 @@ final class ConnectionStateSnapshotTests: XCTestCase {
             status: .connected,
             relayLabel: "Tokyo, Japan",
             relayName: "Relay 7",
-            relayClass: RelayConstants.nodeClassVolunteer
+            relayClass: "volunteer"
         )
         snapshot.applyFailure("broker unreachable")
         XCTAssertEqual(snapshot.status, .failed)
@@ -220,7 +220,7 @@ final class ConnectionStateSnapshotTests: XCTestCase {
             status: .connected,
             relayLabel: "Tokyo, Japan",
             relayName: "Relay 7",
-            relayClass: RelayConstants.nodeClassFoundation,
+            relayClass: "foundation",
             logLines: ["Connected"]
         )
         let sanitized = stale.sanitizedForColdStart()
@@ -229,26 +229,5 @@ final class ConnectionStateSnapshotTests: XCTestCase {
         XCTAssertNil(sanitized.relayName)
         XCTAssertNil(sanitized.relayClass)
         XCTAssertEqual(sanitized.logLines, ["Connected"])
-    }
-
-    /// The connect-time stamp collapses anything that isn't explicitly foundation — unknown
-    /// future classes included — to volunteer (the same rule as the TS directory builder).
-    func testNormalizedNodeClassCollapsesUnknownClassesToVolunteer() {
-        XCTAssertEqual(
-            makeWssTestRelay(nodeClass: RelayConstants.nodeClassFoundation).normalizedNodeClass(),
-            RelayConstants.nodeClassFoundation
-        )
-        XCTAssertEqual(
-            makeWssTestRelay(nodeClass: RelayConstants.nodeClassVolunteer).normalizedNodeClass(),
-            RelayConstants.nodeClassVolunteer
-        )
-        XCTAssertEqual(
-            makeWssTestRelay(nodeClass: "sponsored").normalizedNodeClass(),
-            RelayConstants.nodeClassVolunteer
-        )
-        XCTAssertEqual(
-            makeWssTestRelay(nodeClass: "").normalizedNodeClass(),
-            RelayConstants.nodeClassVolunteer
-        )
     }
 }
