@@ -351,7 +351,7 @@ describe('AboutScreen links', () => {
     });
 
     expect(openURL).toHaveBeenCalledWith(
-      'https://x.com/intent/post?text=%40OpenRung%20',
+      'https://x.com/intent/post?text=.%40OpenRung%20',
     );
     openURL.mockRestore();
     await unmount(tree!);
