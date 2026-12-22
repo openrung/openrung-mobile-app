@@ -307,12 +307,14 @@ final class OpenRungBrokerCoordinatorTests: XCTestCase {
 
         coordinator.invalidate()
         coordinator.invalidate()
-        XCTAssertTrue(first.waitUntilClosed())
-        XCTAssertTrue(second.waitUntilClosed())
+        // Both fake operations block worker threads. Yield while cancellation runs
+        // so the test itself doesn't occupy the last worker on a small simulator.
         let becameIdle = await waitUntil {
             coordinator.activeRequestCountForTesting == 0
         }
         XCTAssertTrue(becameIdle)
+        XCTAssertGreaterThan(first.closeCount, 0)
+        XCTAssertGreaterThan(second.closeCount, 0)
         XCTAssertEqual(deliveredCompletions.get(), 0)
 
         let rejectedKind = TestLockedBox<BrokerNativeFailureKind?>(nil)
