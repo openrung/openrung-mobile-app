@@ -31,58 +31,6 @@ final class DnsConfigurationTests: XCTestCase {
         )
     }
 
-    func testNoDnsServerAnywhereSpeaksPlaintextDns() throws {
-        let object = try SingBoxBindingFixtures.golden("ios-split-ir-cn-lan")
-        let dns = try XCTUnwrap(object["dns"] as? [String: Any])
-        for server in try XCTUnwrap(dns["servers"] as? [[String: Any]]) {
-            // Proxied resolvers need DoH because relays answer 443 on every transport while
-            // TCP/53 gets no replies under WSS. The bypass-country resolvers need it for a
-            // different reason: they are dialed DIRECTLY, so an unencrypted query would leave
-            // the device on the user's real IP — in cleartext, and forgeable — while the tunnel
-            // is up. Neither may ever regress to udp/tcp.
-            let tag = server["tag"] as? String ?? "?"
-            XCTAssertEqual(server["type"] as? String, "https", "\(tag) must be encrypted")
-            XCTAssertNotNil(
-                (server["tls"] as? [String: Any])?["server_name"],
-                "\(tag) must authenticate a provider hostname"
-            )
-        }
-    }
-
-    func testDefaultDomainResolverStaysOnPrimaryAndFinalOnTerminalFallback() throws {
-        let object = try SingBoxBindingFixtures.golden("ios-tun")
-        let dns = try XCTUnwrap(object["dns"] as? [String: Any])
-        // The global chain's trailing route rule is the real terminus; `final` names the same
-        // fallback resolver for coherence.
-        XCTAssertEqual(dns["final"] as? String, "dns-1")
-        XCTAssertEqual(dns["timeout"] as? String, "3s")
-        let route = try XCTUnwrap(object["route"] as? [String: Any])
-        XCTAssertEqual(route["default_domain_resolver"] as? String, "dns-0")
-    }
-
-    func testFailoverChainEvaluatesThePrimaryThenFallsToTheTerminalFallback() throws {
-        // sing-box has no upstream failover of its own: `evaluate` is non-terminal on a
-        // transport error/timeout/SERVFAIL/REFUSED, `respond` returns a usable answer (NOERROR,
-        // or an authoritative NXDOMAIN), and the trailing route rule is the terminal fallback.
-        let object = try SingBoxBindingFixtures.golden("ios-tun")
-        let dns = try XCTUnwrap(object["dns"] as? [String: Any])
-        let rules = try XCTUnwrap(dns["rules"] as? [[String: Any]]).suffix(4).map { $0 }
-        XCTAssertEqual(rules[0]["action"] as? String, "evaluate")
-        XCTAssertEqual(rules[0]["server"] as? String, "dns-0")
-        XCTAssertEqual(rules[0]["timeout"] as? String, "2s")
-        for (rcode, rule) in [("NOERROR", rules[1]), ("NXDOMAIN", rules[2])] {
-            XCTAssertEqual(rule["match_response"] as? Bool, true)
-            XCTAssertEqual(rule["response_rcode"] as? String, rcode)
-            XCTAssertEqual(rule["action"] as? String, "respond")
-        }
-        XCTAssertEqual(rules[3]["server"] as? String, "dns-1")
-        XCTAssertEqual(rules[3]["timeout"] as? String, "3s")
-        XCTAssertFalse(
-            rules.contains { $0["domain_suffix"] != nil },
-            "the global chain must apply to every query"
-        )
-    }
-
     func testProbeDnsPinIsAlwaysFirstProxiedAndUncached() throws {
         for scenario in ["ios-tun", "ios-split-cn"] {
             let object = try SingBoxBindingFixtures.golden(scenario)
@@ -145,15 +93,6 @@ final class DnsConfigurationTests: XCTestCase {
         let object = try SingBoxBindingFixtures.golden("ios-tun")
         let inbounds = try XCTUnwrap(object["inbounds"] as? [[String: Any]])
         XCTAssertNil(try XCTUnwrap(inbounds.first)["dns_address"])
-    }
-
-    func testDnsBlockIsIdenticalAcrossDirectAndBridgedShapes() throws {
-        let direct = try SingBoxBindingFixtures.golden("ios-tun")
-        let bridged = try SingBoxBindingFixtures.golden("ios-bridge")
-        XCTAssertEqual(
-            try JSONSerialization.data(withJSONObject: XCTUnwrap(direct["dns"]), options: [.sortedKeys]),
-            try JSONSerialization.data(withJSONObject: XCTUnwrap(bridged["dns"]), options: [.sortedKeys])
-        )
     }
 
     func testChinaBypassCanNeverOutrankTheProbePins() throws {

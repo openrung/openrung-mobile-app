@@ -13,7 +13,7 @@ import org.junit.Test
  * connectcore for each scenario must match that scenario's checked-in binding input, minus the
  * `relay` and loopback-bridge fields connectcore supplies itself. The other half — those inputs
  * building to the frozen goldens through the shared Go builder — runs in `android/punchbridge`'s Go
- * tests, and the structural suites here assert against the goldens.
+ * tests.
  */
 class SingBoxConfigurationBindingInputTest {
 

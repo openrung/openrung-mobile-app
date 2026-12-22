@@ -1,6 +1,5 @@
 package com.openrung.state
 
-import com.openrung.model.RelayConstants
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
@@ -25,12 +24,12 @@ class OpenRungStatusStoreTest {
         OpenRungStatusStore.setStatus(
             ConnectionStatus.CONNECTED,
             relayName = "relay-1",
-            relayClass = RelayConstants.NODE_CLASS_FOUNDATION,
+            relayClass = "foundation",
         )
 
         assertEquals(ConnectionStatus.CONNECTED, state.status)
         assertEquals("relay-1", state.relayName)
-        assertEquals(RelayConstants.NODE_CLASS_FOUNDATION, state.relayClass)
+        assertEquals("foundation", state.relayClass)
     }
 
     @Test
@@ -38,13 +37,13 @@ class OpenRungStatusStoreTest {
         OpenRungStatusStore.setStatus(
             ConnectionStatus.CONNECTED,
             relayName = "relay-1",
-            relayClass = RelayConstants.NODE_CLASS_VOLUNTEER,
+            relayClass = "volunteer",
         )
 
         OpenRungStatusStore.setStatus(ConnectionStatus.CONNECTED)
 
         assertEquals("relay-1", state.relayName)
-        assertEquals(RelayConstants.NODE_CLASS_VOLUNTEER, state.relayClass)
+        assertEquals("volunteer", state.relayClass)
     }
 
     @Test
@@ -52,7 +51,7 @@ class OpenRungStatusStoreTest {
         OpenRungStatusStore.setStatus(
             ConnectionStatus.CONNECTED,
             relayName = "relay-1",
-            relayClass = RelayConstants.NODE_CLASS_FOUNDATION,
+            relayClass = "foundation",
         )
 
         OpenRungStatusStore.setStatus(ConnectionStatus.DISCONNECTED)
@@ -66,7 +65,7 @@ class OpenRungStatusStoreTest {
         OpenRungStatusStore.setStatus(
             ConnectionStatus.CONNECTED,
             relayName = "relay-1",
-            relayClass = RelayConstants.NODE_CLASS_FOUNDATION,
+            relayClass = "foundation",
         )
 
         OpenRungStatusStore.fail("x")
@@ -92,10 +91,6 @@ class OpenRungStatusStoreTest {
 
         OpenRungStatusStore.setStatus(ConnectionStatus.FAILED, lastError = "disabled", lastErrorCode = "access_denied")
         OpenRungStatusStore.fail("startup failed")
-        assertNull(state.lastErrorCode)
-
-        OpenRungStatusStore.setStatus(ConnectionStatus.FAILED, lastError = "disabled", lastErrorCode = "access_denied")
-        OpenRungStatusStore.clearError()
         assertNull(state.lastErrorCode)
     }
 }

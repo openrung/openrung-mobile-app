@@ -1,6 +1,5 @@
 /**
- * Relay descriptor model, ported from the production `model/RelayDescriptor.kt` /
- * `model/RelaySelector.kt`. JSON field names are kept snake_case, exactly as the broker sends them.
+ * Relay descriptor model. JSON field names are kept snake_case, exactly as the broker sends them.
  */
 
 export const RelayConstants = {
@@ -63,9 +62,8 @@ export interface RelayListResponse {
  * that merely resembles 'foundation' must never be read as it, and a future class name must
  * degrade to the less-privileged side instead of being rejected.
  *
- * Keep in sync with the Kotlin `RelayDescriptor.normalizedNodeClass()`, the Swift
- * `RelayDescriptor.normalizedNodeClass()`, and Go's `brokerapi.EffectiveNodeClass`. The shared
- * contract vectors in testdata/contract/relay_decode.json pin all four against the same rows.
+ * Keep in sync with Go's `brokerapi.EffectiveNodeClass`. The shared contract vectors in
+ * testdata/contract/relay_decode.json pin both against the same rows.
  */
 export function effectiveNodeClass(nodeClass: string | undefined): 'foundation' | 'volunteer' {
   return nodeClass === 'foundation' ? 'foundation' : 'volunteer';
