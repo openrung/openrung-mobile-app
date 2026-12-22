@@ -115,6 +115,8 @@ export const fa: Partial<Strings> = {
   donateTitle: 'کمک مالی',
   donateSubtitle:
     'کمک کنید نردبان برپا بماند. کمک‌ها به بنیاد OpenRung می‌رسد.',
+  mentionTitle: 'در X از ما یاد کنید',
+  mentionSubtitle: 'در یک پست از @OpenRung نام ببرید تا دیگران هم ما را پیدا کنند.',
   aboutLegalHeader: 'حقوقی',
   aboutFollowHeader: 'ما را دنبال کنید',
 

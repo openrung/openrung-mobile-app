@@ -112,6 +112,8 @@ export const zhCN: Partial<Strings> = {
   aboutSupportHeader: '支持我们',
   donateTitle: '捐助',
   donateSubtitle: '帮助这架梯子继续矗立。捐款将用于 OpenRung 基金会。',
+  mentionTitle: '在 X 上提及我们',
+  mentionSubtitle: '发帖提及 @OpenRung，帮助更多人找到我们。',
   aboutLegalHeader: '法律信息',
   aboutFollowHeader: '关注我们',
 

@@ -114,6 +114,8 @@ export const ru: Partial<Strings> = {
   donateTitle: 'Пожертвовать',
   donateSubtitle:
     'Помогите лестнице устоять. Пожертвования идут в фонд OpenRung Foundation.',
+  mentionTitle: 'Расскажите о нас в X',
+  mentionSubtitle: 'Упомяните @OpenRung в посте и помогите другим найти нас.',
   aboutLegalHeader: 'Правовая информация',
   aboutFollowHeader: 'Подписывайтесь',
 

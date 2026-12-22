@@ -121,6 +121,8 @@ export const my: Partial<Strings> = {
   donateTitle: 'လှူဒါန်းရန်',
   donateSubtitle:
     'လှေကား ဆက်လက်ရပ်တည်နိုင်အောင် ကူညီပါ။ လှူဒါန်းငွေများသည် OpenRung Foundation သို့ ရောက်ရှိပါသည်။',
+  mentionTitle: 'X တွင် ကျွန်ုပ်တို့အကြောင်း ပြောပြပေးပါ',
+  mentionSubtitle: 'ပို့စ်တစ်ခုတွင် @OpenRung ကို မန်းရှင်းခေါ်ပြီး အခြားသူများ ကျွန်ုပ်တို့ကို ရှာတွေ့နိုင်အောင် ကူညီပါ။',
   aboutLegalHeader: 'ဥပဒေဆိုင်ရာ',
   aboutFollowHeader: 'ကျွန်ုပ်တို့ကို လိုက်နာပါ',
 

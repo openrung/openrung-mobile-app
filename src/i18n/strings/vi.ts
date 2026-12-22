@@ -113,6 +113,8 @@ export const vi: Partial<Strings> = {
   donateTitle: 'Quyên góp',
   donateSubtitle:
     'Giúp chiếc thang luôn đứng vững. Các khoản quyên góp được chuyển đến OpenRung Foundation.',
+  mentionTitle: 'Nhắc đến chúng tôi trên X',
+  mentionSubtitle: 'Nhắc đến @OpenRung trong một bài đăng để giúp nhiều người biết đến chúng tôi hơn.',
   aboutLegalHeader: 'Pháp lý',
   aboutFollowHeader: 'Theo dõi chúng tôi',
 
