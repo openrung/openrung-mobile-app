@@ -142,6 +142,23 @@ export function AboutScreen({
             </View>
             <Text style={styles.donateChevron}>›</Text>
           </Pressable>
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel={s.mentionTitle}
+            onPress={() => onOpenSocial(AppConfig.X_MENTION_URL)}
+            style={({ pressed }) => [
+              styles.donateButton,
+              styles.mentionButton,
+              pressed && styles.donateButtonPressed,
+            ]}
+          >
+            <XIcon color={palette.terminalGreen} size={18} />
+            <View style={styles.donateTextColumn}>
+              <Text style={styles.donateTitle}>{s.mentionTitle}</Text>
+              <Text style={styles.donateSubtitle}>{s.mentionSubtitle}</Text>
+            </View>
+            <Text style={styles.donateChevron}>›</Text>
+          </Pressable>
 
           <Text style={styles.sectionHeader}>
             {s.aboutLegalHeader.toUpperCase()}
@@ -273,6 +290,12 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 0 },
     elevation: 6,
+  },
+  // Same row, without the glow, so Donate stays the primary call-to-action.
+  mentionButton: {
+    borderColor: palette.borderDim,
+    shadowOpacity: 0,
+    elevation: 0,
   },
   donateButtonPressed: {
     opacity: 0.7,

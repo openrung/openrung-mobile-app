@@ -113,6 +113,8 @@ export const ar: Partial<Strings> = {
   donateTitle: 'تبرّع',
   donateSubtitle:
     'ساعدنا على إبقاء السلّم قائمًا. تذهب التبرعات إلى مؤسسة OpenRung.',
+  mentionTitle: 'اذكرنا على X',
+  mentionSubtitle: 'اذكر @OpenRung في منشور وساعد الآخرين على العثور علينا.',
   aboutLegalHeader: 'الشؤون القانونية',
   aboutFollowHeader: 'تابعنا',
 

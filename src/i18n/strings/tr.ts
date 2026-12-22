@@ -117,6 +117,8 @@ export const tr: Partial<Strings> = {
   donateTitle: 'Bağış yap',
   donateSubtitle:
     'Merdivenin ayakta kalmasına yardım edin. Bağışlar OpenRung Vakfı’na gider.',
+  mentionTitle: 'X’te bizden bahsedin',
+  mentionSubtitle: 'Bir gönderide @OpenRung’dan bahsedin, başkalarının bizi bulmasına yardım edin.',
   aboutLegalHeader: 'Yasal',
   aboutFollowHeader: 'Bizi takip edin',
 

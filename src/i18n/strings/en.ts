@@ -110,6 +110,8 @@ export const en = {
   donateTitle: 'Donate',
   donateSubtitle:
     'Help keep the ladder standing. Donations go to the OpenRung Foundation.',
+  mentionTitle: 'Give us a shoutout on X',
+  mentionSubtitle: 'Mention @OpenRung in a post and help others find us.',
   aboutLegalHeader: 'Legal',
   aboutFollowHeader: 'Follow us',
 
