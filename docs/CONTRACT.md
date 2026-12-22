@@ -529,14 +529,13 @@ Its loopback endpoint is validated and supplied to the existing Reality client.
 The shared transport implementation is the tagged Go module
 `github.com/openrung/openrung/wsscore`, pinned in
 `android/punchbridge/go.mod` (currently v0.9.0); the repository contains only the gomobile adapter,
-ticket/lifecycle policy, telemetry, and platform integration. Android constructs
-the client with a `SocketProtector`; before the outer CDN socket connects it
+socket protection, and platform integration. On Android the engine dials
+with a `SocketProtector`; before the outer CDN socket connects it
 delegates to `VpnService.protect(fd)`. A missing callback, exception, panic, or
-`false` result fails closed and never calls `connect(2)`. iOS constructs the
-same client inside `PacketTunnel` with the platform-native
-`NewOpenRungWSSClientForIOS` entry point. iOS has no `VpnService` equivalent, so
-that constructor deliberately selects wsscore's nil-protector path.
-Both constructors enable wsscore's opt-in CloudFront no-SNI mode. The core
+`false` result fails closed and never calls `connect(2)`. On iOS the engine
+runs inside `PacketTunnel`. iOS has no `VpnService` equivalent, so
+`NewOpenRungMobileEngineForIOS` deliberately selects wsscore's nil-protector path.
+Both platforms enable wsscore's opt-in CloudFront no-SNI mode. The core
 applies it only when the exact signed URL uses a native one-label
 `*.cloudfront.net` distribution hostname: ClientHello SNI is omitted, the same
 hostname remains in the encrypted HTTP `Host` header, and the certificate is
@@ -756,7 +755,7 @@ used as evidence that Reality or WSS carried end-to-end traffic.
   (`PUNCHCORE_SRC` swaps in a local-checkout `replace` for development only —
   never for releases). The Go UDP fd must be accepted by
   `VpnService.protect` before discovery begins; failure falls back to RelayHub.
-- The same combined AAR grafts `wss_binding.go`, but resolves all WebSocket,
+- The same combined AAR grafts `wss_binding.go` (the socket protector), but resolves all WebSocket,
   TLS, yamux, transport-bound, and loopback-adapter code from the exact wsscore
   version in `android/punchbridge/go.mod`. `WSSCORE_SRC` is a local-development
   replace only and MUST NOT be used for a release artifact.
@@ -833,9 +832,8 @@ phases, ENABLE_USER_SCRIPT_SANDBOXING=NO, current pbxproj settings), plus the
   punching, WSS ticket, health, recovery, configuration and session policy.
   PacketTunnelProxyEngine, WssFallbackPolicy/WssTicketClient, RelayRanker/
   RelaySelector, PunchRecoveryCircuitBreaker, native startup/recovery guards,
-  discovery/geo wrappers, and TelemetryManager were removed. Historical error
-  shapes live only in `OpenRungTests/LegacyClassificationFixtures` for the
-  ADR-001 vectors; no selectable native orchestrator remains.
+  discovery/geo wrappers, and TelemetryManager were removed; no selectable
+  native orchestrator remains.
 - `Shared/EngineStateProjection.swift` translates atomic Details into the
   existing app-group state: sanitized geographic location, display name, class,
   matching recents and session ID. With current connectcore v0.22.0,

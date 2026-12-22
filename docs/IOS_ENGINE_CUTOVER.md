@@ -70,8 +70,8 @@ identifiable by known release versions.
 
 A4 validates the frozen engine contract and does not replace independently
 reviewed shipping expectations or physical TUN testing. Obsolete policy tests
-were removed with their implementations; ADR-001 classification input coverage
-retains only historical error fixtures outside shipping targets.
+were removed with their implementations. The ADR-001 classification vectors run
+against the shared Go classifier in the `android/punchbridge` suite.
 
 ## Resolved divergences
 

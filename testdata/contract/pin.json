@@ -14,11 +14,11 @@
         "kotlin",
         "swift"
       ],
-      "local_suites": [
-        "kotlin",
-        "swift"
-      ],
-      "pending_suites": {}
+      "local_suites": [],
+      "pending_suites": {
+        "kotlin": "Android removed its test-only failure classifier: the engine classifies failures through connectcore, and the android/punchbridge Go suite runs these rows. Dropping this suite from the vector file's 'suites' is an upstream change.",
+        "swift": "iOS removed its test-only failure classifier: the engine classifies failures through connectcore, and the android/punchbridge Go suite runs these rows. Dropping this suite from the vector file's 'suites' is an upstream change."
+      }
     },
     "relay_decode.json": {
       "sha256": "d945aff59156eb3e2458e8547074fd5ed3d586f3e8282117f4cb1f445747cfd9",
