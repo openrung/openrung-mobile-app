@@ -1,5 +1,9 @@
 import Foundation
 
+/// How long a test waits for something that must happen. A passing test never waits this long; a
+/// loaded CI simulator can stall for several seconds, which must not read as a failure.
+let testEventTimeout: TimeInterval = 30
+
 final class TestLockedBox<Value>: @unchecked Sendable {
     private let lock = NSLock()
     private var value: Value
@@ -142,7 +146,7 @@ final class BlockingNativeBrokerOperation: NativeBrokerOperation, @unchecked Sen
         condition.unlock()
     }
 
-    func waitUntilStarted(timeout: TimeInterval = 2) -> Bool {
+    func waitUntilStarted(timeout: TimeInterval = testEventTimeout) -> Bool {
         condition.lock()
         defer { condition.unlock() }
         let deadline = Date().addingTimeInterval(timeout)
@@ -158,7 +162,7 @@ final class BlockingNativeBrokerOperation: NativeBrokerOperation, @unchecked Sen
         return storedCloseCount
     }
 
-    func waitUntilClosed(timeout: TimeInterval = 2) -> Bool {
+    func waitUntilClosed(timeout: TimeInterval = testEventTimeout) -> Bool {
         condition.lock()
         defer { condition.unlock() }
         let deadline = Date().addingTimeInterval(timeout)

@@ -32,7 +32,7 @@ final class OpenRungBrokerCoordinatorTests: XCTestCase {
             }
             succeeded.fulfill()
         }
-        await fulfillment(of: [succeeded], timeout: 2)
+        await fulfillment(of: [succeeded], timeout: testEventTimeout)
         XCTAssertEqual(receivedLimit.get(), 5)
         XCTAssertEqual(forwardedVerification.get(), false)
         XCTAssertEqual(factory.makeCount, 1)
@@ -51,7 +51,7 @@ final class OpenRungBrokerCoordinatorTests: XCTestCase {
             }
             invalidFinished.fulfill()
         }
-        await fulfillment(of: [invalidFinished], timeout: 1)
+        await fulfillment(of: [invalidFinished], timeout: testEventTimeout)
         XCTAssertEqual(invalidKind.get(), .validation)
         XCTAssertEqual(factory.makeCount, 1, "invalid limits must not mint an operation")
     }
@@ -110,7 +110,7 @@ final class OpenRungBrokerCoordinatorTests: XCTestCase {
             }
             projected.fulfill()
         }
-        await fulfillment(of: [projected], timeout: 1)
+        await fulfillment(of: [projected], timeout: testEventTimeout)
 
         let json = try XCTUnwrap(projectedJSON.get())
         XCTAssertFalse(json.contains("wss_fronts"))
@@ -138,7 +138,7 @@ final class OpenRungBrokerCoordinatorTests: XCTestCase {
             }
             malformed.fulfill()
         }
-        await fulfillment(of: [malformed], timeout: 1)
+        await fulfillment(of: [malformed], timeout: testEventTimeout)
 
         XCTAssertEqual(malformedFailure.get()?.kind, .decode)
         XCTAssertEqual(
@@ -177,7 +177,7 @@ final class OpenRungBrokerCoordinatorTests: XCTestCase {
             }
             manifestFinished.fulfill()
         }
-        await fulfillment(of: [manifestFinished], timeout: 2)
+        await fulfillment(of: [manifestFinished], timeout: testEventTimeout)
 
         XCTAssertEqual(manifestURL.get(), candidateURL)
         XCTAssertEqual(manifestResult.get()?.bodyJSON, "{\"signed\":\"exact bytes\"}")
@@ -187,7 +187,8 @@ final class OpenRungBrokerCoordinatorTests: XCTestCase {
     }
 
     func testDuplicateActiveRequestIsRejectedWithoutCreatingAnotherOperation() async {
-        let operation = BlockingNativeBrokerOperation()
+        // Close stays blocked until released, so the request is still active for both cancels.
+        let operation = CloseGatedSuccessOperation()
         let factory = TestNativeBrokerFactory(operation: operation)
         let coordinator = OpenRungBrokerRequestCoordinator(operationFactory: factory)
         let firstFailure = TestLockedBox<BrokerNativeFailureKind?>(nil)
@@ -201,7 +202,7 @@ final class OpenRungBrokerCoordinatorTests: XCTestCase {
             }
             firstFinished.fulfill()
         }
-        XCTAssertTrue(operation.waitUntilStarted())
+        XCTAssertTrue(operation.waitUntilCloseStarted())
 
         let duplicateFailure = TestLockedBox<BrokerNativeFailureKind?>(nil)
         let duplicateFinished = expectation(description: "duplicate rejected")
@@ -214,14 +215,15 @@ final class OpenRungBrokerCoordinatorTests: XCTestCase {
             }
             duplicateFinished.fulfill()
         }
-        await fulfillment(of: [duplicateFinished], timeout: 1)
+        await fulfillment(of: [duplicateFinished], timeout: testEventTimeout)
 
         XCTAssertEqual(duplicateFailure.get(), .validation)
         XCTAssertEqual(factory.makeCount, 1)
         XCTAssertEqual(coordinator.activeRequestCountForTesting, 1)
         XCTAssertTrue(coordinator.cancel(requestID: "duplicate"))
         XCTAssertTrue(coordinator.cancel(requestID: "duplicate"), "repeat cancel is idempotent")
-        await fulfillment(of: [firstFinished], timeout: 2)
+        operation.releaseClose()
+        await fulfillment(of: [firstFinished], timeout: testEventTimeout)
         XCTAssertEqual(firstFailure.get(), .cancelled)
         XCTAssertEqual(coordinator.activeRequestCountForTesting, 0)
         XCTAssertFalse(coordinator.cancel(requestID: "duplicate"))
@@ -244,7 +246,7 @@ final class OpenRungBrokerCoordinatorTests: XCTestCase {
             }
             finished.fulfill()
         }
-        await fulfillment(of: [finished], timeout: 1)
+        await fulfillment(of: [finished], timeout: testEventTimeout)
 
         XCTAssertEqual(receivedFailure.get()?.kind, .unavailable)
         XCTAssertEqual(
@@ -275,7 +277,7 @@ final class OpenRungBrokerCoordinatorTests: XCTestCase {
         XCTAssertTrue(coordinator.cancel(requestID: "race"))
         XCTAssertTrue(operation.waitUntilCloseCount(2))
         operation.releaseClose()
-        await fulfillment(of: [finished], timeout: 2)
+        await fulfillment(of: [finished], timeout: testEventTimeout)
 
         XCTAssertEqual(completionKind.get(), .cancelled)
         XCTAssertEqual(coordinator.activeRequestCountForTesting, 0)
@@ -324,7 +326,7 @@ final class OpenRungBrokerCoordinatorTests: XCTestCase {
             }
             rejected.fulfill()
         }
-        await fulfillment(of: [rejected], timeout: 1)
+        await fulfillment(of: [rejected], timeout: testEventTimeout)
         XCTAssertEqual(rejectedKind.get(), .unavailable)
         XCTAssertEqual(factory.makeCount, 2)
     }
@@ -386,19 +388,19 @@ final class OpenRungBrokerCoordinatorTests: XCTestCase {
             }
             independentFinished.fulfill()
         }
-        await fulfillment(of: [independentFinished], timeout: 2)
+        await fulfillment(of: [independentFinished], timeout: testEventTimeout)
 
         XCTAssertTrue(independentSucceeded.get())
         XCTAssertEqual(independent.closeCount, 1)
         XCTAssertEqual(coordinator.activeRequestCountForTesting, 1)
         XCTAssertTrue(coordinator.cancel(requestID: "blocked"))
-        await fulfillment(of: [blockedFinished], timeout: 2)
+        await fulfillment(of: [blockedFinished], timeout: testEventTimeout)
         XCTAssertEqual(coordinator.activeRequestCountForTesting, 0)
         XCTAssertEqual(factory.makeCount, 2)
     }
 
     private func waitUntil(
-        timeout: TimeInterval = 2,
+        timeout: TimeInterval = testEventTimeout,
         condition: @escaping () -> Bool
     ) async -> Bool {
         let deadline = Date().addingTimeInterval(timeout)

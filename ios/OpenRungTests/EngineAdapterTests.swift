@@ -128,9 +128,9 @@ final class EngineAdapterTests: XCTestCase {
             XCTAssertTrue(didClean)
             finished.fulfill()
         }
-        XCTAssertEqual(entered.wait(timeout: .now() + 2), .success)
+        XCTAssertEqual(entered.wait(timeout: .now() + testEventTimeout), .success)
         lock.lock(); cancelled = true; lock.unlock()
-        wait(for: [finished], timeout: 2)
+        wait(for: [finished], timeout: testEventTimeout)
     }
 
     func testNativeProbeFactsRetainFailureTaxonomyWithoutUnlockingLocalFailures() {
