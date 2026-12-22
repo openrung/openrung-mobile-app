@@ -182,7 +182,7 @@ what it exists to catch, so an unreachable upstream fails rather than passing.
 
 The suites that consume them are `__tests__/contract/` (Jest),
 `ContractBrokerFrontsTest` (Android unit tests, run by `android-unit-test.yml`),
-`ContractBrokerFrontsTests` (XCTest, run locally — there is no iOS CI job), and
+`ContractBrokerFrontsTests` (XCTest, run by `ios-unit-test.yml`), and
 the `android/punchbridge` Go suite, which runs the failure-classification rows.
 Each file's `suites` field says which suites the contract expects; `pin.json`
 records which of those this repo runs today and, for any it does not yet, the
