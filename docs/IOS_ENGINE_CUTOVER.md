@@ -131,8 +131,8 @@ npm run transport:check
 
 The Swift A4 runner builds an isolated framework/project and never overwrites
 the release XCFramework. Only the existing network/clock/process seams in a
-temporary copy of the exact tag are exposed; no test API ships. No iOS CI job
-is claimed.
+temporary copy of the exact tag are exposed; no test API ships. No CI job runs
+it.
 
 For an explicitly selected physical iPhone with an already prepared OpenRung
 VPN profile, the opt-in hosted `EngineDeviceTests` scheme uses the signed app

@@ -1,0 +1,33 @@
+name: iOS unit tests
+
+# The hostless OpenRungTests target: Swift logic with fakes. It needs neither the
+# generated Libbox framework nor CocoaPods, so nothing is built or installed first.
+
+on:
+  pull_request:
+    paths:
+      - 'ios/**'
+      - 'testdata/**'
+      - '.github/workflows/ios-unit-test.yml'
+
+permissions:
+  contents: read
+
+# A newer push cancels the run it supersedes.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  ios-unit-tests:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run OpenRungTests on a simulator
+        run: |
+          xcodebuild -version
+          xcodebuild test -project ios/OpenRung.xcodeproj -scheme OpenRungTests \
+            -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
+            -parallel-testing-enabled NO \
+            -derivedDataPath "$RUNNER_TEMP/derived-data"

@@ -32,7 +32,7 @@ final class NativeBrokerTransportTests: XCTestCase {
         } catch {
             XCTAssertTrue(error is CancellationError, "got \(error)")
         }
-        await fulfillment(of: [closed], timeout: 1)
+        await fulfillment(of: [closed], timeout: testEventTimeout)
         XCTAssertEqual(invocationCount.get(), 0, "a pre-cancelled task must not start native work")
         XCTAssertGreaterThanOrEqual(operation.closeCount, 1)
     }
@@ -73,7 +73,7 @@ final class NativeBrokerTransportTests: XCTestCase {
         } catch {
             XCTAssertTrue(error is CancellationError, "got \(error)")
         }
-        await fulfillment(of: [closed], timeout: 1)
+        await fulfillment(of: [closed], timeout: testEventTimeout)
         XCTAssertEqual(invocationCount.get(), 0)
         XCTAssertGreaterThanOrEqual(operation.closeCount, 1)
     }
@@ -348,7 +348,7 @@ final class CloseGatedSuccessOperation: NativeBrokerOperation, @unchecked Sendab
         condition.unlock()
     }
 
-    func waitUntilCloseStarted(timeout: TimeInterval = 2) -> Bool {
+    func waitUntilCloseStarted(timeout: TimeInterval = testEventTimeout) -> Bool {
         condition.lock()
         defer { condition.unlock() }
         let deadline = Date().addingTimeInterval(timeout)
@@ -365,7 +365,7 @@ final class CloseGatedSuccessOperation: NativeBrokerOperation, @unchecked Sendab
         condition.unlock()
     }
 
-    func waitUntilCloseCount(_ count: Int, timeout: TimeInterval = 2) -> Bool {
+    func waitUntilCloseCount(_ count: Int, timeout: TimeInterval = testEventTimeout) -> Bool {
         condition.lock()
         defer { condition.unlock() }
         let deadline = Date().addingTimeInterval(timeout)

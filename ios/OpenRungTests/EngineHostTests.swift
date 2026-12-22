@@ -29,7 +29,7 @@ final class EngineHostTests: XCTestCase {
         host.stop(owner: owner) { stopped.fulfill() }
         // Captured attachment is retired before this event can be delivered.
         dispatcher.onEvent(event(1, "connected"))
-        wait(for: [started, stopped], timeout: 2)
+        wait(for: [started, stopped], timeout: testEventTimeout)
         queue.sync {}
         XCTAssertEqual(calls, 1)
         XCTAssertTrue(owner.events.isEmpty)
@@ -46,7 +46,7 @@ final class EngineHostTests: XCTestCase {
         queue.sync {}; first.network?(wifi); queue.sync {}
         native.onStop = { entered.signal(); release.wait() }
         host.start(owner: second, broker: "two", country: "", relay: "") { _ in }
-        XCTAssertEqual(entered.wait(timeout: .now() + 2), .success)
+        XCTAssertEqual(entered.wait(timeout: .now() + testEventTimeout), .success)
         XCTAssertTrue(host.currentOwner() === first)
         XCTAssertFalse(first.observationClosed)
         release.signal()
@@ -183,7 +183,7 @@ final class EngineHostTests: XCTestCase {
             }
             queue.sync {}
             if failurePoint == "start" { owner.network?(wifi) }
-            wait(for: [completed], timeout: 7)
+            wait(for: [completed], timeout: testEventTimeout)
             queue.sync {}
             XCTAssertNil(host.currentOwner())
         }
@@ -204,12 +204,12 @@ final class EngineHostTests: XCTestCase {
         queue.sync {}; owner.network?(wifi); queue.sync {}
         native.teardownComplete = false
         host.stop(owner: owner) {}
-        wait(for: [completed], timeout: 2)
+        wait(for: [completed], timeout: testEventTimeout)
         queue.sync {}
         let stops = native.stopCalls
         let osStopped = expectation(description: "follow-up OS stop completed")
         host.stop(owner: owner) { osStopped.fulfill() }
-        wait(for: [osStopped], timeout: 2)
+        wait(for: [osStopped], timeout: testEventTimeout)
         queue.sync {}
         XCTAssertEqual(native.stopCalls, stops)
         XCTAssertEqual(owner.notifications, ["stopping", "teardown"])
