@@ -104,6 +104,8 @@ export const zhTW: Partial<Strings> = {
   aboutSupportHeader: '支持我們',
   donateTitle: '捐款',
   donateSubtitle: '幫助這座梯子繼續屹立。捐款將用於 OpenRung 基金會。',
+  mentionTitle: '在 X 上提及我們',
+  mentionSubtitle: '發文提及 @OpenRung，幫助更多人找到我們。',
   aboutLegalHeader: '法律資訊',
   aboutFollowHeader: '關注我們',
 

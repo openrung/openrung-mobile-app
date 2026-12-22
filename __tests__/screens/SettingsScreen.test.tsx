@@ -335,4 +335,25 @@ describe('AboutScreen links', () => {
     openURL.mockRestore();
     await unmount(tree!);
   });
+
+  it('opens an X post that tags OpenRung from the About tab', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    let tree: ReactTestRenderer.ReactTestRenderer | undefined;
+    await ReactTestRenderer.act(async () => {
+      tree = ReactTestRenderer.create(
+        <AboutScreen onOpenLicenses={jest.fn()} />,
+      );
+    });
+
+    await ReactTestRenderer.act(async () => {
+      findButton(tree!, 'Give us a shoutout on X').props.onPress();
+      await Promise.resolve();
+    });
+
+    expect(openURL).toHaveBeenCalledWith(
+      'https://x.com/intent/post?text=%40OpenRung%20',
+    );
+    openURL.mockRestore();
+    await unmount(tree!);
+  });
 });

@@ -53,6 +53,8 @@ export const AppConfig = {
   WEBSITE_URL: 'https://openrung.org/',
   GITHUB_URL: 'https://github.com/openrung',
   X_URL: 'https://x.com/OpenRung',
+  /** Opens X's post composer with our handle already filled in. */
+  X_MENTION_URL: 'https://x.com/intent/post?text=%40OpenRung%20',
   THREADS_URL: 'https://www.threads.com/@openrung',
   BLUESKY_URL: 'https://bsky.app/profile/openrung.bsky.social',
   INSTAGRAM_URL: 'https://www.instagram.com/openrung',
