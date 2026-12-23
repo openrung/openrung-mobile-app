@@ -26,7 +26,7 @@ export function DebugScreen({ onBack }: DebugScreenProps): React.JSX.Element {
   const { state } = useVpnState();
 
   return (
-    <View style={[styles.root, edgePadding(insets, 20)]}>
+    <View style={[styles.root, edgePadding(insets, 8)]}>
       <View style={[styles.content, layout.column]}>
         <ScreenHeader title={s.debugTitle} onBack={onBack} />
 
@@ -48,7 +48,7 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
-    gap: 16,
+    gap: 8,
   },
   console: {
     flex: 1,

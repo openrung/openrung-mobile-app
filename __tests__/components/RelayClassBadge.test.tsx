@@ -43,12 +43,9 @@ beforeEach(() => {
 });
 
 describe('RelayClassBadge', () => {
-  it('renders the upcased class labels in English', async () => {
-    expect(await renderBadgeText('foundation', 'en')).toEqual(['OFFICIAL']);
-    expect(await renderBadgeText('volunteer', 'en')).toEqual(['VOLUNTEER']);
-  });
-
-  it('uppercases with the active locale (Turkish dotted i -> İ, never RESMI)', async () => {
-    expect(await renderBadgeText('foundation', 'tr')).toEqual(['RESMİ']);
+  it('renders the class labels in the active language', async () => {
+    expect(await renderBadgeText('foundation', 'en')).toEqual(['Official']);
+    expect(await renderBadgeText('volunteer', 'en')).toEqual(['Volunteer']);
+    expect(await renderBadgeText('foundation', 'tr')).toEqual(['Resmi']);
   });
 });

@@ -1,57 +1,35 @@
 /**
- * Home screen. The exit-node map IS the screen by default: it fills the
- * entire viewport (running underneath the translucent tab bar) and stays
- * pannable/zoomable, while an edge vignette keeps only the center crisp and
- * dissolves the map into the app background towards every edge. The chrome
- * floats on top:
+ * Home screen: the relay map with the connect panel on it. The map fills the viewport, running
+ * underneath the tab bar, and stays pannable; an edge vignette dissolves it into the background so
+ * the header and the panel stay legible.
  *
- *  - header: OpenRung wordmark (with a blinking terminal cursor) on the left,
- *    the relay-directory status chip on the right, and the localized slogan on
- *    its own line beneath them;
- *  - view toggle: a MAP/LIST segmented pill under the header switches the
- *    directory presentation (persisted, store.homeViewMode). In list mode a
- *    scrollable relay list fills the middle; the map stays mounted beneath it
- *    so toggling back keeps the camera position;
- *  - bottom stack: recents pills + the glass connect card, anchored above the
- *    tab bar.
+ * Choosing where to connect happens in the location list. The panel's location row and the map
+ * markers both open it (a marker opens its own country), so nothing on the map connects or
+ * switches relays by itself: panning with a stray tap must not move a live tunnel. On a phone the
+ * list is a screen of its own; in the wide layout it is docked under the panel.
  *
- * All overlay containers use pointerEvents="box-none" so map gestures pass
- * through everywhere except the actual controls.
+ * All overlay containers use pointerEvents="box-none" so map gestures pass through everywhere
+ * except the actual controls.
  */
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
-import {
-  Animated,
-  Linking,
-  StyleSheet,
-  Text,
-  View,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Linking, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaFrame } from 'react-native-safe-area-context';
 
-import { ConnectCard } from '../components/ConnectCard';
+import { ConnectPanel, type ConnectedRelay } from '../components/ConnectPanel';
 import { EdgeFade } from '../components/EdgeFade';
 import { ExitNodeMap } from '../components/ExitNodeMap';
+import { LocationList, type CountryFocus } from '../components/LocationList';
 import { MapStatusChip } from '../components/MapStatusChip';
-import { RecentsSection } from '../components/RecentsSection';
-import { RelayList } from '../components/RelayList';
 import { UpdateBanner } from '../components/UpdateBanner';
-import { ViewModeToggle } from '../components/ViewModeToggle';
 import { nativeErrorText, resolveLanguage, useLanguage, useStrings } from '../i18n';
 import { homeSidePanelWidth, layout, useTabSceneInsets, useWideLayout } from '../layout';
+import { AUTO_TARGET } from '../model/connectionTarget';
 import { connectedRelayLngLat, sessionRecent } from '../model/exitNode';
 import { pickLocalizedText } from '../model/updateStatus';
-import {
-  hydrateHomeViewMode,
-  refreshDirectory,
-  setHomeViewMode,
-  useAppSelector,
-  type AppState,
-} from '../state/store';
+import { refreshDirectory, useAppSelector, type AppState } from '../state/store';
 import { dismissUpdateBanner, dismissUpdateNotice, openAppUpdate } from '../state/updateCheck';
 import { useVpnActions } from '../state/useVpnState';
-import { monoFont, palette, tokens } from '../theme';
+import { monoFont, palette, tokens, type } from '../theme';
 
 /** Terminal-prompt wordmark: "OpenRung" + blinking block cursor. */
 function Wordmark(): React.JSX.Element {
@@ -96,19 +74,24 @@ function selectMainScreenState(current: AppState) {
     directoryStatus: current.directoryStatus,
     directoryClockSkew: current.directoryClockSkew,
     availableRegions: current.availableRegions,
-    homeViewMode: current.homeViewMode,
+    connectionTarget: current.connectionTarget,
     connectedAtMs: current.connectedAtMs,
     update: current.update,
   };
 }
 
-export function MainScreen(): React.JSX.Element {
+export interface MainScreenProps {
+  /** Opens the location list, on one country when a map marker was tapped. */
+  onOpenLocations: (countryCode: string | null) => void;
+}
+
+export function MainScreen({ onOpenLocations }: MainScreenProps): React.JSX.Element {
   const insets = useTabSceneInsets();
   const wide = useWideLayout();
   const frame = useSafeAreaFrame();
   const s = useStrings();
   const { languageTag } = useLanguage();
-  const { disconnect, prepareAndConnect } = useVpnActions();
+  const { connectTo, disconnect } = useVpnActions();
   const {
     status,
     relayLabel,
@@ -120,79 +103,63 @@ export function MainScreen(): React.JSX.Element {
     directoryStatus,
     directoryClockSkew,
     availableRegions,
-    homeViewMode,
+    connectionTarget,
     connectedAtMs,
     update,
   } = useAppSelector(selectMainScreenState);
   const isConnected = status === 'connected';
-  const isWorking =
-    status === 'preparing' || status === 'connecting' || status === 'disconnecting';
-  const isListMode = homeViewMode === 'list';
   // The flag, the map marker and the camera all come from the recents entry of this session.
   const connectedRecent = isConnected ? sessionRecent(relayName, relayLabel, recents) : null;
-  const relayCountryCode = connectedRecent?.countryCode ?? null;
   const connectedLngLat = useMemo(
     () => connectedRelayLngLat(connectedRecent, availableRegions),
     [connectedRecent, availableRegions],
   );
-  const errorText = nativeErrorText(s, lastError, lastErrorCode);
+  const connectedCountryCode = connectedRecent?.countryCode ?? null;
+  const connectedRelay = useMemo<ConnectedRelay | null>(
+    () =>
+      isConnected
+        ? {
+            name: relayName,
+            location: relayLabel,
+            countryCode: connectedCountryCode,
+            nodeClass: relayClass,
+          }
+        : null,
+    [isConnected, relayName, relayLabel, connectedCountryCode, relayClass],
+  );
   const locale = resolveLanguage(languageTag);
 
-  // Populate the exit-node map directory when the home screen is shown (no-op once loaded)
-  // and restore the persisted map/list presentation.
+  // Populate the map and the location list when the home screen is shown (no-op once loaded).
   useEffect(() => {
     refreshDirectory();
-    hydrateHomeViewMode();
   }, []);
 
   const onToggle = useCallback(() => {
-    if (isConnected || isWorking) {
-      disconnect().catch(() => {
-        // Failures surface through the mirrored native state / debug console.
-      });
+    if (status === 'disconnected' || status === 'failed') {
+      connectTo(connectionTarget);
     } else {
-      // null target country = let the broker pick any relay.
-      prepareAndConnect(null).catch(() => {
-        // Same: connect failures are reported via openrungStateChanged events.
-      });
+      disconnect();
     }
-  }, [isConnected, isWorking, disconnect, prepareAndConnect]);
+  }, [status, connectionTarget, connectTo, disconnect]);
 
-  const onConnectRegion = useCallback(
-    (countryCode: string) => {
-      // Same flow as the button; works even while already connected (switch).
-      prepareAndConnect(countryCode).catch(() => {
-        // Reported via events.
-      });
-    },
-    [prepareAndConnect],
-  );
+  const onUseAutomatic = useCallback(() => connectTo(AUTO_TARGET), [connectTo]);
 
-  const onConnectRelay = useCallback(
-    (relayId: string, countryCode: string) => {
-      // Picked from an expanded multi-relay location in the list: pin that exact relay.
-      prepareAndConnect(countryCode, relayId).catch(() => {
-        // Reported via events.
-      });
-    },
-    [prepareAndConnect],
-  );
-
-  const onRetryDirectory = useCallback(() => {
+  const onRefreshDirectory = useCallback(() => {
     refreshDirectory(true);
   }, []);
 
-  // Recents pin an exact relay, so a pill whose relay has left the broker's list would fail the
-  // connect outright. Hand RecentsSection the ids the directory currently knows so it can drop
-  // those pills — and null while the directory is unloaded/failed, where absence proves nothing
-  // and hiding would empty the row exactly when the network is least reachable.
-  const liveRelayIds = useMemo(
-    () =>
-      directoryStatus === 'loaded'
-        ? new Set(availableRegions.flatMap(region => region.relays.map(relay => relay.id)))
-        : null,
-    [directoryStatus, availableRegions],
+  const [listFocus, setListFocus] = useState<CountryFocus | null>(null);
+  const onRegionPress = useCallback(
+    (countryCode: string) => {
+      if (wide) {
+        setListFocus({ countryCode });
+      } else {
+        onOpenLocations(countryCode);
+      }
+    },
+    [wide, onOpenLocations],
   );
+  const onChangeLocation = useCallback(() => onOpenLocations(null), [onOpenLocations]);
 
   const relayCount = useMemo(
     () => availableRegions.reduce((sum, region) => sum + region.nodeCount, 0),
@@ -215,7 +182,7 @@ export function MainScreen(): React.JSX.Element {
         <MapStatusChip
           directoryStatus={directoryStatus}
           relayCount={relayCount}
-          onRetry={onRetryDirectory}
+          onRetry={onRefreshDirectory}
           style={styles.headerChip}
         />
       </View>
@@ -231,7 +198,7 @@ export function MainScreen(): React.JSX.Element {
       title={s.clockWarningTitle}
       body={s.clockWarningBody}
       dismissLabel={s.clockWarningRetry}
-      onDismiss={onRetryDirectory}
+      onDismiss={onRefreshDirectory}
     />
   ) : update.tier === 'notify' && update.latestVersion != null ? (
     <UpdateBanner
@@ -258,46 +225,30 @@ export function MainScreen(): React.JSX.Element {
     />
   ) : null;
 
-  const recentsSection = (
-    <RecentsSection recents={recents} liveRelayIds={liveRelayIds} onPress={onConnectRelay} />
-  );
-
-  const connectCard = (
-    <ConnectCard
+  const connectPanel = (
+    <ConnectPanel
       status={status}
-      relayName={relayName}
-      relayCountryCode={relayCountryCode}
+      target={connectionTarget}
+      connectedRelay={connectedRelay}
       connectedAtMs={connectedAtMs}
-      errorText={errorText}
-      relayClass={relayClass}
-      isConnected={isConnected}
-      isWorking={isWorking}
+      errorText={nativeErrorText(s, lastError, lastErrorCode)}
+      relayCount={relayCount}
       onToggle={onToggle}
-    />
-  );
-
-  const relayList = (style: StyleProp<ViewStyle>) => (
-    <RelayList
-      regions={availableRegions}
-      directoryStatus={directoryStatus}
-      onRelayPress={onConnectRelay}
-      onRetry={onRetryDirectory}
-      refreshing={directoryStatus === 'loading'}
-      style={style}
+      onChangeLocation={wide ? undefined : onChangeLocation}
+      onUseAutomatic={onUseAutomatic}
     />
   );
 
   const map = (
     <ExitNodeMap
       regions={availableRegions}
-      onRegionPress={onConnectRegion}
+      onRegionPress={onRegionPress}
       connectedLngLat={connectedLngLat}
     />
   );
 
   if (wide) {
-    // Wide windows: the controls dock in a side panel and the map fills the rest, so the
-    // relay list and the map are both on screen and the MAP/LIST toggle has nothing to do.
+    // Wide windows: the panel and the location list dock at the side and the map fills the rest.
     const panelWidth = homeSidePanelWidth(frame.width);
     return (
       <View style={styles.root}>
@@ -312,17 +263,23 @@ export function MainScreen(): React.JSX.Element {
               left: insets.left,
               width: panelWidth,
               paddingTop: insets.top + 24,
-              paddingBottom: insets.bottom + 20,
             },
           ]}
         >
           {header}
           {banner}
-          <View style={styles.sidePanelControls}>
-            {connectCard}
-            {recentsSection}
-          </View>
-          {relayList(styles.sidePanelList)}
+          <View style={styles.sidePanelControls}>{connectPanel}</View>
+          <LocationList
+            regions={availableRegions}
+            directoryStatus={directoryStatus}
+            recents={recents}
+            target={connectionTarget}
+            onSelect={connectTo}
+            onRefresh={onRefreshDirectory}
+            focus={listFocus}
+            style={styles.sidePanelList}
+            contentContainerStyle={{ paddingBottom: insets.bottom + 20 }}
+          />
         </View>
       </View>
     );
@@ -330,14 +287,7 @@ export function MainScreen(): React.JSX.Element {
 
   return (
     <View style={styles.root}>
-      <View
-        style={StyleSheet.absoluteFill}
-        // Hidden from assistive tech while the list covers it (iOS / Android).
-        accessibilityElementsHidden={isListMode}
-        importantForAccessibility={isListMode ? 'no-hide-descendants' : 'auto'}
-      >
-        {map}
-      </View>
+      <View style={StyleSheet.absoluteFill}>{map}</View>
       <EdgeFade />
 
       <View
@@ -356,18 +306,8 @@ export function MainScreen(): React.JSX.Element {
         {header}
         {banner}
 
-        <ViewModeToggle mode={homeViewMode} onChange={setHomeViewMode} style={styles.viewToggle} />
-
-        {isListMode ? (
-          relayList([styles.list, layout.column])
-        ) : (
-          <View style={styles.spacer} pointerEvents="none" />
-        )}
-
-        <View style={[styles.bottomStack, layout.column]} pointerEvents="box-none">
-          {recentsSection}
-          {connectCard}
-        </View>
+        <View style={styles.spacer} pointerEvents="none" />
+        <View style={layout.column}>{connectPanel}</View>
       </View>
     </View>
   );
@@ -394,14 +334,11 @@ const styles = StyleSheet.create({
     borderRightColor: tokens.glassBorder,
   },
   sidePanelControls: {
-    marginTop: 24,
-    gap: 16,
-  },
-  // Sized to its rows, scrolling once they outgrow the panel.
-  sidePanelList: {
-    flexGrow: 0,
-    flexShrink: 1,
     marginTop: 20,
+  },
+  sidePanelList: {
+    flex: 1,
+    marginTop: 12,
   },
   overlay: {
     position: 'absolute',
@@ -442,27 +379,14 @@ const styles = StyleSheet.create({
   // Spans the screen under the header row: the longer translations need the whole width,
   // and wrap onto a second line where even that is not enough.
   slogan: {
+    ...type.rowDetail,
     marginTop: 4,
-    color: palette.dimText,
-    fontFamily: monoFont,
-    fontSize: 11,
-    lineHeight: 16,
-    letterSpacing: 0.3,
+    lineHeight: 19,
   },
   updateBanner: {
     marginTop: 14,
   },
-  viewToggle: {
-    marginTop: 14,
-  },
   spacer: {
     flex: 1,
-  },
-  list: {
-    flex: 1,
-    marginVertical: 14,
-  },
-  bottomStack: {
-    gap: 14,
   },
 });

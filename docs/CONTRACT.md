@@ -325,9 +325,10 @@ serializes with exactly this key order (snake_case): `version`, `enabled`,
   failure). RN also flushes any pending push just before a connect, so a change
   made moments before tapping Connect is applied on that connect.
 
-Native keeps every recent entry; the Recents row decides which are offerable. A pill
+Native keeps every recent entry; the location list decides which are offerable and
+shows the three newest. A recent
 pins its exact `relayId`, and a pinned connect fails outright when the broker no
-longer lists that relay, so TS renders a pill only while its relay is present in the
+longer lists that relay, so TS offers one only while its relay is present in the
 loaded exit-node directory (that directory and the pinned-connect path fetch the same
 `DIRECTORY_RELAY_LIMIT` page and apply the same usability predicate). While the
 directory is unloaded or failed nothing is hidden — absence is not evidence.
@@ -419,6 +420,7 @@ src/
                        #   city/country/country_code/latitude/longitude), isUsable()
     countryGeo.ts      # 51-entry country centroid table
     exitNode.ts        # ExitNodeRegion (country+city marker), DirectoryStatus
+    connectionTarget.ts # what a connect is aimed at: automatic, a country, or one relay
   net/
     brokerClient.ts    # decode native firstReachable relay snapshot
     exitNodeDirectory.ts # groups relays by broker-served geo (no client-side GeoIP)
@@ -428,15 +430,16 @@ src/
   native/
     types.ts, OpenRungVpn.ts, OpenRungBroker.ts, mock.ts
   screens/
-    MainScreen.tsx, SettingsScreen.tsx, DebugScreen.tsx,
-    LicensesScreen.tsx, LicenseTextScreen.tsx
+    MainScreen.tsx, SettingsScreen.tsx, AboutScreen.tsx          # the tabs
+    LocationsScreen.tsx, LanguageScreen.tsx, SplitTunnelingScreen.tsx,
+    DebugScreen.tsx, LicensesScreen.tsx, LicenseTextScreen.tsx   # pushed over them
   components/
-    ExitNodeMap.tsx, MapStatusChip.tsx, RecentsSection.tsx,
-    SettingPanel.tsx, ConsolePanel.tsx, ScreenHeader.tsx
+    ExitNodeMap.tsx, MapStatusChip.tsx, ConnectPanel.tsx, LocationList.tsx,
+    SettingRow.tsx, ToggleSwitch.tsx, ConsolePanel.tsx, ScreenHeader.tsx
   licenses/
     notices.ts         # bundled license text (generated from THIRD_PARTY_NOTICES.md + LICENSE)
-App.tsx                # route enum { MAIN, SETTINGS, DEBUG, LICENSES, LICENSE_TEXT },
-                       # BackHandler mapping, dark StatusBar, SafeArea handling
+App.tsx                # tabs + pushed routes, BackHandler mapping, dark StatusBar,
+                       # SafeArea handling
 ```
 
 Store shape (mirrors `OpenRungUiState`):
@@ -447,6 +450,7 @@ interface AppState {
   brokerUrl: string;                      // fixed to config default (not editable)
   directoryStatus: 'idle' | 'loading' | 'loaded' | 'failed';
   availableRegions: ExitNodeRegion[];
+  connectionTarget: ConnectionTarget;     // session-scoped, starts as automatic
   languageTag: string;                    // '' = system, persisted in AsyncStorage
 }
 ```
@@ -461,25 +465,38 @@ measures the tunnel; the app neither reads nor reports the result.
 
 ## 5. UI fidelity
 
-Terminal-green-on-black, ALL text monospace. Palette (from MainActivity.kt):
+Terminal-green-on-black. Text people read uses the system font; the monospace face
+(Menlo / monospace) is reserved for the wordmark and for machine data: relay names, the
+session clock, versions, endpoints and the debug console. No letter spacing, which would
+break joined scripts. Text roles live in `type` in `src/theme.ts`. Palette (from MainActivity.kt):
 screen `#030604`, panel `#07110B`, border dim green `#294F35`, terminal green
 `#65F58A`, body `#D8FFE0`, dim text `#7DA989`, relay line `#A5F2B5`, connected
 button `#B6F579`, on-green text `#061008`, console error `#FFA0A0`, chip failed
 `#FFC0C0`, chip bg `#07110B` @ 80%, FAB `#0D1C12`/`#65F58A`, marker stroke `#04140A`.
 
-Screens replicate the Compose layout exactly (spacing 16/18/20dp, button 58dp
-r8, map panel r12 border 1, recents cards 140dp r10, FAB bottom-right 20dp,
-footer 12sp centered). Navigation = instant swap on a route enum; hardware back:
-DEBUG→SETTINGS, LICENSES→SETTINGS, LICENSE_TEXT→LICENSES, else exit-default.
-No spinners anywhere — state is communicated by text, exactly like the original.
+**Choosing a location.** The connect button acts on `connectionTarget`, which the panel
+always shows: `auto` (native picks), `country` (any relay there, so native can fall back
+within it) or `relay` (exactly that one). Only the location list changes it: Automatic
+first, then recents, then one row per country whose chevron opens its relays. Picking a
+row connects to it, or switches a live tunnel. A choice lasts for the session and is not
+persisted, and after a failed connect to anything but `auto` the panel offers Automatic.
+Map markers never connect; they open the location list on their country. The widget
+always connects with `auto`.
+
+**Connect panel.** Solid green button only while down; CANCEL while a connect runs; a quiet
+outline for DISCONNECT. The failure text shows only in `failed`.
+
+Pushed screens cover the tab bar. Hardware back: LICENSE_TEXT→LICENSES, any other pushed
+screen→its tab, any tab→Home, else exit-default.
 
 Map: `@maplibre/maplibre-react-native`. Same style JSON ("openrung-neon",
 demotiles vector source, ocean `#030604`, land `#65F58A` @ 0.12, outline @ 0.85
-width 1). Camera fixed: center [116, 18], zoom 2.2, min=max=2.2; rotate/tilt/zoom
-gestures disabled, pan allowed. ShapeSource (one feature per region:
+width 1). Camera opens on center [116, 18], zoom 2.2; pan and pinch-zoom
+(1.2–4.8) allowed, rotate/tilt disabled. With no marker in the opening view it eases to the
+location with the most relays, and while connected to the session's relay. ShapeSource (one feature per region:
 `code`/`name`/`count` props) + halo CircleLayer (r18, opacity 0.18) + core
 CircleLayer (r6, stroke 2 `#04140A`) + count SymbolLayer (11pt, "Open Sans
-Semibold", halo 1.4, offset [0,-1.6]). Tap (hitbox 28) → `connect(code)`.
+Semibold", halo 1.4, offset [0,-1.6]). Tap (hitbox 28) → location list, opened on `code`.
 
 ## 6. Android native
 

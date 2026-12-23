@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { monoFont, palette, tokens } from '../theme';
+import { palette, tokens } from '../theme';
 
 /**
  * Dismissible glass card for the home-screen overlay: the "update available" banner (notify tier)
@@ -71,15 +71,13 @@ const styles = StyleSheet.create({
     borderColor: tokens.working,
   },
   title: {
-    fontFamily: monoFont,
     fontWeight: 'bold',
-    fontSize: 14,
+    fontSize: 16,
   },
   body: {
     color: palette.bodyText,
-    fontFamily: monoFont,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 14,
+    lineHeight: 20,
   },
   actions: {
     flexDirection: 'row',
@@ -97,7 +95,6 @@ const styles = StyleSheet.create({
   },
   primaryLabel: {
     color: palette.onGreenText,
-    fontFamily: monoFont,
     fontWeight: 'bold',
     fontSize: 13,
   },
@@ -106,7 +103,6 @@ const styles = StyleSheet.create({
   },
   dismissLabel: {
     color: palette.dimText,
-    fontFamily: monoFont,
     fontSize: 13,
   },
   pressed: {

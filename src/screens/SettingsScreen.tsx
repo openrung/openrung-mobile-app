@@ -1,61 +1,44 @@
 /**
- * Settings tab. Large title (it's a root tab now — no back arrow), then
- * sectioned panels: GENERAL (language, split tunneling, plus per-platform
- * sharing — Android offline APK, iOS App Store link) and DIAGNOSTICS
- * (speed test link, debug console). The desktop client adds a TUN mode switch
- * where its host offers one, and a LOCAL PROXY section outside TUN mode.
- * Version and licenses live on the About tab. The language
- * picker mirrors the production dropdown semantics with a dark-styled modal
- * list; the speed test row opens an external speed test in the system browser
- * and is enabled only while connected, so it measures the tunnel.
+ * Settings tab: how the connection behaves, the app language, and where to look when something is
+ * wrong. Each row shows its current value, so most questions are answered without opening
+ * anything. The desktop client adds its capture mode and, outside TUN mode, the local proxy.
+ *
+ * Sharing, donating and licenses live on the About tab.
  */
-import React, { useCallback, useState } from 'react';
-import {
-  Alert,
-  Linking,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  Share,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import React, { useCallback } from 'react';
+import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { DesktopProxySection } from '../components/DesktopProxySection';
 import { DesktopTunnelModeSection } from '../components/DesktopTunnelModeSection';
-import { SettingPanel } from '../components/SettingPanel';
-import { APP_VERSION, AppConfig } from '../config';
-import { languageOptions, useLanguage, useStrings } from '../i18n';
-import { edgePadding, layout, useTabSceneColumns } from '../layout';
 import {
-  apkShareErrorCode,
-  isApkShareAvailable,
-  shareInstalledApk,
-} from '../native/OpenRungApkShare';
+  ConsoleIcon,
+  GaugeIcon,
+  GlobeIcon,
+  HelpIcon,
+  SplitIcon,
+  UpdateIcon,
+} from '../components/Icons';
+import { RowGroup, SettingRow } from '../components/SettingRow';
+import { APP_VERSION, AppConfig } from '../config';
+import { languageOptions, useLanguage } from '../i18n';
+import { edgePadding, layout, useTabSceneColumns } from '../layout';
 import { OpenRungDesktop } from '../native/OpenRungDesktop';
 import { useAppSelector } from '../state/store';
 import { openAppUpdate } from '../state/updateCheck';
-import { monoFont, palette, tokens } from '../theme';
+import { palette, type } from '../theme';
 
 export interface SettingsScreenProps {
   onOpenDebug: () => void;
+  onOpenLanguage: () => void;
   onOpenSplitTunneling: () => void;
 }
 
-/**
- * iOS counterpart of Android's offline APK sharing: nothing to link natively — the App Store
- * link just goes to the system share sheet. Hidden until APP_STORE_URL is configured.
- */
-const isAppStoreShareAvailable =
-  Platform.OS === 'ios' && AppConfig.APP_STORE_URL.length > 0;
-
 export function SettingsScreen({
   onOpenDebug,
+  onOpenLanguage,
   onOpenSplitTunneling,
 }: SettingsScreenProps): React.JSX.Element {
-  const s = useStrings();
+  const { strings: s, languageTag } = useLanguage();
   const { insets, twoColumns, contentWidth, columnWidth } = useTabSceneColumns();
   const columnStyle = { width: columnWidth };
   // Selectors, not the whole store: on iOS this scene stays mounted behind the other tabs, so
@@ -65,153 +48,95 @@ export function SettingsScreen({
     current => current.native.status === 'disconnected' || current.native.status === 'failed',
   );
   const update = useAppSelector(current => current.update);
-  const splitTunnel = useAppSelector(current => current.splitTunnel);
+  const splitTunnelOn = useAppSelector(current => current.splitTunnel.enabled);
 
-  const onShareApk = useCallback(() => {
-    shareInstalledApk(s.shareApkTitle).catch(error => {
-      const message =
-        apkShareErrorCode(error) === 'E_SPLIT_APK_INSTALL'
-          ? s.shareApkSplitInstallError
-          : s.shareApkErrorBody;
-      Alert.alert(s.shareApkErrorTitle, message);
-    });
-  }, [s]);
+  const language = languageOptions.find(option => option.tag === languageTag) ?? languageOptions[0];
 
-  const onShareAppStore = useCallback(() => {
-    Share.share(
-      { message: s.shareAppStoreMessage, url: AppConfig.APP_STORE_URL },
-      { subject: s.shareAppStoreTitle },
-    ).catch(() => {
-      Alert.alert(s.shareAppStoreErrorTitle, s.shareAppStoreErrorBody);
-    });
-  }, [s]);
-
-  const onOpenSpeedTest = useCallback(() => {
-    Linking.openURL(AppConfig.SPEED_TEST_URL).catch(() => {
+  const openUrl = useCallback((url: string) => {
+    Linking.openURL(url).catch(() => {
       // Best-effort: ignore devices without a browser handler.
     });
   }, []);
 
   return (
-    <ScrollView style={styles.root} contentContainerStyle={edgePadding(insets, 24)}>
+    <ScrollView style={styles.root} contentContainerStyle={edgePadding(insets, 20)}>
       <View style={[styles.content, { width: contentWidth }]}>
-        <Text style={styles.title}>{s.settingsTitle}</Text>
+        <Text style={type.screenTitle} accessibilityRole="header">
+          {s.settingsTitle}
+        </Text>
+
+        {update.tier !== 'none' && update.latestVersion != null ? (
+          // Passive update row: present at every tier above 'none'. For 'available' (routine
+          // releases, and the ceiling for unsigned manifests) it is the ONLY update UI.
+          <RowGroup>
+            <SettingRow
+              icon={UpdateIcon}
+              title={s.updateSettingTitle}
+              subtitle={s.updateSettingSubtitle(APP_VERSION, update.latestVersion)}
+              onPress={openAppUpdate}
+              external
+            />
+          </RowGroup>
+        ) : null}
 
         <View style={[styles.sections, twoColumns && layout.twoColumns]}>
-          <View style={[styles.sectionColumn, columnStyle]}>
-            <Text style={styles.sectionHeader}>{s.settingsGeneralHeader.toUpperCase()}</Text>
-            {update.tier !== 'none' && update.latestVersion != null ? (
-              // Passive update row: present at every tier above 'none' — for 'available' (routine
-              // releases, and the ceiling for unsigned manifests) it is the ONLY update UI.
-              <SettingPanel
-                title={s.updateSettingTitle}
-                subtitle={s.updateSettingSubtitle(APP_VERSION, update.latestVersion)}
-                onPress={openAppUpdate}
+          <View style={[styles.sections, columnStyle]}>
+            <RowGroup header={s.settingsConnectionHeader}>
+              <SettingRow
+                icon={SplitIcon}
+                title={s.splitTunnelSettingTitle}
+                subtitle={
+                  splitTunnelOn ? s.splitTunnelSettingSubtitleOn : s.splitTunnelSettingSubtitleOff
+                }
+                onPress={onOpenSplitTunneling}
               />
-            ) : null}
-            <SettingPanel
-              title={s.languageSettingTitle}
-              subtitle={s.languageSettingSubtitle}
-              trailing={<LanguagePicker />}
-            />
-            <SettingPanel
-              title={s.splitTunnelSettingTitle}
-              subtitle={
-                splitTunnel.enabled
-                  ? s.splitTunnelSettingSubtitleOn
-                  : s.splitTunnelSettingSubtitleOff
-              }
-              onPress={onOpenSplitTunneling}
-            />
-            {isApkShareAvailable ? (
-              <SettingPanel
-                title={s.shareApkTitle}
-                subtitle={s.shareApkSubtitle}
-                onPress={onShareApk}
+              <SettingRow
+                icon={GaugeIcon}
+                title={s.speedTestSettingTitle}
+                // Only while connected, so the page measures the tunnel.
+                subtitle={isConnected ? s.speedTestSettingSubtitle : s.speedTestRequiresConnection}
+                onPress={() => openUrl(AppConfig.SPEED_TEST_URL)}
+                disabled={!isConnected}
+                external
               />
-            ) : null}
-            {isAppStoreShareAvailable ? (
-              <SettingPanel
-                title={s.shareAppStoreTitle}
-                subtitle={s.shareAppStoreSubtitle}
-                onPress={onShareAppStore}
-              />
-            ) : null}
+            </RowGroup>
             {OpenRungDesktop != null ? (
               <DesktopTunnelModeSection desktop={OpenRungDesktop} isIdle={isIdle}>
-                <Text style={styles.sectionHeader}>{s.desktopProxyHeader.toUpperCase()}</Text>
-                <DesktopProxySection desktop={OpenRungDesktop} isConnected={isConnected} />
+                <RowGroup header={s.desktopProxyHeader}>
+                  <DesktopProxySection desktop={OpenRungDesktop} isConnected={isConnected} />
+                </RowGroup>
               </DesktopTunnelModeSection>
             ) : null}
           </View>
-          <View style={[styles.sectionColumn, columnStyle]}>
-            <Text style={styles.sectionHeader}>{s.settingsDiagnosticsHeader.toUpperCase()}</Text>
-            <SettingPanel
-              title={s.speedTestSettingTitle}
-              subtitle={
-                isConnected ? s.speedTestSettingSubtitle : s.speedTestRequiresConnection
-              }
-              onPress={onOpenSpeedTest}
-              disabled={!isConnected}
-            />
-            <SettingPanel
-              title={s.debugSettingTitle}
-              subtitle={s.debugSettingSubtitle}
-              onPress={onOpenDebug}
-            />
+
+          <View style={[styles.sections, columnStyle]}>
+            <RowGroup header={s.settingsGeneralHeader}>
+              <SettingRow
+                icon={GlobeIcon}
+                title={s.languageSettingTitle}
+                value={language.nativeName ?? language.label(s)}
+                onPress={onOpenLanguage}
+              />
+            </RowGroup>
+            <RowGroup header={s.settingsHelpHeader}>
+              <SettingRow
+                icon={HelpIcon}
+                title={s.helpFaqTitle}
+                subtitle={s.helpFaqSubtitle}
+                onPress={() => openUrl(AppConfig.FAQ_URL)}
+                external
+              />
+              <SettingRow
+                icon={ConsoleIcon}
+                title={s.debugTitle}
+                subtitle={s.debugSettingSubtitle}
+                onPress={onOpenDebug}
+              />
+            </RowGroup>
           </View>
         </View>
       </View>
     </ScrollView>
-  );
-}
-
-/**
- * Trailing language picker: a text button showing the current selection that
- * opens a dark-styled modal list of the 10 production language options
- * (system default + 9 languages). Selection persists via the i18n layer.
- */
-function LanguagePicker(): React.JSX.Element {
-  const { strings, languageTag, setLanguage } = useLanguage();
-  const [open, setOpen] = useState(false);
-
-  const selected =
-    languageOptions.find(option => option.tag === languageTag) ?? languageOptions[0];
-
-  return (
-    <>
-      <Pressable
-        onPress={() => setOpen(true)}
-        style={styles.languageButton}
-        accessibilityRole="button"
-      >
-        <Text style={styles.languageButtonLabel}>{selected.label(strings)}</Text>
-      </Pressable>
-      <Modal
-        visible={open}
-        transparent
-        animationType="none"
-        onRequestClose={() => setOpen(false)}
-      >
-        <Pressable style={styles.modalBackdrop} onPress={() => setOpen(false)}>
-          <View style={styles.modalMenu}>
-            {languageOptions.map(option => (
-              <Pressable
-                key={option.tag === '' ? 'system' : option.tag}
-                onPress={() => {
-                  setLanguage(option.tag);
-                  setOpen(false);
-                }}
-                style={({ pressed }) => [styles.modalItem, pressed && styles.modalItemPressed]}
-                accessibilityRole="button"
-              >
-                <Text style={styles.modalItemLabel}>{option.label(strings)}</Text>
-              </Pressable>
-            ))}
-          </View>
-        </Pressable>
-      </Modal>
-    </>
   );
 }
 
@@ -221,65 +146,10 @@ const styles = StyleSheet.create({
     backgroundColor: palette.screen,
   },
   content: {
-    gap: 14,
+    gap: 24,
     alignSelf: 'center',
   },
   sections: {
-    gap: 14,
-  },
-  sectionColumn: {
-    gap: 14,
-  },
-  title: {
-    color: palette.terminalGreen,
-    fontFamily: monoFont,
-    fontWeight: 'bold',
-    fontSize: 26,
-    marginBottom: 6,
-  },
-  sectionHeader: {
-    color: palette.dimText,
-    fontFamily: monoFont,
-    fontWeight: 'bold',
-    fontSize: 11,
-    letterSpacing: 1.5,
-    marginTop: 8,
-  },
-  // Material TextButton-ish: label-only button, terminal green mono.
-  languageButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  languageButtonLabel: {
-    color: palette.terminalGreen,
-    fontFamily: monoFont,
-    fontSize: 14,
-  },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  modalMenu: {
-    minWidth: 220,
-    borderRadius: tokens.radiusSm,
-    backgroundColor: palette.panel,
-    borderWidth: 1,
-    borderColor: palette.borderDim,
-    paddingVertical: 8,
-    overflow: 'hidden',
-  },
-  modalItem: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  modalItemPressed: {
-    backgroundColor: palette.fabBackground,
-  },
-  modalItemLabel: {
-    color: palette.bodyText,
-    fontFamily: monoFont,
-    fontSize: 14,
+    gap: 24,
   },
 });

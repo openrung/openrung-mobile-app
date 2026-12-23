@@ -51,18 +51,16 @@ import { AppConfig } from '../../src/config';
 import { deviceRegion } from '../../src/model/splitTunnelDefaults';
 import { OpenRungVpn } from '../../src/native/OpenRungVpn';
 import {
-  HOME_VIEW_MODE_STORAGE_KEY,
   SPLIT_TUNNEL_APPS_STORAGE_KEY,
   SPLIT_TUNNEL_STORAGE_KEY,
   applyNativeState,
   getSnapshot,
-  hydrateHomeViewMode,
   initializeSplitTunnel,
   flushSplitTunnelPush,
   refreshDirectory,
   refreshSplitTunnelRegion,
   resetStoreForTests,
-  setHomeViewMode,
+  setConnectionTarget,
   setSplitTunnel,
 } from '../../src/state/store';
 import type { NativeVpnState } from '../../src/native/types';
@@ -227,31 +225,14 @@ describe('refreshDirectory', () => {
   });
 });
 
-describe('homeViewMode', () => {
-  beforeEach(async () => {
-    await AsyncStorage.removeItem(HOME_VIEW_MODE_STORAGE_KEY);
-  });
-
-  it('defaults to the map presentation', () => {
-    expect(getSnapshot().homeViewMode).toBe('map');
-  });
-
-  it('setHomeViewMode updates the state and persists the selection', async () => {
-    setHomeViewMode('list');
-    expect(getSnapshot().homeViewMode).toBe('list');
-    expect(await AsyncStorage.getItem(HOME_VIEW_MODE_STORAGE_KEY)).toBe('list');
-  });
-
-  it('hydrates a persisted selection', async () => {
-    await AsyncStorage.setItem(HOME_VIEW_MODE_STORAGE_KEY, 'list');
-    await hydrateHomeViewMode();
-    expect(getSnapshot().homeViewMode).toBe('list');
-  });
-
-  it('ignores unknown persisted values', async () => {
-    await AsyncStorage.setItem(HOME_VIEW_MODE_STORAGE_KEY, 'globe');
-    await hydrateHomeViewMode();
-    expect(getSnapshot().homeViewMode).toBe('map');
+describe('connectionTarget', () => {
+  it('starts automatic and keeps a choice for the session', () => {
+    expect(getSnapshot().connectionTarget).toEqual({ kind: 'auto' });
+    const japan = { kind: 'country', countryCode: 'JP', countryName: 'Japan' } as const;
+    setConnectionTarget(japan);
+    expect(getSnapshot().connectionTarget).toEqual(japan);
+    // Not persisted: a location that stopped working must not outlive the launch.
+    expect(AsyncStorage.setItem).not.toHaveBeenCalled();
   });
 });
 

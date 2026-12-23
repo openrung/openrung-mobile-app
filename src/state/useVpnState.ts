@@ -1,32 +1,24 @@
-import { useCallback, useEffect } from 'react';
+import { useEffect } from 'react';
 import { AppConfig } from '../config';
 import {
   OpenRungVpn,
   subscribeConnectRequests,
   subscribeVpnState,
 } from '../native/OpenRungVpn';
+import { AUTO_TARGET, type ConnectionTarget } from '../model/connectionTarget';
 import {
   applyNativeState,
   flushSplitTunnelPush,
   getAppState,
+  setConnectionTarget,
   useAppState,
 } from './store';
 import type { AppState } from './store';
 
 export interface VpnActions {
-  /**
-   * Start (or switch) the tunnel; country: ISO alpha-2 or omitted/null = broker picks.
-   * relayId: connect to that exact broker relay (takes precedence over country).
-   */
-  connect: (country?: string | null, relayId?: string | null) => Promise<void>;
-  disconnect: () => Promise<void>;
-  /**
-   * Mirrors production `beginConnect`: request OS consent via prepare(), then start the tunnel.
-   * Production proceeds with the start on ANY return from the consent flow (a declined dialog
-   * simply makes the service fail and the status comes back through the store), so the prepare
-   * result/failure is deliberately not gated on.
-   */
-  prepareAndConnect: (country?: string | null, relayId?: string | null) => Promise<void>;
+  /** Makes `target` the current choice and connects (or switches) to it. */
+  connectTo: (target: ConnectionTarget) => void;
+  disconnect: () => void;
 }
 
 interface VpnStateHook extends VpnActions {
@@ -48,19 +40,6 @@ interface VpnStateHook extends VpnActions {
 let nativeStateWired = false;
 
 /**
- * Start (or switch) the tunnel; country: ISO alpha-2 or null = broker picks. relayId: connect to
- * that exact broker relay (takes precedence over country). Module-level so the widget handoff and
- * the hook below share one path.
- */
-async function connectVpn(country: string | null, relayId: string | null): Promise<void> {
-  // Persist any just-changed split-tunnel config before the native connect reads its snapshot,
-  // so a setting flipped moments before tapping Connect takes effect this session. No-op when
-  // no push is pending, so the normal connect path is unaffected.
-  await flushSplitTunnelPush();
-  return OpenRungVpn.connect(AppConfig.DEFAULT_BROKER_URL, country, relayId);
-}
-
-/**
  * Mirrors production `beginConnect`: request OS consent via prepare(), then start the tunnel.
  * Production proceeds with the start on ANY return from the consent flow (a declined dialog
  * simply makes the service fail and the status comes back through the store), so the prepare
@@ -75,8 +54,31 @@ async function prepareAndConnectVpn(
   } catch {
     // See doc comment: production starts the service on any consent-flow return.
   }
-  await connectVpn(country, relayId);
+  // Persist any just-changed split-tunnel config before the native connect reads its snapshot,
+  // so a setting flipped moments before tapping Connect takes effect this session. No-op when
+  // no push is pending, so the normal connect path is unaffected.
+  await flushSplitTunnelPush();
+  await OpenRungVpn.connect(AppConfig.DEFAULT_BROKER_URL, country, relayId);
 }
+
+/** Module-level so the widget handoff and the hook below share one path. */
+function connectTo(target: ConnectionTarget): void {
+  setConnectionTarget(target);
+  prepareAndConnectVpn(
+    target.kind === 'auto' ? null : target.countryCode,
+    target.kind === 'relay' ? target.relayId : null,
+  ).catch(() => {
+    // Failures surface through the mirrored native state, like any other connect.
+  });
+}
+
+function disconnect(): void {
+  OpenRungVpn.disconnect().catch(() => {
+    // Same: reported through the native state and the debug console.
+  });
+}
+
+const ACTIONS: VpnActions = { connectTo, disconnect };
 
 function ensureNativeStateWired(): void {
   if (nativeStateWired) {
@@ -94,9 +96,7 @@ function ensureNativeStateWired(): void {
     if (status !== 'disconnected' && status !== 'failed') {
       return;
     }
-    prepareAndConnectVpn(null, null).catch(() => {
-      // Failures surface through the mirrored native state like any other connect.
-    });
+    connectTo(AUTO_TARGET);
   });
   let receivedEvent = false;
   subscribeVpnState(nativeState => {
@@ -124,21 +124,7 @@ export function useVpnActions(): VpnActions {
     ensureNativeStateWired();
   }, []);
 
-  const connect = useCallback(
-    (country?: string | null, relayId?: string | null) =>
-      connectVpn(country ?? null, relayId ?? null),
-    [],
-  );
-
-  const disconnect = useCallback(() => OpenRungVpn.disconnect(), []);
-
-  const prepareAndConnect = useCallback(
-    (country?: string | null, relayId?: string | null) =>
-      prepareAndConnectVpn(country ?? null, relayId ?? null),
-    [],
-  );
-
-  return { connect, disconnect, prepareAndConnect };
+  return ACTIONS;
 }
 
 /**

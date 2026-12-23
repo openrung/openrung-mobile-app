@@ -1,16 +1,13 @@
 /**
- * Tiny boxed relay-class label: "OFFICIAL" in terminal green for foundation
- * relays, "VOLUNTEER" in orange for volunteer relays. Rendered right-aligned in
- * the relay list's per-relay rows and in the connect card's status row while
- * connected. Text-only inside a 1px box, per the terminal UI language
- * (contract §5: monospace everywhere, state communicated by text).
+ * Tiny boxed relay-class label: "Official" in green for Foundation relays, "Volunteer" in orange.
+ * Shown on every row that names a relay and in the connect panel while connected.
  */
 import React from 'react';
 import { StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 
-import { resolveLanguage, useLanguage } from '../i18n';
+import { useStrings } from '../i18n';
 import type { RelayNodeClass } from '../model/exitNode';
-import { monoFont, palette, tokens } from '../theme';
+import { palette, tokens } from '../theme';
 
 export interface RelayClassBadgeProps {
   nodeClass: RelayNodeClass;
@@ -18,18 +15,13 @@ export interface RelayClassBadgeProps {
 }
 
 export function RelayClassBadge({ nodeClass, style }: RelayClassBadgeProps): React.JSX.Element {
-  const { strings, languageTag } = useLanguage();
+  const s = useStrings();
   const official = nodeClass === 'foundation';
-  const label = official ? strings.relayClassOfficial : strings.relayClassVolunteer;
+  const label = official ? s.relayClassOfficial : s.relayClassVolunteer;
   return (
     <View style={[styles.badge, official ? styles.badgeOfficial : styles.badgeVolunteer, style]}>
-      {/* Locale-aware uppercasing (Turkish i -> İ, not I); screen readers get the
-          natural-case word rather than the all-caps render form. */}
-      <Text
-        style={[styles.label, official ? styles.labelOfficial : styles.labelVolunteer]}
-        accessibilityLabel={label}
-      >
-        {label.toLocaleUpperCase(resolveLanguage(languageTag))}
+      <Text style={[styles.label, official ? styles.labelOfficial : styles.labelVolunteer]}>
+        {label}
       </Text>
     </View>
   );
@@ -52,10 +44,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(245, 165, 101, 0.10)',
   },
   label: {
-    fontFamily: monoFont,
-    fontSize: 9,
-    fontWeight: 'bold',
-    letterSpacing: 1.2,
+    fontSize: 11,
+    fontWeight: '600',
   },
   labelOfficial: {
     color: palette.terminalGreen,

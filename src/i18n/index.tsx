@@ -43,19 +43,21 @@ const OVERRIDES: Record<SupportedTag, Partial<Strings>> = {
 interface LanguageOption {
   tag: '' | SupportedTag;
   label: (strings: Strings) => string;
+  /** The language's name for itself; absent for "System default". */
+  nativeName?: string;
 }
 
 export const languageOptions: LanguageOption[] = [
   { tag: '', label: strings => strings.languageSystem },
-  { tag: 'en', label: strings => strings.languageEnglish },
-  { tag: 'zh-CN', label: strings => strings.languageSimplifiedChinese },
-  { tag: 'zh-TW', label: strings => strings.languageTraditionalChinese },
-  { tag: 'fa', label: strings => strings.languagePersian },
-  { tag: 'ru', label: strings => strings.languageRussian },
-  { tag: 'ar', label: strings => strings.languageArabic },
-  { tag: 'tr', label: strings => strings.languageTurkish },
-  { tag: 'vi', label: strings => strings.languageVietnamese },
-  { tag: 'my', label: strings => strings.languageBurmese },
+  { tag: 'en', label: strings => strings.languageEnglish, nativeName: 'English' },
+  { tag: 'zh-CN', label: strings => strings.languageSimplifiedChinese, nativeName: '简体中文' },
+  { tag: 'zh-TW', label: strings => strings.languageTraditionalChinese, nativeName: '繁體中文' },
+  { tag: 'fa', label: strings => strings.languagePersian, nativeName: 'فارسی' },
+  { tag: 'ru', label: strings => strings.languageRussian, nativeName: 'Русский' },
+  { tag: 'ar', label: strings => strings.languageArabic, nativeName: 'العربية' },
+  { tag: 'tr', label: strings => strings.languageTurkish, nativeName: 'Türkçe' },
+  { tag: 'vi', label: strings => strings.languageVietnamese, nativeName: 'Tiếng Việt' },
+  { tag: 'my', label: strings => strings.languageBurmese, nativeName: 'မြန်မာ' },
 ];
 
 /** Best-effort system locale via Intl (Hermes ships Intl on both platforms); fallback 'en'. */

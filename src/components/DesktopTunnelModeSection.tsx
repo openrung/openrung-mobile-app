@@ -15,8 +15,9 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useStrings } from '../i18n';
 import type { DesktopTunnelMode, OpenRungDesktopModule } from '../native/OpenRungDesktop';
-import { SettingPanel } from './SettingPanel';
-import { TerminalSwitch } from './TerminalSwitch';
+import { MonitorIcon } from './Icons';
+import { RowGroup, SettingRow } from './SettingRow';
+import { ToggleSwitch } from './ToggleSwitch';
 
 export interface DesktopTunnelModeSectionProps {
   desktop: OpenRungDesktopModule;
@@ -102,11 +103,21 @@ export function DesktopTunnelModeSection({
   return (
     <>
       {info?.available === true ? (
-        <SettingPanel
-          title={s.desktopTunModeTitle}
-          subtitle={subtitle}
-          trailing={<TerminalSwitch value={tunOn} onChange={onChange} disabled={!isIdle || busy} />}
-        />
+        <RowGroup>
+          <SettingRow
+            icon={MonitorIcon}
+            title={s.desktopTunModeTitle}
+            subtitle={subtitle}
+            trailing={
+              <ToggleSwitch
+                label={s.desktopTunModeTitle}
+                value={tunOn}
+                onChange={onChange}
+                disabled={!isIdle || busy}
+              />
+            }
+          />
+        </RowGroup>
       ) : null}
       {tunOn ? null : children}
     </>

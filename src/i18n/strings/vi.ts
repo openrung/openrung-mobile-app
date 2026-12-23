@@ -11,8 +11,6 @@ export const vi: Partial<Strings> = {
   settingsTitle: 'Cài đặt',
   backContentDescription: 'Quay lại',
   languageSettingTitle: 'Ngôn ngữ',
-  languageSettingSubtitle:
-    'Dùng ngôn ngữ hệ thống hoặc chọn ngôn ngữ cho OpenRung.',
   languageSystem: 'Mặc định hệ thống',
   languageEnglish: 'English',
   languageSimplifiedChinese: '简体中文',
@@ -34,19 +32,15 @@ export const vi: Partial<Strings> = {
   tabHome: 'Trang chủ',
   tabSettings: 'Cài đặt',
   tabAbout: 'Về chúng tôi',
-  aboutTitle: 'Về chúng tôi',
-  relayAuto: 'tự động chọn relay',
   widgetStatusDisconnected: 'Chưa\nkết nối',
   widgetName: 'Kết nối nhanh',
   widgetDescription:
     'Kết nối tới relay được chọn tự động ngay từ màn hình chính.',
-  relayClassOfficial: 'chính thức',
-  relayClassVolunteer: 'tình nguyện',
+  relayClassOfficial: 'Chính thức',
+  relayClassVolunteer: 'Tình nguyện',
   settingsGeneralHeader: 'Chung',
-  settingsDiagnosticsHeader: 'Chẩn đoán',
 
   // Content description (open action).
-  openContentDescription: 'Mở',
 
   // Speed test link (settings).
   speedTestSettingTitle: 'Kiểm tra tốc độ',
@@ -56,32 +50,26 @@ export const vi: Partial<Strings> = {
   // Map and list views (exit nodes).
   mapContentDescription:
     'Bản đồ các nút thoát khả dụng khắp khu vực Châu Á - Thái Bình Dương',
-  mapLoading: 'đang định vị các nút thoát khả dụng…',
-  mapFailed: 'không tải được các nút thoát — nhấn để thử lại',
+  mapLoading: 'Đang định vị các nút thoát khả dụng…',
+  mapFailed: 'Không tải được các nút thoát — nhấn để thử lại',
   mapRelaysOnline: (count: number) => `${count} relay trực tuyến`,
-  mapNoNodes: 'hiện không có nút thoát nào khả dụng',
+  mapNoNodes: 'Hiện không có nút thoát nào khả dụng',
   recentsLabel: 'Gần đây',
-  viewToggleMap: 'Bản đồ',
-  viewToggleList: 'Danh sách',
   listContentDescription: 'Danh sách các nút thoát khả dụng',
   listRelayCount: (count: number) =>
     count === 1 ? '1 relay' : `${count} relay`,
 
   // Debug console (diagnostics).
-  debugSettingTitle: 'Gỡ lỗi',
   debugSettingSubtitle: 'Bảng điều khiển kết nối và chẩn đoán.',
   debugTitle: 'Bảng điều khiển gỡ lỗi',
 
   // Open-source licenses.
   licensesSettingTitle: 'Giấy phép nguồn mở',
-  licensesSettingSubtitle: 'Giấy phép và ghi công cho phần mềm đi kèm.',
   licensesTitle: 'Giấy phép nguồn mở',
   licensesIntro:
     'OpenRung là phần mềm tự do được cấp phép theo GPL-3.0-or-later vì nó liên kết sing-box. Toàn bộ mã nguồn tương ứng của bản dựng này có sẵn tại liên kết bên dưới.',
   licensesSourceTitle: 'Mã nguồn',
   privacyPolicyTitle: 'Chính sách quyền riêng tư',
-  privacyPolicySubtitle:
-    'Cách OpenRung xử lý dữ liệu chẩn đoán và thông tin cá nhân.',
   licensesFullTextTitle: 'Toàn văn giấy phép',
   licensesFullTextSubtitle: 'GNU GPL-3.0 và thông báo của bên thứ ba.',
   licensesComponentsHeader: 'Thành phần',
@@ -103,7 +91,6 @@ export const vi: Partial<Strings> = {
     'Không thể chia sẻ liên kết App Store. Hãy thử lại.',
 
   // Home overlay and about screen.
-  homeTagline: 'mạng lưới relay',
   homeSlogan: 'Truy cập internet là một quyền,\nkhông phải đặc ân',
   aboutMissionLead:
     'Chúng tôi tin rằng truy cập internet là một quyền, không phải đặc ân',
@@ -141,15 +128,15 @@ export const vi: Partial<Strings> = {
   splitTunnelAppsSubtitle: (count: number) =>
     `${count} ứng dụng không đi qua VPN.`,
   splitTunnelAppPickerTitle: 'Ứng dụng đi vòng',
-  splitTunnelAppPickerLoading: 'đang tải các ứng dụng đã cài…',
-  splitTunnelAppPickerEmpty: 'không tìm thấy ứng dụng khởi chạy được.',
+  splitTunnelAppPickerLoading: 'Đang tải các ứng dụng đã cài…',
+  splitTunnelAppPickerEmpty: 'Không tìm thấy ứng dụng khởi chạy được.',
   splitTunnelAppPickerClose: 'ĐÓNG',
   splitTunnelApplyHint:
-    'thay đổi áp dụng ngay; đường hầm sẽ kết nối lại trong vài giây.',
+    'Thay đổi áp dụng ngay; đường hầm sẽ kết nối lại trong vài giây.',
   splitTunnelResetHint:
-    'các thiết lập sẵn cho Iran và Trung Quốc sẽ đặt lại khi bạn mở lại ứng dụng.',
+    'Các thiết lập sẵn cho Iran và Trung Quốc sẽ đặt lại khi bạn mở lại ứng dụng.',
   splitTunnelResetHintWithApps:
-    'các thiết lập sẵn cho Iran và Trung Quốc sẽ đặt lại khi bạn mở lại ứng dụng; các ứng dụng được bỏ qua vẫn được giữ.',
+    'Các thiết lập sẵn cho Iran và Trung Quốc sẽ đặt lại khi bạn mở lại ứng dụng; các ứng dụng được bỏ qua vẫn được giữ.',
 
   // --- In-app update check (manifest banner / blocking screen / broadcast notice) ---
   updateRequiredTitle: 'Cần cập nhật',
@@ -195,4 +182,24 @@ export const vi: Partial<Strings> = {
   desktopTunModeRequiresDisconnect: 'Ngắt kết nối để đổi chế độ.',
   actionCopy: 'Sao chép',
   actionCopied: 'Đã sao chép',
+  // Connect panel and location list.
+  actionCancel: 'HỦY',
+  connectFailedTitle: 'Không thể kết nối',
+  connectingHint: 'Đang tìm relay hoạt động…',
+  connectingSlowHint: 'Vẫn đang thử. Có thể mất một phút.',
+  locationsTitle: 'Vị trí',
+  locationAutomatic: 'Tự động',
+  locationAutomaticHint: 'Chọn relay tốt nhất cho bạn',
+  locationAnyRelay: 'Bất kỳ relay nào đang có',
+  locationUseAutomatic: 'Chuyển sang tự động',
+  locationChange: 'Đổi vị trí',
+  locationsAllHeader: 'Tất cả vị trí',
+  locationsRefresh: 'Làm mới',
+  locationsShowRelays: 'Chọn một relay cụ thể',
+  // Settings and About rows.
+  settingsConnectionHeader: 'Kết nối',
+  settingsHelpHeader: 'Trợ giúp',
+  helpFaqTitle: 'Trợ giúp và câu hỏi thường gặp',
+  helpFaqSubtitle: 'Mở openrung.org trong trình duyệt',
+  aboutReadMore: 'Đọc câu chuyện của chúng tôi',
 };

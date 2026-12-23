@@ -13,7 +13,7 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   },
 }));
 
-import { exitNodeFeatures } from '../../src/components/ExitNodeMap';
+import { exitNodeFeatures, idleCenter } from '../../src/components/ExitNodeMap';
 import type { ExitNodeRegion } from '../../src/model/exitNode';
 
 const REGIONS: ExitNodeRegion[] = [
@@ -67,5 +67,25 @@ describe('exitNodeFeatures', () => {
     // No code: a tap on it connects nowhere. No count or label text.
     expect(features[2].properties).toEqual({ count: '', label: '', connected: true });
     expect(features[2].geometry.coordinates).toEqual([8.68, 50.11]);
+  });
+});
+
+describe('idleCenter', () => {
+  const away = (longitude: number, latitude: number, nodeCount: number): ExitNodeRegion => ({
+    ...REGIONS[0],
+    longitude,
+    latitude,
+    nodeCount,
+  });
+
+  it('stays while there is nothing to show or a marker is already in view', () => {
+    expect(idleCenter([])).toBeNull();
+    expect(idleCenter([away(11.07, 49.45, 15), ...REGIONS])).toBeNull();
+  });
+
+  it('moves to the location with the most relays when none is in view', () => {
+    expect(idleCenter([away(-118.2, 34, 1), away(11.07, 49.45, 15), away(24.9, 60.2, 2)])).toEqual([
+      11.07, 49.45,
+    ]);
   });
 });

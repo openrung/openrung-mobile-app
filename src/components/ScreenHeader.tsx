@@ -1,13 +1,10 @@
-/**
- * Shared sub-screen header: back arrow + 8dp spacer + bold 22sp title.
- * Mirrors the header row used by every non-MAIN screen in the production
- * Android app (IconButton with AutoMirrored ArrowBack, terminal-green tint).
- */
+/** Header of the screens pushed over the tabs: a back button and the title. */
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useStrings } from '../i18n';
-import { monoFont, palette } from '../theme';
+import { palette, tokens, type } from '../theme';
+import { BackIcon } from './Icons';
 
 export interface ScreenHeaderProps {
   title: string;
@@ -20,15 +17,15 @@ export function ScreenHeader({ title, onBack }: ScreenHeaderProps): React.JSX.El
     <View style={styles.row}>
       <Pressable
         onPress={onBack}
-        style={styles.backButton}
+        style={({ pressed }) => [styles.backButton, pressed && styles.backButtonPressed]}
         accessibilityRole="button"
         accessibilityLabel={s.backContentDescription}
-        hitSlop={4}
       >
-        <Text style={styles.backIcon}>←</Text>
+        <BackIcon color={palette.terminalGreen} size={24} strokeWidth={2.2} />
       </Pressable>
-      <View style={styles.spacer} />
-      <Text style={styles.title}>{title}</Text>
+      <Text style={styles.title} accessibilityRole="header">
+        {title}
+      </Text>
     </View>
   );
 }
@@ -37,26 +34,22 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 6,
+    // The arrow, not its touch target, lines up with the content below.
+    marginLeft: -12,
   },
-  // Production uses a 48dp Material IconButton.
   backButton: {
     width: 48,
     height: 48,
     alignItems: 'center',
     justifyContent: 'center',
+    borderRadius: tokens.radiusMd,
   },
-  backIcon: {
-    color: palette.terminalGreen,
-    fontFamily: monoFont,
-    fontSize: 22,
-  },
-  spacer: {
-    width: 8,
+  backButtonPressed: {
+    backgroundColor: tokens.rowPressed,
   },
   title: {
-    color: palette.terminalGreen,
-    fontFamily: monoFont,
-    fontWeight: 'bold',
-    fontSize: 22,
+    ...type.headline,
+    flex: 1,
   },
 });

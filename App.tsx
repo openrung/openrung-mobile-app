@@ -1,6 +1,7 @@
 /**
  * OpenRung mobile app root. Three bottom tabs (Home / Settings / About us)
- * over a plain state machine — no nav library, screens swap instantly.
+ * over a plain state machine — no nav library. Tabs swap instantly; pushed
+ * screens fade in.
  *
  * iOS renders the tabs through the system TabView (NativeTabs), so the bar is
  * the real native one — Liquid Glass on iOS 26+ — and the native tab
@@ -9,16 +10,14 @@
  * underneath the other tabs so the MapLibre view keeps its camera/tiles, and
  * Settings/About render as opaque overlays above it.
  *
- * On every platform, deep screens (debug console, split tunneling, licenses,
- * license full text) push over everything including the tab bar, with
- * hardware back (Escape in the desktop client) mapped exactly like their
- * in-header back arrows:
- * LICENSE_TEXT -> LICENSES -> ABOUT, DEBUG -> SETTINGS,
- * SPLIT_TUNNELING -> SETTINGS, any tab -> HOME, HOME -> system default
- * (exit).
+ * On every platform, deep screens (locations, language, split tunneling, debug
+ * console, licenses, license full text) push over everything including the tab
+ * bar, with hardware back (Escape in the desktop client) mapped exactly like
+ * their in-header back arrows: LICENSE_TEXT -> LICENSES, every other one ->
+ * the tab it was opened from, any tab -> HOME, HOME -> system default (exit).
  */
-import React, { useCallback, useEffect, useState } from 'react';
-import { AppState, NativeModules, Platform, StatusBar, StyleSheet, View } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, AppState, NativeModules, Platform, StatusBar, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { NativeTabs } from './src/components/NativeTabs';
@@ -27,8 +26,10 @@ import { LanguageProvider } from './src/i18n';
 import { subscribeBackPress } from './src/native/backPress';
 import { AboutScreen } from './src/screens/AboutScreen';
 import { DebugScreen } from './src/screens/DebugScreen';
+import { LanguageScreen } from './src/screens/LanguageScreen';
 import { LicenseTextScreen } from './src/screens/LicenseTextScreen';
 import { LicensesScreen } from './src/screens/LicensesScreen';
+import { LocationsScreen } from './src/screens/LocationsScreen';
 import { MainScreen } from './src/screens/MainScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { SplitTunnelingScreen } from './src/screens/SplitTunnelingScreen';
@@ -42,7 +43,14 @@ import { startUpdateCheck } from './src/state/updateCheck';
 import { palette } from './src/theme';
 
 /** Screens pushed over the tabs (each has its own back arrow). */
-type SubRoute = 'DEBUG' | 'SPLIT_TUNNELING' | 'LICENSES' | 'LICENSE_TEXT' | null;
+type SubRoute =
+  | 'LOCATIONS'
+  | 'LANGUAGE'
+  | 'SPLIT_TUNNELING'
+  | 'DEBUG'
+  | 'LICENSES'
+  | 'LICENSE_TEXT'
+  | null;
 
 function App(): React.JSX.Element {
   // Kick off the fail-open update check (hydrate + throttled fetch + foreground re-checks).
@@ -81,6 +89,8 @@ function App(): React.JSX.Element {
 function AppRoutes(): React.JSX.Element {
   const [tab, setTab] = useState<AppTab>('home');
   const [subRoute, setSubRoute] = useState<SubRoute>(null);
+  /** The country LOCATIONS opens on: the tapped map marker's, or null for the top of the list. */
+  const [locationsCountry, setLocationsCountry] = useState<string | null>(null);
   // Selector, not the whole store: AppRoutes sits above every screen, so re-rendering it on
   // each native event (log lines during connect) would cascade through the entire tree.
   const update = useAppSelector(current => current.update);
@@ -112,18 +122,30 @@ function AppRoutes(): React.JSX.Element {
     setTab(next);
   }, []);
 
+  const onOpenLocations = useCallback((countryCode: string | null) => {
+    setLocationsCountry(countryCode);
+    setSubRoute('LOCATIONS');
+  }, []);
+  const closeSubRoute = useCallback(() => setSubRoute(null), []);
+
   let subScreen: React.JSX.Element | null = null;
   switch (subRoute) {
+    case 'LOCATIONS':
+      subScreen = <LocationsScreen countryCode={locationsCountry} onBack={closeSubRoute} />;
+      break;
+    case 'LANGUAGE':
+      subScreen = <LanguageScreen onBack={closeSubRoute} />;
+      break;
     case 'DEBUG':
-      subScreen = <DebugScreen onBack={() => setSubRoute(null)} />;
+      subScreen = <DebugScreen onBack={closeSubRoute} />;
       break;
     case 'SPLIT_TUNNELING':
-      subScreen = <SplitTunnelingScreen onBack={() => setSubRoute(null)} />;
+      subScreen = <SplitTunnelingScreen onBack={closeSubRoute} />;
       break;
     case 'LICENSES':
       subScreen = (
         <LicensesScreen
-          onBack={() => setSubRoute(null)}
+          onBack={closeSubRoute}
           onOpenFullText={() => setSubRoute('LICENSE_TEXT')}
         />
       );
@@ -135,22 +157,28 @@ function AppRoutes(): React.JSX.Element {
       break;
   }
 
+  const renderTab = useCallback(
+    (scene: AppTab): React.JSX.Element => {
+      switch (scene) {
+        case 'home':
+          return <MainScreen onOpenLocations={onOpenLocations} />;
+        case 'settings':
+          return (
+            <SettingsScreen
+              onOpenDebug={() => setSubRoute('DEBUG')}
+              onOpenLanguage={() => setSubRoute('LANGUAGE')}
+              onOpenSplitTunneling={() => setSubRoute('SPLIT_TUNNELING')}
+            />
+          );
+        case 'about':
+          return <AboutScreen onOpenLicenses={() => setSubRoute('LICENSES')} />;
+      }
+    },
+    [onOpenLocations],
+  );
   const renderScene = useCallback(
-    (scene: AppTab): React.JSX.Element => (
-      <View style={styles.scene}>
-        {scene === 'home' ? (
-          <MainScreen />
-        ) : scene === 'settings' ? (
-          <SettingsScreen
-            onOpenDebug={() => setSubRoute('DEBUG')}
-            onOpenSplitTunneling={() => setSubRoute('SPLIT_TUNNELING')}
-          />
-        ) : (
-          <AboutScreen onOpenLicenses={() => setSubRoute('LICENSES')} />
-        )}
-      </View>
-    ),
-    [],
+    (scene: AppTab): React.JSX.Element => <View style={styles.scene}>{renderTab(scene)}</View>,
+    [renderTab],
   );
 
   return (
@@ -160,24 +188,12 @@ function AppRoutes(): React.JSX.Element {
       ) : (
         <>
           {/* Home stays mounted so the map keeps its camera and loaded tiles. */}
-          <MainScreen />
-          {tab === 'settings' ? (
-            <View style={styles.tabOverlay}>
-              <SettingsScreen
-                onOpenDebug={() => setSubRoute('DEBUG')}
-                onOpenSplitTunneling={() => setSubRoute('SPLIT_TUNNELING')}
-              />
-            </View>
-          ) : null}
-          {tab === 'about' ? (
-            <View style={styles.tabOverlay}>
-              <AboutScreen onOpenLicenses={() => setSubRoute('LICENSES')} />
-            </View>
-          ) : null}
+          {renderTab('home')}
+          {tab !== 'home' ? <View style={styles.tabOverlay}>{renderTab(tab)}</View> : null}
           <TabBar active={tab} onSelect={onSelectTab} />
         </>
       )}
-      {subScreen != null ? <View style={styles.subOverlay}>{subScreen}</View> : null}
+      {subScreen != null ? <PushedScreen key={subRoute}>{subScreen}</PushedScreen> : null}
       {update.tier === 'blocked' ? (
         // Verified-manifest kill switch: covers everything including the tab bar. Hardware back
         // keeps its normal behaviour underneath (worst case it exits the app — that's not a
@@ -187,6 +203,25 @@ function AppRoutes(): React.JSX.Element {
         </View>
       ) : null}
     </View>
+  );
+}
+
+/** A screen over the tabs. It fades in quickly, so the jump away from the map is not a flash. */
+function PushedScreen({ children }: { children: React.ReactNode }): React.JSX.Element {
+  const opacity = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const animation = Animated.timing(opacity, {
+      toValue: 1,
+      duration: 140,
+      useNativeDriver: true,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [opacity]);
+  return (
+    <Animated.View style={[styles.subOverlay, { opacity }]} accessibilityViewIsModal>
+      {children}
+    </Animated.View>
   );
 }
 

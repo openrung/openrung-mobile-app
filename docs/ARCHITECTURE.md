@@ -496,17 +496,17 @@ template app target plus the `PacketTunnel` app-extension target);
 
 ## UI fidelity (§5)
 
-Terminal-green-on-black, all text monospace (Menlo on iOS, monospace on
-Android), no spinners anywhere — state is communicated by text, exactly like
-the original. The palette, spacing, map style ("openrung-neon" over MapLibre
-demotiles) reuses the production Compose UI's palette and marker design; the
+Terminal-green-on-black, with the system font for reading and the monospace face
+for the wordmark, relay names, versions and the console. The map style
+("openrung-neon" over MapLibre demotiles) reuses the production Compose UI's
+palette and marker design; the
 redesigned shell renders the map full-screen behind an edge vignette, with a
-glass connect card and a Home / Settings / About us tab bar on top. Base hex
+glass connect panel and a Home / Settings / About us tab bar on top. Base hex
 values live in §5 of the contract.
 
 Navigation state lives in `App.tsx`: Home / Settings / About tabs plus pushed
-Debug / Split tunneling / Licenses / License text screens, with hardware-back
-mapping. iOS renders tabs with the system TabView through
+Locations / Language / Split tunneling / Debug / Licenses / License text screens,
+with hardware-back mapping. iOS renders tabs with the system TabView through
 `react-native-bottom-tabs` (`NativeTabs.tsx`); Android uses the custom JS
 `TabBar`. Both preserve the home map across tab switches. Pushed screens cover
 the tabs, and the update-required screen overlays the full app when needed.
@@ -519,8 +519,8 @@ columns are capped at `tokens.contentMaxWidth` on regular-width windows such as
 iPad and the iPhone Duo inner display. About and Settings use two columns when
 the scene has enough usable width, and stack their sections in narrower windows.
 From 880 points wide (`useWideLayout`), the JS `TabBar` runs as a navigation
-rail on the left edge, and Home docks its header, connect card, recents and
-relay list in a side panel beside the map, without the MAP/LIST toggle. This is
+rail on the left edge, and Home docks its header, connect panel and location
+list in a side panel beside the map. This is
 the desktop client's normal window; iOS keeps its system tab bar there.
 
 ## Known limitations (§8)
