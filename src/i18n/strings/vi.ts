@@ -4,6 +4,7 @@ import type { Strings } from './en';
 export const vi: Partial<Strings> = {
   appName: 'OpenRung',
   actionConnect: 'KẾT NỐI',
+  actionConnectAutomatically: 'KẾT NỐI TỰ ĐỘNG',
   actionDisconnect: 'NGẮT KẾT NỐI',
   readyLog: 'sẵn sàng. nhấn kết nối để định tuyến qua relay.',
   logLineFormat: (line: string) => `> ${line}`,
@@ -171,6 +172,10 @@ export const vi: Partial<Strings> = {
   errorAccessDenied:
     'Quyền truy cập của thiết bị này đã bị vô hiệu hóa nên không thể kết nối. Hãy liên hệ bộ phận hỗ trợ OpenRung.',
   errorEnrollmentRefused: 'Đăng ký thất bại. Hãy ngắt các VPN khác và thử lại.',
+  errorRelayUnreachable:
+    'Mạng này không tới được relay đó. Hãy kết nối tự động hoặc chọn relay khác.',
+  errorCountryUnreachable:
+    'Mạng này không tới được relay ở quốc gia đó. Hãy kết nối tự động hoặc chọn quốc gia khác.',
   clockWarningTitle: 'Hãy kiểm tra ngày giờ trên thiết bị',
   clockWarningBody:
     'Ngày giờ trên thiết bị này có vẻ không đúng, điều này có thể khiến OpenRung không kết nối được. Hãy bật tự động đặt ngày giờ trong phần cài đặt của thiết bị rồi thử lại.',

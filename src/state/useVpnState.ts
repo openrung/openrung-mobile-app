@@ -1,5 +1,6 @@
 import { useCallback, useEffect } from 'react';
 import { AppConfig } from '../config';
+import { connectTargetOf } from '../model/connectTarget';
 import {
   OpenRungVpn,
   subscribeConnectRequests,
@@ -9,6 +10,7 @@ import {
   applyNativeState,
   flushSplitTunnelPush,
   getAppState,
+  noteConnectRequest,
   useAppState,
 } from './store';
 import type { AppState } from './store';
@@ -70,6 +72,8 @@ async function prepareAndConnectVpn(
   country: string | null,
   relayId: string | null,
 ): Promise<void> {
+  // Before prepare(): native may already report 'preparing' while the consent flow runs.
+  noteConnectRequest(connectTargetOf(country, relayId));
   try {
     await OpenRungVpn.prepare();
   } catch {
@@ -125,12 +129,17 @@ export function useVpnActions(): VpnActions {
   }, []);
 
   const connect = useCallback(
-    (country?: string | null, relayId?: string | null) =>
-      connectVpn(country ?? null, relayId ?? null),
+    (country?: string | null, relayId?: string | null) => {
+      noteConnectRequest(connectTargetOf(country ?? null, relayId ?? null));
+      return connectVpn(country ?? null, relayId ?? null);
+    },
     [],
   );
 
-  const disconnect = useCallback(() => OpenRungVpn.disconnect(), []);
+  const disconnect = useCallback(() => {
+    noteConnectRequest(null);
+    return OpenRungVpn.disconnect();
+  }, []);
 
   const prepareAndConnect = useCallback(
     (country?: string | null, relayId?: string | null) =>

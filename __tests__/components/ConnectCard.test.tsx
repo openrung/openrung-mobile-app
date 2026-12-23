@@ -24,6 +24,7 @@ async function renderTexts(props: Partial<ConnectCardProps> = {}): Promise<strin
         relayCountryCode={null}
         connectedAtMs={null}
         errorText={null}
+        offerAutomatic={false}
         relayClass={null}
         isConnected
         isWorking={false}
@@ -99,6 +100,15 @@ describe('ConnectCard', () => {
     expect(retrying).not.toContain('! no relay reachable');
   });
 
+  it('offers the automatic choice after a picked relay failed, and only while failed', async () => {
+    const base = { relayName: null, isConnected: false, offerAutomatic: true } as const;
+    expect(await renderTexts({ ...base, status: 'failed' })).toContain('CONNECT AUTOMATICALLY');
+    expect(await renderTexts({ ...base, status: 'failed', offerAutomatic: false })).toContain(
+      'CONNECT',
+    );
+    expect(await renderTexts({ ...base, status: 'disconnected' })).toContain('CONNECT');
+  });
+
   it('shows the relay-class badge while connected: foundation renders OFFICIAL', async () => {
     const text = await renderTexts({ relayClass: 'foundation' });
     expect(text).toContain('proud-falcon');
@@ -135,6 +145,7 @@ describe('ConnectCard', () => {
       relayCountryCode: null,
       connectedAtMs: null,
       errorText: null,
+      offerAutomatic: false,
       relayClass: null,
       isConnected: false,
       isWorking: false,

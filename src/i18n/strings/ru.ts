@@ -4,6 +4,7 @@ import type { Strings } from './en';
 export const ru: Partial<Strings> = {
   appName: 'OpenRung',
   actionConnect: 'ПОДКЛЮЧИТЬ',
+  actionConnectAutomatically: 'АВТОПОДКЛЮЧЕНИЕ',
   actionDisconnect: 'ОТКЛЮЧИТЬ',
   readyLog: 'готово. нажмите «подключить», чтобы пройти через ретранслятор.',
   logLineFormat: (line: string) => `> ${line}`,
@@ -175,6 +176,10 @@ export const ru: Partial<Strings> = {
     'Доступ для этого устройства отключён, подключение невозможно. Обратитесь в поддержку OpenRung.',
   errorEnrollmentRefused:
     'Ошибка регистрации. Отключите другие VPN и повторите.',
+  errorRelayUnreachable:
+    'Это реле недоступно из вашей сети. Подключитесь автоматически или выберите другое.',
+  errorCountryUnreachable:
+    'Реле в этой стране недоступны из вашей сети. Подключитесь автоматически или выберите другую.',
   clockWarningTitle: 'Проверьте дату и время на устройстве',
   clockWarningBody:
     'Дата и время на этом устройстве, похоже, установлены неверно, из-за этого OpenRung может не подключаться. Включите автоматическую установку даты и времени в настройках устройства и повторите попытку.',

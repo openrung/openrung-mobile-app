@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useRef, useSyncExternalStore } from 'react';
 import { AppConfig } from '../config';
 import type { DirectoryStatus, ExitNodeRegion, HomeViewMode } from '../model/exitNode';
+import type { ConnectTarget } from '../model/connectTarget';
 import { bypassCountriesForRegion, deviceRegion } from '../model/splitTunnelDefaults';
 import { INITIAL_UPDATE_UI, type UpdateUiState } from '../model/updateStatus';
 import { firstReachable } from '../net/brokerClient';
@@ -33,6 +34,9 @@ export interface SplitTunnelState {
 
 export interface AppState {
   native: NativeVpnState; // mirrored from native
+  /** What the current (or last) connect was asked for. Native does not report it, so it is
+   *  'auto' for a connect this app process did not start (a widget, or before a restart). */
+  connectTarget: ConnectTarget;
   brokerUrl: string; // fixed to config default (not editable)
   directoryStatus: DirectoryStatus;
   /** The last directory load points at a wrong device clock, so the home screen asks the user
@@ -119,6 +123,7 @@ function initialSplitTunnel(): SplitTunnelState {
 function initialState(): AppState {
   return {
     native: INITIAL_NATIVE_STATE,
+    connectTarget: 'auto',
     brokerUrl: AppConfig.DEFAULT_BROKER_URL,
     directoryStatus: 'idle',
     directoryClockSkew: false,
@@ -308,6 +313,33 @@ function stabilizedNative(previous: NativeVpnState, next: NativeVpnState): Nativ
   return { ...next, logLines, recents };
 }
 
+/** The target of the connect this app asked for, until it connects, fails or is called off. Kept
+ *  that long because native may pass through 'disconnected' on the way (iOS, or a relay switch). */
+let requestedTarget: ConnectTarget | null = null;
+
+/** Notes what the connect about to be dispatched is for (null: called off). It reaches
+ *  `connectTarget` when native starts connecting, so a failure still on screen keeps its own. */
+export function noteConnectRequest(target: ConnectTarget | null): void {
+  requestedTarget = target;
+}
+
+function nextConnectTarget(previous: AppState, native: NativeVpnState): ConnectTarget {
+  const { status } = native;
+  if (status !== 'preparing' && status !== 'connecting') {
+    if (status !== previous.native.status && (status === 'connected' || status === 'failed')) {
+      requestedTarget = null;
+    }
+    return previous.connectTarget;
+  }
+  if (requestedTarget != null) {
+    return requestedTarget;
+  }
+  // Started from idle without a request from here: a widget, which never names a target. Any
+  // other move into these states is the same connect going on (its next stage, or a recovery).
+  const idle = previous.native.status === 'disconnected' || previous.native.status === 'failed';
+  return idle ? 'auto' : previous.connectTarget;
+}
+
 /** Mirrors a `NativeVpnState` (from getState() or an openrungStateChanged event) into the store. */
 export function applyNativeState(native: NativeVpnState): void {
   // A stale native binary (built before relayClass existed) omits the field, and the bridge
@@ -326,10 +358,15 @@ export function applyNativeState(native: NativeVpnState): void {
       : null;
   const stabilized = stabilizedNative(state.native, { ...native, relayClass, lastErrorCode });
   const connectedAtMs = nextConnectedAtMs(state, stabilized);
-  if (stabilized === state.native && connectedAtMs === state.connectedAtMs) {
+  const connectTarget = nextConnectTarget(state, stabilized);
+  if (
+    stabilized === state.native &&
+    connectedAtMs === state.connectedAtMs &&
+    connectTarget === state.connectTarget
+  ) {
     return; // content-identical event — nothing to publish
   }
-  setState({ ...state, native: stabilized, connectedAtMs });
+  setState({ ...state, native: stabilized, connectedAtMs, connectTarget });
 }
 
 /**
@@ -678,6 +715,7 @@ export function applyUpdateUiState(update: UpdateUiState): void {
 
 /** Test-only: resets the store to its initial state (and cancels any pending native push). */
 export function resetStoreForTests(): void {
+  requestedTarget = null;
   directoryGeneration++;
   splitTunnelInitialized = false;
   splitTunnelAppsSettled = false;

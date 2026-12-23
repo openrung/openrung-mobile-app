@@ -4,6 +4,7 @@ import type { Strings } from './en';
 export const zhTW: Partial<Strings> = {
   appName: 'OpenRung',
   actionConnect: '連線',
+  actionConnectAutomatically: '自動連線',
   actionDisconnect: '中斷連線',
   readyLog: '就緒。點選「連線」即可透過中繼路由。',
   logLineFormat: (line: string) => `> ${line}`,
@@ -155,6 +156,10 @@ export const zhTW: Partial<Strings> = {
   errorAccessDenied:
     '此裝置的存取權限已被停用，無法連線。請聯絡 OpenRung 支援。',
   errorEnrollmentRefused: '註冊失敗。請中斷其他 VPN 後重試。',
+  errorRelayUnreachable:
+    '目前的網路無法連線到你選擇的中繼。請使用自動連線，或選擇其他中繼。',
+  errorCountryUnreachable:
+    '目前的網路無法連線到該國家或地區的中繼。請使用自動連線，或選擇其他國家或地區。',
   clockWarningTitle: '請檢查裝置的日期與時間',
   clockWarningBody:
     '此裝置的日期與時間似乎不正確，這可能導致 OpenRung 無法連線。請在裝置設定中開啟自動設定日期與時間，然後重試。',

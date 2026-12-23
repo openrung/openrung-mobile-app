@@ -4,6 +4,7 @@ import type { Strings } from './en';
 export const zhCN: Partial<Strings> = {
   appName: 'OpenRung',
   actionConnect: '连接',
+  actionConnectAutomatically: '自动连接',
   actionDisconnect: '断开连接',
   readyLog: '就绪。点按"连接"即可通过中继路由。',
   logLineFormat: (line: string) => `> ${line}`,
@@ -163,6 +164,10 @@ export const zhCN: Partial<Strings> = {
   errorAccessDenied:
     '此设备的访问权限已被停用，无法连接。请联系 OpenRung 支持。',
   errorEnrollmentRefused: '注册失败。请断开其他 VPN 后重试。',
+  errorRelayUnreachable:
+    '当前网络无法连接到你选择的中继。请使用自动连接，或选择其他中继。',
+  errorCountryUnreachable:
+    '当前网络无法连接到该国家或地区的中继。请使用自动连接，或选择其他国家或地区。',
   clockWarningTitle: '请检查设备的日期和时间',
   clockWarningBody:
     '此设备的日期和时间似乎不正确，这可能导致 OpenRung 无法连接。请在设备设置中开启自动设置日期和时间，然后重试。',

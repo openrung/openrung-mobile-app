@@ -4,6 +4,7 @@ import type { Strings } from './en';
 export const fa: Partial<Strings> = {
   appName: 'OpenRung',
   actionConnect: 'اتصال',
+  actionConnectAutomatically: 'اتصال خودکار',
   actionDisconnect: 'قطع اتصال',
   readyLog: 'آماده است. برای عبور از رله، روی اتصال ضربه بزنید.',
   logLineFormat: (line: string) => `> ${line}`,
@@ -175,6 +176,10 @@ export const fa: Partial<Strings> = {
     'دسترسی این دستگاه غیرفعال شده است و نمی‌تواند وصل شود. با پشتیبانی OpenRung تماس بگیرید.',
   errorEnrollmentRefused:
     'ثبت ناموفق بود. VPNهای دیگر را قطع کنید و دوباره تلاش کنید.',
+  errorRelayUnreachable:
+    'از این شبکه نمی‌توان به رله‌ای که انتخاب کرده‌اید وصل شد. خودکار وصل شوید یا رلهٔ دیگری انتخاب کنید.',
+  errorCountryUnreachable:
+    'از این شبکه نمی‌توان به رله‌ای در آن کشور وصل شد. خودکار وصل شوید یا کشور دیگری انتخاب کنید.',
   clockWarningTitle: 'تاریخ و ساعت دستگاه را بررسی کنید',
   clockWarningBody:
     'تاریخ و ساعت این دستگاه نادرست به نظر می‌رسد و این می‌تواند مانع اتصال OpenRung شود. تنظیم خودکار تاریخ و ساعت را در تنظیمات دستگاه روشن کنید و دوباره تلاش کنید.',

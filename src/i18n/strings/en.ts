@@ -9,6 +9,7 @@
 export const en = {
   appName: 'OpenRung',
   actionConnect: 'CONNECT',
+  actionConnectAutomatically: 'CONNECT AUTOMATICALLY',
   actionDisconnect: 'DISCONNECT',
   readyLog: 'ready. tap connect to route through a relay.',
   logLineFormat: (line: string) => `> ${line}`,
@@ -169,6 +170,11 @@ export const en = {
   // Replaces the native lastError when lastErrorCode is 'enrollment_refused' (see nativeErrorText).
   errorEnrollmentRefused:
     'Registration failed. Disconnect other VPNs and retry.',
+  // A picked relay or country that failed (see unreachableTarget).
+  errorRelayUnreachable:
+    'Cannot reach that relay from this network. Connect automatically or pick another.',
+  errorCountryUnreachable:
+    'Cannot reach a relay in that country from this network. Connect automatically or pick another.',
   // Home-screen warning when the device clock looks wrong (see AppState.directoryClockSkew);
   // the body also replaces the native lastError when lastErrorCode is 'clock_skew'.
   clockWarningTitle: "Check your device's date and time",

@@ -4,6 +4,7 @@ import type { Strings } from './en';
 export const ar: Partial<Strings> = {
   appName: 'OpenRung',
   actionConnect: 'اتصال',
+  actionConnectAutomatically: 'اتصال تلقائي',
   actionDisconnect: 'قطع الاتصال',
   readyLog: 'جاهز. اضغط على «اتصال» للتوجيه عبر مُرحّل.',
   logLineFormat: (line: string) => `> ${line}`,
@@ -168,6 +169,10 @@ export const ar: Partial<Strings> = {
   errorAccessDenied:
     'تم تعطيل وصول هذا الجهاز، لذا لا يمكنه الاتصال. تواصل مع دعم OpenRung.',
   errorEnrollmentRefused: 'فشل التسجيل. افصل شبكات VPN الأخرى وأعد المحاولة.',
+  errorRelayUnreachable:
+    'تعذّر الوصول إلى المرحّل الذي اخترته من هذه الشبكة. اتصل تلقائيًا أو اختر مرحّلًا آخر.',
+  errorCountryUnreachable:
+    'تعذّر الوصول إلى مرحّل في ذلك البلد من هذه الشبكة. اتصل تلقائيًا أو اختر بلدًا آخر.',
   clockWarningTitle: 'تحقّق من التاريخ والوقت على جهازك',
   clockWarningBody:
     'يبدو أن التاريخ والوقت على هذا الجهاز غير صحيحين، وقد يمنع ذلك OpenRung من الاتصال. فعّل الضبط التلقائي للتاريخ والوقت في إعدادات الجهاز ثم أعد المحاولة.',

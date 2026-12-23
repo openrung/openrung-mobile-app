@@ -58,6 +58,7 @@ import {
   getSnapshot,
   hydrateHomeViewMode,
   initializeSplitTunnel,
+  noteConnectRequest,
   flushSplitTunnelPush,
   refreshDirectory,
   refreshSplitTunnelRegion,
@@ -770,5 +771,67 @@ describe('applyNativeState lastErrorCode mirroring', () => {
     expect(getSnapshot().native.lastErrorCode).toBeNull();
     applyNativeState(failed({ lastErrorCode: 'rate_limited' as unknown as 'access_denied' }));
     expect(getSnapshot().native.lastErrorCode).toBeNull();
+  });
+});
+
+describe('connectTarget (what the current connect was asked for)', () => {
+  const report = (status: NativeVpnState['status']): void =>
+    applyNativeState({
+      status,
+      relayLabel: null,
+      relayName: null,
+      relayClass: null,
+      lastError: status === 'failed' ? 'boom' : null,
+      lastErrorCode: null,
+      logLines: [],
+      recents: [],
+    });
+
+  beforeEach(() => resetStoreForTests());
+
+  it('takes effect when native starts, and outlives the failure', () => {
+    noteConnectRequest('relay');
+    expect(getSnapshot().connectTarget).toBe('auto');
+    report('preparing');
+    report('connecting');
+    report('failed');
+    expect(getSnapshot().connectTarget).toBe('relay');
+
+    // The next request does not relabel the failure still on screen.
+    noteConnectRequest('auto');
+    expect(getSnapshot().connectTarget).toBe('relay');
+    report('preparing');
+    expect(getSnapshot().connectTarget).toBe('auto');
+  });
+
+  it('survives native passing through disconnected on the way', () => {
+    noteConnectRequest('country');
+    report('preparing');
+    report('disconnected');
+    report('connecting');
+    expect(getSnapshot().connectTarget).toBe('country');
+  });
+
+  it('keeps the target through a recovery of a connected session', () => {
+    noteConnectRequest('relay');
+    report('connecting');
+    report('connected');
+    report('connecting');
+    expect(getSnapshot().connectTarget).toBe('relay');
+  });
+
+  it('treats a connect started elsewhere as automatic', () => {
+    noteConnectRequest('relay');
+    report('connecting');
+    report('failed');
+    report('connecting');
+    expect(getSnapshot().connectTarget).toBe('auto');
+  });
+
+  it('forgets a request that was called off', () => {
+    noteConnectRequest('relay');
+    noteConnectRequest(null);
+    report('connecting');
+    expect(getSnapshot().connectTarget).toBe('auto');
   });
 });

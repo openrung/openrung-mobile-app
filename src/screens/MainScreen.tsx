@@ -40,6 +40,7 @@ import { UpdateBanner } from '../components/UpdateBanner';
 import { ViewModeToggle } from '../components/ViewModeToggle';
 import { nativeErrorText, resolveLanguage, useLanguage, useStrings } from '../i18n';
 import { homeSidePanelWidth, layout, useTabSceneInsets, useWideLayout } from '../layout';
+import { unreachableTarget } from '../model/connectTarget';
 import { connectedRelayLngLat, sessionRecent } from '../model/exitNode';
 import { pickLocalizedText } from '../model/updateStatus';
 import {
@@ -93,6 +94,7 @@ function selectMainScreenState(current: AppState) {
     lastError: current.native.lastError,
     lastErrorCode: current.native.lastErrorCode,
     recents: current.native.recents,
+    connectTarget: current.connectTarget,
     directoryStatus: current.directoryStatus,
     directoryClockSkew: current.directoryClockSkew,
     availableRegions: current.availableRegions,
@@ -117,6 +119,7 @@ export function MainScreen(): React.JSX.Element {
     lastError,
     lastErrorCode,
     recents,
+    connectTarget,
     directoryStatus,
     directoryClockSkew,
     availableRegions,
@@ -135,7 +138,13 @@ export function MainScreen(): React.JSX.Element {
     () => connectedRelayLngLat(connectedRecent, availableRegions),
     [connectedRecent, availableRegions],
   );
-  const errorText = nativeErrorText(s, lastError, lastErrorCode);
+  const unreachable = unreachableTarget(connectTarget, lastError, lastErrorCode);
+  const errorText =
+    unreachable === 'relay'
+      ? s.errorRelayUnreachable
+      : unreachable === 'country'
+        ? s.errorCountryUnreachable
+        : nativeErrorText(s, lastError, lastErrorCode);
   const locale = resolveLanguage(languageTag);
 
   // Populate the exit-node map directory when the home screen is shown (no-op once loaded)
@@ -269,6 +278,7 @@ export function MainScreen(): React.JSX.Element {
       relayCountryCode={relayCountryCode}
       connectedAtMs={connectedAtMs}
       errorText={errorText}
+      offerAutomatic={unreachable != null}
       relayClass={relayClass}
       isConnected={isConnected}
       isWorking={isWorking}

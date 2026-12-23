@@ -11,7 +11,8 @@
  * The connect button narrates the whole connection lifecycle instead of
  * flipping between two labels:
  *
- *  - disconnected/failed: outlined, "CONNECT";
+ *  - disconnected/failed: outlined, "CONNECT", or "CONNECT AUTOMATICALLY" after a relay or
+ *    country the user picked could not be reached (the action is the same: no target);
  *  - preparing/connecting: a green disc grows out of the exact point the user
  *    tapped (clipped by the button), creeping towards ~85% while the tunnel
  *    is negotiated, with the live status as the label;
@@ -53,6 +54,8 @@ export interface ConnectCardProps {
   connectedAtMs: number | null;
   /** Why the last connect failed, already localized; shown only in the 'failed' state. */
   errorText: string | null;
+  /** The last connect failed on a target the user picked; shown only in the 'failed' state. */
+  offerAutomatic: boolean;
   /** Connected relay's node class (badge next to the relay name); null when not connected. */
   relayClass: NativeVpnState['relayClass'];
   isConnected: boolean;
@@ -61,7 +64,7 @@ export interface ConnectCardProps {
 }
 
 /** Button caption per lifecycle stage (working states show the live status). */
-function buttonLabel(s: Strings, status: ConnectionStatus): string {
+function buttonLabel(s: Strings, status: ConnectionStatus, offerAutomatic: boolean): string {
   switch (status) {
     case 'connected':
       return s.actionDisconnect;
@@ -70,8 +73,9 @@ function buttonLabel(s: Strings, status: ConnectionStatus): string {
     case 'disconnecting':
       return statusLabel(s, status).toUpperCase();
     case 'disconnected':
-    case 'failed':
       return s.actionConnect;
+    case 'failed':
+      return offerAutomatic ? s.actionConnectAutomatically : s.actionConnect;
   }
 }
 
@@ -88,6 +92,7 @@ export const ConnectCard = React.memo(function ConnectCardComponent({
   relayCountryCode,
   connectedAtMs,
   errorText,
+  offerAutomatic,
   relayClass,
   isConnected,
   isWorking,
@@ -181,7 +186,7 @@ export const ConnectCard = React.memo(function ConnectCardComponent({
     }
   }, [status, fill, geometryFor]);
 
-  const label = buttonLabel(s, status);
+  const label = buttonLabel(s, status, offerAutomatic);
   // The dark copy fades in as the disc sweeps under the centered content.
   const darkContentOpacity = fill.interpolate({
     inputRange: [0, 0.45, 0.75, 1],
@@ -226,7 +231,7 @@ export const ConnectCard = React.memo(function ConnectCardComponent({
       {status === 'failed' && errorText != null && errorText.length > 0 ? (
         <Text
           style={styles.errorText}
-          numberOfLines={3}
+          numberOfLines={4}
           accessibilityRole="alert"
           accessibilityLiveRegion="polite"
         >
@@ -264,14 +269,18 @@ export const ConnectCard = React.memo(function ConnectCardComponent({
         ) : null}
         <View style={styles.buttonContent} pointerEvents="none">
           <PowerIcon color={palette.terminalGreen} size={18} strokeWidth={2.2} />
-          <Text style={styles.buttonLabelGreen}>{label}</Text>
+          <Text style={styles.buttonLabelGreen} numberOfLines={1} adjustsFontSizeToFit>
+            {label}
+          </Text>
         </View>
         <Animated.View
           style={[styles.buttonContentOverlay, { opacity: darkContentOpacity }]}
           pointerEvents="none"
         >
           <PowerIcon color={palette.onGreenText} size={18} strokeWidth={2.2} />
-          <Text style={styles.buttonLabelDark}>{label}</Text>
+          <Text style={styles.buttonLabelDark} numberOfLines={1} adjustsFontSizeToFit>
+            {label}
+          </Text>
         </Animated.View>
       </Pressable>
 
@@ -369,6 +378,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
+    paddingHorizontal: 12,
   },
   buttonContentOverlay: {
     position: 'absolute',
@@ -380,8 +390,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
+    paddingHorizontal: 12,
   },
   buttonLabelGreen: {
+    flexShrink: 1,
     color: palette.terminalGreen,
     fontFamily: monoFont,
     fontSize: 14,
@@ -389,6 +401,7 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
   },
   buttonLabelDark: {
+    flexShrink: 1,
     color: palette.onGreenText,
     fontFamily: monoFont,
     fontSize: 14,

@@ -4,6 +4,7 @@ import type { Strings } from './en';
 export const tr: Partial<Strings> = {
   appName: 'OpenRung',
   actionConnect: 'BAĞLAN',
+  actionConnectAutomatically: 'OTOMATİK BAĞLAN',
   actionDisconnect: 'BAĞLANTIYI KES',
   readyLog: "hazır. röle üzerinden yönlendirmek için bağlan'a dokunun.",
   logLineFormat: (line: string) => `> ${line}`,
@@ -173,6 +174,10 @@ export const tr: Partial<Strings> = {
     'Bu cihazın erişimi devre dışı bırakıldı, bu yüzden bağlanamıyor. OpenRung destek ekibiyle iletişime geçin.',
   errorEnrollmentRefused:
     "Kayıt başarısız. Diğer VPN'leri kapatıp tekrar deneyin.",
+  errorRelayUnreachable:
+    'Bu ağdan o röleye ulaşılamıyor. Otomatik bağlanın veya başka birini seçin.',
+  errorCountryUnreachable:
+    'Bu ağdan o ülkedeki bir röleye ulaşılamıyor. Otomatik bağlanın veya başka birini seçin.',
   clockWarningTitle: 'Cihazınızın tarih ve saatini kontrol edin',
   clockWarningBody:
     'Bu cihazın tarih ve saati yanlış görünüyor; bu, OpenRung bağlantısını engelleyebilir. Cihaz ayarlarından otomatik tarih ve saati açın, sonra tekrar deneyin.',
