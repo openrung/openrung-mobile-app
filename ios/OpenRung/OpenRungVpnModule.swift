@@ -37,10 +37,10 @@ final class OpenRungVpnModule: RCTEventEmitter {
     /// decodes the full snapshot and serializes an 80-line payload across the bridge, so
     /// notification bursts collapse into one reload ~100 ms later instead of one per line.
     private var sharedStateReloadScheduled = false
-    /// Bumped by every explicit connect/disconnect and by a split-tunnel reapply. The reapply
-    /// dance stops the tunnel and restarts it after a 350 ms delay; it captures this value before
-    /// sleeping and aborts the restart if a newer command (e.g. the user tapping Disconnect)
-    /// arrived meanwhile — so a settings reapply never resurrects a tunnel the user just stopped.
+    /// Bumped by every explicit connect/disconnect and by a split-tunnel reapply. A connect and a
+    /// reapply both wait before they start the tunnel (for the profile, or 350 ms after stopping a
+    /// running one); they capture this value first and skip the start if a newer command (e.g. the
+    /// user tapping Disconnect) arrived meanwhile — so neither starts a tunnel the user just stopped.
     private var controlEpoch = 0
     /// Re-requests a widget reload while the app is in the foreground (where WidgetKit honours it
     /// at once) whenever the face the widget last rendered lags the snapshot — a reload the tunnel
@@ -137,9 +137,13 @@ final class OpenRungVpnModule: RCTEventEmitter {
     ) {
         Task { @MainActor in
             self.controlEpoch += 1
+            let connectEpoch = self.controlEpoch
             let normalizedCountry = Self.normalizedCountryCode(targetCountry)
             let normalizedRelayID = targetRelayId?.trimmingCharacters(in: .whitespacesAndNewlines)
+            // Also ask the system: a tunnel started a moment ago has not written the shared status
+            // yet, and the system ignores a second start while there is one.
             let shouldSwitchRelay = self.status.isConnected || self.status.isWorking
+                || WidgetConnectPolicy.SystemTunnel(self.vpnStatus) == .live
             do {
                 guard Self.canUseNetworkExtension else {
                     throw AppError.networkExtensionUnavailableInSimulator
@@ -157,6 +161,13 @@ final class OpenRungVpnModule: RCTEventEmitter {
                     targetCountry: normalizedCountry,
                     targetRelayID: normalizedRelayID?.isEmpty == false ? normalizedRelayID : nil
                 )
+                // A connect/disconnect during the awaits above bumps controlEpoch; that command now
+                // owns the tunnel, so this one must not start it.
+                guard self.controlEpoch == connectEpoch else {
+                    self.refreshVPNStatus()
+                    resolve(nil)
+                    return
+                }
                 try manager.connection.startVPNTunnel()
                 self.manager = manager
                 self.publishWidgetBackgroundConnect()
