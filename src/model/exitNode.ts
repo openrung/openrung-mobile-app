@@ -71,6 +71,38 @@ export function connectedRelayLngLat(
   return latitude === 0 && longitude === 0 ? null : [longitude, latitude];
 }
 
+/** One country of the location list, with every relay the directory has there. */
+export interface ExitNodeCountry {
+  countryCode: string;
+  countryName: string;
+  /** Known cities, alphabetical. Empty when the country is all the broker knows. */
+  cities: string[];
+  relays: { relay: ExitNodeRelay; region: ExitNodeRegion }[];
+}
+
+/** The directory's city-level regions merged into countries, sorted by country then city. */
+export function groupByCountry(regions: readonly ExitNodeRegion[]): ExitNodeCountry[] {
+  const countries = new Map<string, ExitNodeCountry>();
+  const sorted = [...regions].sort(
+    (a, b) =>
+      a.countryName.localeCompare(b.countryName) || (a.city ?? '').localeCompare(b.city ?? ''),
+  );
+  for (const region of sorted) {
+    let country = countries.get(region.countryCode);
+    if (country == null) {
+      const { countryCode, countryName } = region;
+      country = { countryCode, countryName, cities: [], relays: [] };
+      countries.set(countryCode, country);
+    }
+    // A city state's city says nothing its country does not.
+    if (region.city != null && region.city !== region.countryName) {
+      country.cities.push(region.city);
+    }
+    country.relays.push(...region.relays.map(relay => ({ relay, region })));
+  }
+  return [...countries.values()];
+}
+
 // One code point per class test; `for..of` iterates code points, so astral-plane
 // format characters (e.g. U+E00xx tags) are classified whole, never as surrogates.
 const CONTROL_OR_FORMAT = /[\p{Cc}\p{Cf}]/u;
@@ -128,6 +160,3 @@ export function relayDisplayName(relay: ExitNodeRelay): string {
 
 /** Load state of the exit-node map directory (the list of available exit-node regions). */
 export type DirectoryStatus = 'idle' | 'loading' | 'loaded' | 'failed';
-
-/** Presentation of the exit-node directory on the home screen: map backdrop or scrollable list. */
-export type HomeViewMode = 'map' | 'list';

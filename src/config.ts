@@ -49,6 +49,9 @@ export const AppConfig = {
    */
   SPEED_TEST_URL: 'https://fast.com',
 
+  /** Help page opened in the system browser from Settings. */
+  FAQ_URL: 'https://openrung.org/faq/',
+
   /** Public website and official social profiles shown on the About screen. */
   WEBSITE_URL: 'https://openrung.org/',
   GITHUB_URL: 'https://github.com/openrung',

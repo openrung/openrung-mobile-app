@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useRef, useSyncExternalStore } from 'react';
 import { AppConfig } from '../config';
-import type { DirectoryStatus, ExitNodeRegion, HomeViewMode } from '../model/exitNode';
+import { AUTO_TARGET, type ConnectionTarget } from '../model/connectionTarget';
+import type { DirectoryStatus, ExitNodeRegion } from '../model/exitNode';
 import { bypassCountriesForRegion, deviceRegion } from '../model/splitTunnelDefaults';
 import { INITIAL_UPDATE_UI, type UpdateUiState } from '../model/updateStatus';
 import { firstReachable } from '../net/brokerClient';
@@ -41,7 +42,11 @@ export interface AppState {
   directoryClockSkew: boolean;
   availableRegions: ExitNodeRegion[];
   languageTag: string; // '' = system, persisted in AsyncStorage
-  homeViewMode: HomeViewMode; // home directory presentation, persisted in AsyncStorage
+  /**
+   * What the Connect button connects to. Session-scoped: every launch starts from 'auto', the
+   * choice that does not depend on any one relay or country being available.
+   */
+  connectionTarget: ConnectionTarget;
   /**
    * Session-scoped routing plus the one remembered field: the master switch, LAN bypass and
    * country presets start from the launch default every time, while `excludedApps` is restored
@@ -60,7 +65,6 @@ export interface AppState {
 }
 
 export const LANGUAGE_STORAGE_KEY = 'openrung.language';
-export const HOME_VIEW_MODE_STORAGE_KEY = 'openrung.homeViewMode';
 /**
  * The whole-slice key older builds wrote. Nothing writes it any more — the routing selections it
  * held are session-scoped now — and `initializeSplitTunnel` deletes what it left behind.
@@ -124,7 +128,7 @@ function initialState(): AppState {
     directoryClockSkew: false,
     availableRegions: [],
     languageTag: '',
-    homeViewMode: 'map',
+    connectionTarget: AUTO_TARGET,
     splitTunnel: initialSplitTunnel(),
     connectedAtMs: null,
     update: INITIAL_UPDATE_UI,
@@ -411,24 +415,9 @@ export async function hydrateLanguage(): Promise<void> {
   }
 }
 
-/** Sets the home-screen directory presentation (map or list) and persists it to AsyncStorage. */
-export function setHomeViewMode(mode: HomeViewMode): void {
-  setState({ ...state, homeViewMode: mode });
-  AsyncStorage.setItem(HOME_VIEW_MODE_STORAGE_KEY, mode).catch(() => {
-    // Persistence is best-effort, same as the language selection.
-  });
-}
-
-/** Loads the persisted home view mode (called once when the home screen mounts). */
-export async function hydrateHomeViewMode(): Promise<void> {
-  try {
-    const persisted = await AsyncStorage.getItem(HOME_VIEW_MODE_STORAGE_KEY);
-    if ((persisted === 'map' || persisted === 'list') && persisted !== state.homeViewMode) {
-      setState({ ...state, homeViewMode: persisted });
-    }
-  } catch {
-    // Best-effort: keep the in-memory default ('map').
-  }
+/** Sets where the Connect button connects to, for the rest of this session. */
+export function setConnectionTarget(connectionTarget: ConnectionTarget): void {
+  setState({ ...state, connectionTarget });
 }
 
 /**
