@@ -471,7 +471,7 @@ template app target plus the `PacketTunnel` app-extension target);
   engine monitoring and libbox. The dispatcher drops retired callbacks before
   projecting state into the existing app-group/RN contract.
 - The app's `OpenRungVpnModule` still owns NETunnelProviderManager and the
-  stop → 350 ms → reconfigure → start relay-switch dance. It also collects
+  relay switch: stop → wait until iOS reports the tunnel closed → reconfigure → start. It also collects
   home-screen widget taps (`WidgetConnectMailbox`) and, when `WidgetConnectPolicy`
   finds nothing running, emits `openrungConnectRequested` so JavaScript runs the
   ordinary no-target connect. `VpnProfile` holds how the one profile is found and

@@ -877,7 +877,10 @@ phases, ENABLE_USER_SCRIPT_SANDBOXING=NO, current pbxproj settings), plus the
 - `ios/OpenRung/OpenRungVpnModule.swift` + `OpenRungVpnModule.m`
   (RCT_EXTERN_MODULE) — implements §3 over NETunnelProviderManager +
   SharedConnectionState (Darwin observer + NEVPNStatusDidChange), including the
-  production relay-switch dance (stop → 350 ms → reconfigure → start).
+  relay switch: stop → wait for `NEVPNStatus` disconnected → reconfigure → start.
+  The wait is required (`TunnelShutdown.swift`): iOS silently drops a start made while
+  the old session is still disconnecting. It gives up after 10 s with `failed`, and
+  a newer connect or disconnect (`controlEpoch`) cancels it.
 - `ios/OpenRung/OpenRungBrokerModule.swift` plus its Objective-C extern module
   implement the separate §3 broker surface. The Foundation-only request
   coordinator is included in hostless tests, which use fake operations and do
@@ -898,11 +901,10 @@ phases, ENABLE_USER_SCRIPT_SANDBOXING=NO, current pbxproj settings), plus the
   `excluded_packages` since iOS never emits it) while both the shared lifecycle
   and `NEVPNStatus` report fully connected. Connecting/reasserting recovery is
   left alone to read the persisted config on its next connect pass. A qualified
-  reapply runs the existing relay-switch dance (stop → 350 ms → start — the
-  persisted providerConfiguration already carries the last targets, so no
-  reconfigure). The dance captures a `controlEpoch` before the delay and aborts
-  the restart if a connect/disconnect arrived meanwhile, so a reapply never
-  resurrects a tunnel the user stopped during the window.
+  reapply restarts the same way as a relay switch, without the reconfigure: the
+  persisted providerConfiguration already carries the last targets. A
+  connect/disconnect that arrives during the wait cancels the restart, so a
+  reapply never resurrects a tunnel the user stopped meanwhile.
   The four `.srs` files are explicit PacketTunnel bundle resources
   (project.yml); `ruleSetDirectory` is the extension bundle resource path, and
   at connect() start the provider verifies each enabled country's two files
