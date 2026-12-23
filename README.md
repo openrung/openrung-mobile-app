@@ -17,7 +17,7 @@ OpenRung Foundation and community volunteers.
 </div>
 
 <p align="center">
-  <img src="docs/images/ios-home.png" alt="OpenRung on iOS showing the relay list and Connect button" width="320">
+  <img src="docs/images/ios-home.png" alt="OpenRung on iOS showing the relay map, the chosen location and the Connect button" width="320">
   <br>
   <em>OpenRung on iOS</em>
 </p>
@@ -29,19 +29,19 @@ OpenRung Foundation and community volunteers.
    On iPhone, get it from the [App Store](https://apps.apple.com/app/id6791778805).
 2. **Tap Connect** and allow the VPN connection when your phone asks.
 3. **Browse as usual.** OpenRung chooses a relay automatically. To choose one
-   yourself, tap a location on the map or switch to the relay list.
+   yourself, tap the location above the button, or a marker on the map.
 
 Tap **Disconnect** whenever you want to stop.
 
 ## What you can do
 
-- **Choose where you connect.** Explore relay locations on the map or in a list,
-  and reconnect to recent relays.
+- **Choose where you connect.** Let OpenRung pick, or choose a country, a single relay
+  or one you used recently.
 - **Choose what uses the VPN.** Split tunneling lets local-network devices and
   selected Iranian or Chinese services connect directly. Android also lets you
   exclude individual apps.
 - **Share OpenRung.** Send the installed Android APK to someone nearby without
-  internet access, or share the iOS App Store link from Settings.
+  internet access, or share the iOS App Store link, from About us.
 - **Use your language.** Choose English, Simplified or Traditional Chinese,
   Persian, Russian, Arabic, Turkish, Vietnamese, or Burmese.
 

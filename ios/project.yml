@@ -248,6 +248,7 @@ targets:
     sources:
       - path: OpenRungTests
       - path: OpenRung/OpenRungBrokerCoordinator.swift
+      - path: OpenRung/TunnelShutdown.swift
       - path: PacketTunnel/PacketTunnelEngineHost.swift
       - path: PacketTunnel/EngineNetworkObserver.swift
       - path: PacketTunnel/EngineOperationRunner.swift

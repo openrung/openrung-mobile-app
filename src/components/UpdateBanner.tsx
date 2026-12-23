@@ -1,7 +1,7 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { monoFont, palette, tokens } from '../theme';
+import { palette, tokens } from '../theme';
 
 /**
  * Dismissible glass card for the home-screen overlay: the "update available" banner (notify tier)
@@ -18,7 +18,6 @@ export interface UpdateBannerProps {
   onPrimary?: () => void;
   dismissLabel: string;
   onDismiss: () => void;
-  style?: StyleProp<ViewStyle>;
 }
 
 export function UpdateBanner({
@@ -29,11 +28,10 @@ export function UpdateBanner({
   onPrimary,
   dismissLabel,
   onDismiss,
-  style,
 }: UpdateBannerProps): React.JSX.Element {
   const accent = level === 'warn' ? tokens.working : palette.terminalGreen;
   return (
-    <View style={[styles.card, level === 'warn' && styles.cardWarn, style]}>
+    <View style={[styles.card, level === 'warn' && styles.cardWarn]}>
       <Text style={[styles.title, { color: accent }]}>{title}</Text>
       <Text style={styles.body}>{body}</Text>
       <View style={styles.actions}>
@@ -71,15 +69,13 @@ const styles = StyleSheet.create({
     borderColor: tokens.working,
   },
   title: {
-    fontFamily: monoFont,
     fontWeight: 'bold',
-    fontSize: 14,
+    fontSize: 16,
   },
   body: {
     color: palette.bodyText,
-    fontFamily: monoFont,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 14,
+    lineHeight: 20,
   },
   actions: {
     flexDirection: 'row',
@@ -97,7 +93,6 @@ const styles = StyleSheet.create({
   },
   primaryLabel: {
     color: palette.onGreenText,
-    fontFamily: monoFont,
     fontWeight: 'bold',
     fontSize: 13,
   },
@@ -106,7 +101,6 @@ const styles = StyleSheet.create({
   },
   dismissLabel: {
     color: palette.dimText,
-    fontFamily: monoFont,
     fontSize: 13,
   },
   pressed: {

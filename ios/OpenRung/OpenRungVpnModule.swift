@@ -37,10 +37,10 @@ final class OpenRungVpnModule: RCTEventEmitter {
     /// decodes the full snapshot and serializes an 80-line payload across the bridge, so
     /// notification bursts collapse into one reload ~100 ms later instead of one per line.
     private var sharedStateReloadScheduled = false
-    /// Bumped by every explicit connect/disconnect and by a split-tunnel reapply. A connect and a
-    /// reapply both wait before they start the tunnel (for the profile, or 350 ms after stopping a
-    /// running one); they capture this value first and skip the start if a newer command (e.g. the
-    /// user tapping Disconnect) arrived meanwhile — so neither starts a tunnel the user just stopped.
+    /// Bumped by every explicit connect/disconnect and by a split-tunnel reapply. A restart waits
+    /// for the old tunnel to close; it captures this value first and gives up if a newer command
+    /// (e.g. the user tapping Disconnect) arrived meanwhile, so it never resurrects a tunnel the
+    /// user just stopped or overrides a location picked later.
     private var controlEpoch = 0
     /// Re-requests a widget reload while the app is in the foreground (where WidgetKit honours it
     /// at once) whenever the face the widget last rendered lags the snapshot — a reload the tunnel
@@ -125,8 +125,7 @@ final class OpenRungVpnModule: RCTEventEmitter {
         }
     }
 
-    /// Start (or switch) the tunnel. Mirrors `AppViewModel.connect(countryCode:)` including the
-    /// production relay-switch dance: stop → 350 ms → reconfigure → start.
+    /// Start (or switch) the tunnel: stop → wait until it is closed → reconfigure → start.
     @objc(connect:targetCountry:targetRelayId:resolver:rejecter:)
     func connect(
         _ brokerUrl: String,
@@ -140,20 +139,15 @@ final class OpenRungVpnModule: RCTEventEmitter {
             let connectEpoch = self.controlEpoch
             let normalizedCountry = Self.normalizedCountryCode(targetCountry)
             let normalizedRelayID = targetRelayId?.trimmingCharacters(in: .whitespacesAndNewlines)
-            // Also ask the system: a tunnel started a moment ago has not written the shared status
-            // yet, and the system ignores a second start while there is one.
-            let shouldSwitchRelay = self.status.isConnected || self.status.isWorking
-                || WidgetConnectPolicy.SystemTunnel(self.vpnStatus) == .live
             do {
                 guard Self.canUseNetworkExtension else {
                     throw AppError.networkExtensionUnavailableInSimulator
                 }
                 let brokerURL = URL(string: brokerUrl) ?? AppConfig.defaultBrokerURL
                 let manager = try await VpnProfile.loadOrCreate()
-                if shouldSwitchRelay {
-                    manager.connection.stopVPNTunnel()
-                    self.refreshVPNStatus()
-                    try? await Task.sleep(nanoseconds: 350_000_000)
+                guard try await self.closeTunnel(manager.connection, epoch: connectEpoch) else {
+                    resolve(nil)
+                    return
                 }
                 try await VpnProfile.configure(
                     manager: manager,
@@ -161,10 +155,7 @@ final class OpenRungVpnModule: RCTEventEmitter {
                     targetCountry: normalizedCountry,
                     targetRelayID: normalizedRelayID?.isEmpty == false ? normalizedRelayID : nil
                 )
-                // A connect/disconnect during the awaits above bumps controlEpoch; that command now
-                // owns the tunnel, so this one must not start it.
                 guard self.controlEpoch == connectEpoch else {
-                    self.refreshVPNStatus()
                     resolve(nil)
                     return
                 }
@@ -208,7 +199,7 @@ final class OpenRungVpnModule: RCTEventEmitter {
 
     /// Persists the split-tunnel config JSON in the app-group defaults (contract §3). When the
     /// payload actually changed AND both the shared and system lifecycles report a fully connected
-    /// tunnel, reapplies it with the same relay-switch dance `connect` uses (stop → 350 ms → start;
+    /// tunnel, reapplies it by restarting the way `connect` does (stop → wait until closed → start;
     /// providerConfiguration already carries the last targets, so no reconfigure is needed).
     /// Resolves after persistence + reapply dispatch — not reapply completion — matching Android's
     /// ACTION_REAPPLY intent semantics.
@@ -249,16 +240,10 @@ final class OpenRungVpnModule: RCTEventEmitter {
                 self.controlEpoch += 1
                 let reapplyEpoch = self.controlEpoch
                 Task { @MainActor in
-                    manager.connection.stopVPNTunnel()
-                    self.refreshVPNStatus()
-                    try? await Task.sleep(nanoseconds: 350_000_000)
-                    // A connect/disconnect during the sleep bumps controlEpoch; if so, that command
-                    // now owns the tunnel — don't resurrect it against the user's explicit action.
-                    guard self.controlEpoch == reapplyEpoch else {
-                        self.refreshVPNStatus()
-                        return
-                    }
                     do {
+                        guard try await self.closeTunnel(manager.connection, epoch: reapplyEpoch) else {
+                            return
+                        }
                         try manager.connection.startVPNTunnel()
                     } catch {
                         self.lastError = AppError.message(for: error)
@@ -290,6 +275,25 @@ final class OpenRungVpnModule: RCTEventEmitter {
     }
 
     // MARK: - Manager plumbing (port of AppViewModel)
+
+    /// Stops the tunnel if one is up and returns once iOS reports it closed. Goes by the OS status:
+    /// the shared one says disconnected slightly before the session is really gone. False means a
+    /// newer connect/disconnect (`controlEpoch`) owns the tunnel now and the caller must not start.
+    @MainActor
+    private func closeTunnel(_ connection: NEVPNConnection, epoch: Int) async throws -> Bool {
+        let isDown = { WidgetConnectPolicy.SystemTunnel(connection.status) == .down }
+        if !isDown(), controlEpoch == epoch {
+            connection.stopVPNTunnel()
+            refreshVPNStatus()
+        }
+        let outcome = await TunnelShutdown.wait(isCurrent: { self.controlEpoch == epoch }, isDown: isDown)
+        refreshVPNStatus()
+        switch outcome {
+        case .closed: return true
+        case .superseded: return false
+        case .timedOut: throw AppError.previousTunnelStillClosing
+        }
+    }
 
     @MainActor
     private func loadExistingManager() async {
@@ -489,11 +493,14 @@ final class OpenRungVpnModule: RCTEventEmitter {
 
 enum AppError: LocalizedError {
     case networkExtensionUnavailableInSimulator
+    case previousTunnelStillClosing
 
     var errorDescription: String? {
         switch self {
         case .networkExtensionUnavailableInSimulator:
             return "The iOS simulator cannot install or start a Packet Tunnel VPN profile. Run on a signed physical iPhone with the Network Extension packet-tunnel entitlement to test Connect."
+        case .previousTunnelStillClosing:
+            return "The previous VPN connection is still closing. Wait a moment, then connect again."
         }
     }
 

@@ -23,9 +23,10 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CheckIcon } from '../components/Icons';
 import { ScreenHeader } from '../components/ScreenHeader';
-import { SettingPanel } from '../components/SettingPanel';
-import { TerminalSwitch } from '../components/TerminalSwitch';
+import { RowGroup, SettingRow } from '../components/SettingRow';
+import { ToggleSwitch } from '../components/ToggleSwitch';
 import { useStrings } from '../i18n';
 import { edgePadding, layout } from '../layout';
 import {
@@ -34,7 +35,7 @@ import {
   type InstalledApp,
 } from '../native/OpenRungAppList';
 import { initializeSplitTunnel, setSplitTunnel, useAppSelector } from '../state/store';
-import { monoFont, palette, tokens } from '../theme';
+import { palette, tokens, type } from '../theme';
 
 export interface SplitTunnelingScreenProps {
   onBack: () => void;
@@ -73,84 +74,84 @@ export function SplitTunnelingScreen({ onBack }: SplitTunnelingScreenProps): Rea
     [splitTunnel.bypassCountries],
   );
 
+  const bypassRow = (
+    title: string,
+    subtitle: string,
+    value: boolean,
+    onChange: (on: boolean) => void,
+  ) => (
+    <SettingRow
+      title={title}
+      subtitle={subtitle}
+      trailing={
+        <ToggleSwitch
+          label={title}
+          value={value}
+          onChange={onChange}
+          disabled={!splitTunnel.enabled}
+        />
+      }
+    />
+  );
+
   return (
-    <ScrollView style={styles.root} contentContainerStyle={edgePadding(insets, 20)}>
+    <ScrollView style={styles.root} contentContainerStyle={edgePadding(insets, 8)}>
       <View style={[styles.content, layout.column]}>
         <ScreenHeader title={s.splitTunnelHeader} onBack={onBack} />
 
-        <SettingPanel
-          title={s.splitTunnelMasterTitle}
-          subtitle={s.splitTunnelMasterSubtitle}
-          trailing={
-            <TerminalSwitch
-              value={splitTunnel.enabled}
-              onChange={enabled => setSplitTunnel({ enabled })}
-            />
-          }
-        />
+        <RowGroup note={s.splitTunnelApplyHint}>
+          <SettingRow
+            title={s.splitTunnelMasterTitle}
+            subtitle={s.splitTunnelMasterSubtitle}
+            trailing={
+              <ToggleSwitch
+                label={s.splitTunnelMasterTitle}
+                value={splitTunnel.enabled}
+                onChange={enabled => setSplitTunnel({ enabled })}
+              />
+            }
+          />
+        </RowGroup>
 
-        <Text style={styles.sectionHeader}>{s.splitTunnelBypassHeader.toUpperCase()}</Text>
+        {/* The country presets are session-scoped while bypassed apps are remembered, so say so
+            rather than letting a preset silently vanish. Only the Android build mentions apps:
+            elsewhere there is no apps section to refer to. */}
         <View style={!splitTunnel.enabled && styles.sectionDimmed}>
-          <View style={styles.sectionRows}>
-            <SettingPanel
-              title={s.splitTunnelLanTitle}
-              subtitle={s.splitTunnelLanSubtitle}
-              trailing={
-                <TerminalSwitch
-                  value={splitTunnel.bypassLan}
-                  onChange={bypassLan => setSplitTunnel({ bypassLan })}
-                  disabled={!splitTunnel.enabled}
-                />
-              }
-            />
-            <SettingPanel
-              title={s.splitTunnelIranTitle}
-              subtitle={s.splitTunnelIranSubtitle}
-              trailing={
-                <TerminalSwitch
-                  value={splitTunnel.bypassCountries.includes('ir')}
-                  onChange={on => toggleCountry('ir', on)}
-                  disabled={!splitTunnel.enabled}
-                />
-              }
-            />
-            <SettingPanel
-              title={s.splitTunnelChinaTitle}
-              subtitle={s.splitTunnelChinaSubtitle}
-              trailing={
-                <TerminalSwitch
-                  value={splitTunnel.bypassCountries.includes('cn')}
-                  onChange={on => toggleCountry('cn', on)}
-                  disabled={!splitTunnel.enabled}
-                />
-              }
-            />
-          </View>
+          <RowGroup
+            header={s.splitTunnelBypassHeader}
+            note={showApps ? s.splitTunnelResetHintWithApps : s.splitTunnelResetHint}
+          >
+            {bypassRow(s.splitTunnelLanTitle, s.splitTunnelLanSubtitle, splitTunnel.bypassLan, on =>
+              setSplitTunnel({ bypassLan: on }),
+            )}
+            {bypassRow(
+              s.splitTunnelIranTitle,
+              s.splitTunnelIranSubtitle,
+              splitTunnel.bypassCountries.includes('ir'),
+              on => toggleCountry('ir', on),
+            )}
+            {bypassRow(
+              s.splitTunnelChinaTitle,
+              s.splitTunnelChinaSubtitle,
+              splitTunnel.bypassCountries.includes('cn'),
+              on => toggleCountry('cn', on),
+            )}
+          </RowGroup>
         </View>
 
         {showApps ? (
-          <>
-            <Text style={styles.sectionHeader}>{s.splitTunnelAppsHeader.toUpperCase()}</Text>
+          <RowGroup header={s.splitTunnelAppsHeader}>
             <AppPickerRow excludedApps={splitTunnel.excludedApps} />
-          </>
+          </RowGroup>
         ) : null}
-
-        <Text style={styles.footer}>{s.splitTunnelApplyHint}</Text>
-        {/* The country presets are session-scoped while bypassed apps are remembered, so say so
-            rather than letting a preset silently vanish. Only the Android build mentions apps —
-            elsewhere there is no APPS section to refer to. */}
-        <Text style={styles.footer}>
-          {showApps ? s.splitTunnelResetHintWithApps : s.splitTunnelResetHint}
-        </Text>
       </View>
     </ScrollView>
   );
 }
 
 /**
- * "Bypassed apps" row + modal picker (the LanguagePicker pattern): a mono list
- * of installed launcher apps, each row `[x] Label` toggling membership in
- * excludedApps, with a loading line while the native query resolves.
+ * "Bypassed apps" row + modal picker: a list of installed launcher apps, each row toggling
+ * membership in excludedApps, with a loading line while the native query resolves.
  */
 function AppPickerRow({ excludedApps }: { excludedApps: string[] }): React.JSX.Element {
   const s = useStrings();
@@ -194,7 +195,7 @@ function AppPickerRow({ excludedApps }: { excludedApps: string[] }): React.JSX.E
 
   return (
     <>
-      <SettingPanel
+      <SettingRow
         title={s.splitTunnelAppsTitle}
         subtitle={s.splitTunnelAppsSubtitle(excludedApps.length)}
         onPress={onOpen}
@@ -222,10 +223,10 @@ function AppPickerRow({ excludedApps }: { excludedApps: string[] }): React.JSX.E
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: excludedApps.includes(app.packageName) }}
                   >
-                    <Text style={styles.modalItemLabel}>
-                      {excludedApps.includes(app.packageName) ? '[x] ' : '[ ] '}
-                      {app.label}
-                    </Text>
+                    <Text style={styles.modalItemLabel}>{app.label}</Text>
+                    {excludedApps.includes(app.packageName) ? (
+                      <CheckIcon color={palette.terminalGreen} size={20} strokeWidth={2.4} />
+                    ) : null}
                   </Pressable>
                 ))
               )}
@@ -250,42 +251,23 @@ const styles = StyleSheet.create({
     backgroundColor: palette.screen,
   },
   content: {
-    gap: 14,
-  },
-  sectionHeader: {
-    color: palette.dimText,
-    fontFamily: monoFont,
-    fontWeight: 'bold',
-    fontSize: 11,
-    letterSpacing: 1.5,
-    marginTop: 8,
+    gap: 24,
   },
   // Bypass rows read as inert while the master toggle is off (switches are disabled too).
   sectionDimmed: {
     opacity: 0.45,
   },
-  sectionRows: {
-    gap: 14,
-  },
-  footer: {
-    alignSelf: 'center',
-    marginTop: 8,
-    color: palette.dimText,
-    fontFamily: monoFont,
-    fontSize: 12,
-    textAlign: 'center',
-  },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   modalMenu: {
-    minWidth: 260,
-    maxWidth: '86%',
-    maxHeight: '70%',
-    borderRadius: tokens.radiusSm,
+    width: '86%',
+    maxWidth: tokens.contentMaxWidth,
+    maxHeight: '76%',
+    borderRadius: tokens.radiusLg,
     backgroundColor: palette.panel,
     borderWidth: 1,
     borderColor: palette.borderDim,
@@ -294,7 +276,6 @@ const styles = StyleSheet.create({
   },
   modalTitle: {
     color: palette.terminalGreen,
-    fontFamily: monoFont,
     fontWeight: 'bold',
     fontSize: 14,
     paddingHorizontal: 16,
@@ -305,12 +286,15 @@ const styles = StyleSheet.create({
   },
   modalNotice: {
     color: palette.dimText,
-    fontFamily: monoFont,
     fontSize: 13,
     paddingHorizontal: 16,
     paddingVertical: 12,
   },
   modalItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 48,
     paddingHorizontal: 16,
     paddingVertical: 12,
   },
@@ -318,9 +302,8 @@ const styles = StyleSheet.create({
     backgroundColor: palette.fabBackground,
   },
   modalItemLabel: {
-    color: palette.bodyText,
-    fontFamily: monoFont,
-    fontSize: 14,
+    ...type.rowTitle,
+    flex: 1,
   },
   modalClose: {
     alignSelf: 'flex-end',
@@ -329,7 +312,6 @@ const styles = StyleSheet.create({
   },
   modalCloseLabel: {
     color: palette.terminalGreen,
-    fontFamily: monoFont,
     fontWeight: 'bold',
     fontSize: 14,
   },

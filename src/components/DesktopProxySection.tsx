@@ -13,8 +13,8 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { useStrings } from '../i18n';
 import type { DesktopProxyInfo, OpenRungDesktopModule } from '../native/OpenRungDesktop';
-import { monoFont, palette } from '../theme';
-import { SettingPanel } from './SettingPanel';
+import { palette } from '../theme';
+import { SettingRow } from './SettingRow';
 
 /** How long a button reads "Copied" after a successful copy. */
 const COPIED_FEEDBACK_MS = 1500;
@@ -91,13 +91,13 @@ export function DesktopProxySection({
 
   if (info == null) {
     return (
-      <SettingPanel title={s.desktopProxyEndpointTitle} subtitle={error ?? s.desktopProxyPreparing} />
+      <SettingRow title={s.desktopProxyEndpointTitle} subtitle={error ?? s.desktopProxyPreparing} />
     );
   }
 
   return (
     <>
-      <SettingPanel
+      <SettingRow
         title={s.desktopProxyEndpointTitle}
         subtitle={
           isConnected
@@ -107,13 +107,13 @@ export function DesktopProxySection({
         trailing={copyButton('endpoint', info.endpoint)}
       />
       {info.persistenceWarning != null ? (
-        <SettingPanel title={s.desktopProxyPersistenceTitle} subtitle={info.persistenceWarning} />
+        <SettingRow title={s.desktopProxyPersistenceTitle} subtitle={info.persistenceWarning} />
       ) : null}
       {info.shellIntegrationError != null ? (
-        <SettingPanel title={s.desktopShellIntegrationTitle} subtitle={info.shellIntegrationError} />
+        <SettingRow title={s.desktopShellIntegrationTitle} subtitle={info.shellIntegrationError} />
       ) : info.shellIntegration ? (
         <>
-          <SettingPanel
+          <SettingRow
             title={s.desktopShellEnableTitle}
             subtitle={
               isConnected ? s.desktopShellEnableSubtitle : s.desktopShellEnableRequiresConnection
@@ -121,7 +121,7 @@ export function DesktopProxySection({
             // Enabling a shell before the proxy serves would only break that shell's network.
             trailing={copyButton('enable', info.enableCommand, !isConnected)}
           />
-          <SettingPanel
+          <SettingRow
             title={s.desktopShellRestoreTitle}
             subtitle={s.desktopShellRestoreSubtitle}
             trailing={copyButton('disable', info.disableCommand)}
@@ -133,15 +133,14 @@ export function DesktopProxySection({
 }
 
 const styles = StyleSheet.create({
-  // Same label-only button as the language picker's.
   copyButton: {
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
   copyLabel: {
     color: palette.terminalGreen,
-    fontFamily: monoFont,
-    fontSize: 14,
+    fontSize: 15,
+    fontWeight: '600',
   },
   copyLabelDisabled: {
     color: palette.dimText,

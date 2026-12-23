@@ -7,7 +7,7 @@ import { useStrings } from '../i18n';
 import { edgePadding, layout } from '../layout';
 import { continueDespiteBlock, openAppUpdate } from '../state/updateCheck';
 import { useAppState } from '../state/store';
-import { monoFont, palette, tokens } from '../theme';
+import { palette, tokens } from '../theme';
 
 /**
  * Full-screen "Update required" gate, shown only when a VERIFIED manifest says this version is
@@ -69,22 +69,18 @@ const styles = StyleSheet.create({
   },
   title: {
     color: palette.terminalGreen,
-    fontFamily: monoFont,
     fontWeight: 'bold',
     fontSize: 24,
-    letterSpacing: 0.5,
     textShadowColor: tokens.glowSoft,
     textShadowRadius: 12,
   },
   message: {
     color: palette.bodyText,
-    fontFamily: monoFont,
-    fontSize: 14,
-    lineHeight: 21,
+    fontSize: 16,
+    lineHeight: 24,
   },
   versions: {
     color: palette.dimText,
-    fontFamily: monoFont,
     fontSize: 13,
   },
   footer: {
@@ -104,10 +100,8 @@ const styles = StyleSheet.create({
   },
   updateLabel: {
     color: palette.onGreenText,
-    fontFamily: monoFont,
     fontWeight: 'bold',
     fontSize: 15,
-    letterSpacing: 1,
   },
   continueButton: {
     alignItems: 'center',
@@ -115,7 +109,6 @@ const styles = StyleSheet.create({
   },
   continueLabel: {
     color: palette.dimText,
-    fontFamily: monoFont,
     fontSize: 13,
   },
   pressed: {

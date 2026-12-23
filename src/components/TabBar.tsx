@@ -15,7 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useStrings } from '../i18n';
 import { useWideLayout } from '../layout';
-import { monoFont, palette, tokens } from '../theme';
+import { palette, tokens } from '../theme';
 import { HomeIcon, InfoIcon, SlidersIcon, type IconProps } from './Icons';
 
 export type AppTab = 'home' | 'settings' | 'about';
@@ -169,14 +169,10 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 0 },
   },
   label: {
-    fontFamily: monoFont,
-    fontSize: 10,
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
+    fontSize: 12,
+    fontWeight: '500',
   },
   labelActive: {
-    fontWeight: 'bold',
-    textShadowColor: tokens.glowSoft,
-    textShadowRadius: 8,
+    fontWeight: '700',
   },
 });

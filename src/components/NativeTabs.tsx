@@ -13,12 +13,18 @@
  * useTabSceneInsets instead of assuming a fixed-height bottom bar.
  */
 import React, { useCallback, useMemo } from 'react';
+import { Appearance, Platform } from 'react-native';
 import TabView, { type AppleIcon } from 'react-native-bottom-tabs';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useStrings } from '../i18n';
-import { monoFont, palette } from '../theme';
+import { palette } from '../theme';
 import type { AppTab } from './TabBar';
+
+// The app is always dark; without this a phone in light mode draws the glass bar's labels in black.
+if (Platform.OS === 'ios') {
+  Appearance.setColorScheme('dark');
+}
 
 const TAB_ORDER: AppTab[] = ['home', 'settings', 'about'];
 
@@ -27,8 +33,6 @@ const ICONS: Record<AppTab, AppleIcon> = {
   settings: { sfSymbol: 'slider.horizontal.3' },
   about: { sfSymbol: 'info.circle' },
 };
-
-const TAB_LABEL_STYLE = { fontFamily: monoFont };
 
 export interface NativeTabsProps {
   active: AppTab;
@@ -82,7 +86,6 @@ export const NativeTabs = React.memo(function NativeTabsComponent({
       renderScene={renderRoute}
       tabBarActiveTintColor={palette.terminalGreen}
       tabBarInactiveTintColor={palette.dimText}
-      tabLabelStyle={TAB_LABEL_STYLE}
       hapticFeedbackEnabled
     />
   );
