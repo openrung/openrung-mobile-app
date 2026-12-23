@@ -7,10 +7,16 @@
  * can come from fragments or conditional sections without the group knowing about them.
  */
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { palette, tokens, type } from '../theme';
 import { CheckIcon, ChevronRightIcon, ExternalIcon, type Icon } from './Icons';
+
+/**
+ * Role of a control that opens the browser. react-native-web leaves Enter on a link to the
+ * browser, which only acts on a real `<a href>`, so on desktop it has to be a button.
+ */
+export const EXTERNAL_LINK_ROLE = Platform.OS === 'web' ? 'button' : 'link';
 
 export interface RowGroupProps {
   header?: string;
@@ -98,7 +104,7 @@ export function SettingRow({
         pressed && styles.rowPressed,
         disabled && styles.rowDisabled,
       ]}
-      accessibilityRole={selected != null ? 'radio' : external ? 'link' : 'button'}
+      accessibilityRole={selected != null ? 'radio' : external ? EXTERNAL_LINK_ROLE : 'button'}
       accessibilityState={selected != null ? { disabled, checked: selected } : { disabled }}
     >
       {inner}

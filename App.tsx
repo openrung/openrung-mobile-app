@@ -17,7 +17,16 @@
  * the tab it was opened from, any tab -> HOME, HOME -> system default (exit).
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, AppState, NativeModules, Platform, StatusBar, StyleSheet, View } from 'react-native';
+import {
+  Animated,
+  AppState,
+  NativeModules,
+  Platform,
+  StatusBar,
+  StyleSheet,
+  View,
+  type ViewProps,
+} from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { NativeTabs } from './src/components/NativeTabs';
@@ -181,33 +190,84 @@ function AppRoutes(): React.JSX.Element {
     [renderTab],
   );
 
+  const blocked = update.tier === 'blocked';
+  const tabsCovered = blocked || subScreen != null;
+
   return (
     <View style={styles.root}>
       {Platform.OS === 'ios' ? (
+        // The screens over it are accessibility-modal, which is all iOS needs to skip the tabs.
         <NativeTabs active={tab} onSelect={onSelectTab} renderScene={renderScene} />
       ) : (
         <>
           {/* Home stays mounted so the map keeps its camera and loaded tiles. */}
-          {renderTab('home')}
-          {tab !== 'home' ? <View style={styles.tabOverlay}>{renderTab(tab)}</View> : null}
-          <TabBar active={tab} onSelect={onSelectTab} />
+          <View style={styles.layer} {...coveredProps(tabsCovered || tab !== 'home')}>
+            {renderTab('home')}
+          </View>
+          <View style={styles.layer} pointerEvents="box-none" {...coveredProps(tabsCovered)}>
+            {tab !== 'home' ? <View style={styles.overlay}>{renderTab(tab)}</View> : null}
+            <TabBar active={tab} onSelect={onSelectTab} />
+          </View>
         </>
       )}
-      {subScreen != null ? <PushedScreen key={subRoute}>{subScreen}</PushedScreen> : null}
-      {update.tier === 'blocked' ? (
+      {subScreen != null ? (
+        <PushedScreen key={subRoute} covered={blocked}>
+          {subScreen}
+        </PushedScreen>
+      ) : null}
+      {blocked ? (
         // Verified-manifest kill switch: covers everything including the tab bar. Hardware back
         // keeps its normal behaviour underneath (worst case it exits the app — that's not a
         // bypass); "Continue anyway" on the screen is the sanctioned way past it.
-        <View style={styles.subOverlay}>
+        <PushedScreen>
           <UpdateRequiredScreen />
-        </View>
+        </PushedScreen>
       ) : null}
     </View>
   );
 }
 
-/** A screen over the tabs. It fades in quickly, so the jump away from the map is not a flash. */
-function PushedScreen({ children }: { children: React.ReactNode }): React.JSX.Element {
+/**
+ * What a screen needs while another one covers it. It stays mounted, so without this the keyboard
+ * (`inert`, web only) and screen readers would still reach its buttons, Disconnect among them.
+ */
+function coveredProps(covered: boolean): ViewProps {
+  if (!covered) {
+    return {};
+  }
+  return Platform.OS === 'web'
+    ? ({ inert: true } as ViewProps)
+    : { importantForAccessibility: 'no-hide-descendants' };
+}
+
+/** The desktop client's focused element; null on mobile, where the system moves the focus. */
+function focusedElement(): { focus: () => void } | null {
+  const { document } = globalThis as { document?: { activeElement: { focus: () => void } | null } };
+  return Platform.OS === 'web' ? document?.activeElement ?? null : null;
+}
+
+/**
+ * A screen over everything before it. It fades in quickly, so the jump away from the map is not a
+ * flash. On desktop it takes the keyboard focus, and hands it back when it closes.
+ */
+function PushedScreen({
+  covered = false,
+  children,
+}: {
+  covered?: boolean;
+  children: React.ReactNode;
+}): React.JSX.Element {
+  const screen = useRef<View>(null);
+  // Read while rendering: committing this screen makes the one below inert, which drops its focus.
+  const [opener] = useState(focusedElement);
+  useEffect(() => {
+    if (Platform.OS !== 'web') {
+      return undefined;
+    }
+    screen.current?.focus();
+    return () => opener?.focus();
+  }, [opener]);
+
   const opacity = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const animation = Animated.timing(opacity, {
@@ -219,7 +279,13 @@ function PushedScreen({ children }: { children: React.ReactNode }): React.JSX.El
     return () => animation.stop();
   }, [opacity]);
   return (
-    <Animated.View style={[styles.subOverlay, { opacity }]} accessibilityViewIsModal>
+    <Animated.View
+      ref={screen}
+      style={[styles.overlay, { opacity }]}
+      tabIndex={-1}
+      accessibilityViewIsModal
+      {...coveredProps(covered)}
+    >
       {children}
     </Animated.View>
   );
@@ -234,15 +300,14 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: palette.screen,
   },
-  tabOverlay: {
+  layer: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: palette.screen,
   },
-  subOverlay: {
+  overlay: {
     position: 'absolute',
     top: 0,
     left: 0,

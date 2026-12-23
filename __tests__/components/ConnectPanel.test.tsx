@@ -110,21 +110,25 @@ describe('ConnectPanel location row', () => {
     expect(text).not.toContain('Volunteer');
   });
 
-  it('opens the location list, and steps aside where the list is already on screen', async () => {
+  it('opens the location list', async () => {
     const onChangeLocation = jest.fn();
     await press(await render({ onChangeLocation }), 'Automatic');
     expect(onChangeLocation).toHaveBeenCalledTimes(1);
 
-    expect(texts(await render({ onChangeLocation: undefined }))).not.toContain('Automatic');
-    expect(
-      texts(
-        await render({
-          onChangeLocation: undefined,
-          status: 'connected',
-          connectedRelay: RELAY,
-        }),
-      ),
-    ).toContain('Tokyo, Japan');
+  });
+
+  it('still names the choice where the list is already on screen', async () => {
+    const tree = await render({
+      onChangeLocation: undefined,
+      target: {
+        kind: 'relay',
+        countryCode: 'JP',
+        relayId: 'relay-1',
+        relayName: 'proud-falcon',
+        location: 'Tokyo, Japan',
+      },
+    });
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Tokyo, Japan', 'proud-falcon']));
   });
 });
 

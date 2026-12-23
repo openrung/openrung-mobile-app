@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { palette, tokens } from '../theme';
 
@@ -18,7 +18,6 @@ export interface UpdateBannerProps {
   onPrimary?: () => void;
   dismissLabel: string;
   onDismiss: () => void;
-  style?: StyleProp<ViewStyle>;
 }
 
 export function UpdateBanner({
@@ -29,11 +28,10 @@ export function UpdateBanner({
   onPrimary,
   dismissLabel,
   onDismiss,
-  style,
 }: UpdateBannerProps): React.JSX.Element {
   const accent = level === 'warn' ? tokens.working : palette.terminalGreen;
   return (
-    <View style={[styles.card, level === 'warn' && styles.cardWarn, style]}>
+    <View style={[styles.card, level === 'warn' && styles.cardWarn]}>
       <Text style={[styles.title, { color: accent }]}>{title}</Text>
       <Text style={styles.body}>{body}</Text>
       <View style={styles.actions}>

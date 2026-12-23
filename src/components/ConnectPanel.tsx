@@ -5,8 +5,8 @@
  *  - Status: "Disconnected" / "Connecting" / "Connected" as the headline, with the session clock
  *    beside it while connected. A second line explains a wait or a failure.
  *  - Location: the current choice (Automatic, a country, or one relay), or the relay in use while
- *    connected. It opens the location list. In the wide layout the list is already on screen with
- *    the choice checked, so `onChangeLocation` is absent and only the connected relay is shown.
+ *    connected. It opens the location list. In the wide layout the list is already on screen, so
+ *    `onChangeLocation` is absent and the row only shows: the checked row may be scrolled away.
  *  - Button: solid green only when connecting is the thing to do. While a connect runs it reads
  *    CANCEL and a green disc grows from the point that was tapped; once connected it turns into a
  *    quiet outline, so the loudest control on the screen is never the one that cuts the tunnel.
@@ -105,14 +105,12 @@ export const ConnectPanel = React.memo(function ConnectPanelComponent({
         ) : null}
       </View>
 
-      {onChangeLocation != null || connectedRelay != null ? (
-        <LocationRow
-          target={target}
-          connectedRelay={connectedRelay}
-          relayCount={relayCount}
-          onPress={onChangeLocation}
-        />
-      ) : null}
+      <LocationRow
+        target={target}
+        connectedRelay={connectedRelay}
+        relayCount={relayCount}
+        onPress={onChangeLocation}
+      />
 
       <ConnectButton status={status} onPress={onToggle} />
 

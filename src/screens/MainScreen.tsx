@@ -12,7 +12,7 @@
  * except the actual controls.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Linking, StyleSheet, Text, View } from 'react-native';
+import { Animated, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaFrame } from 'react-native-safe-area-context';
 
 import { ConnectPanel, type ConnectedRelay } from '../components/ConnectPanel';
@@ -193,7 +193,6 @@ export function MainScreen({ onOpenLocations }: MainScreenProps): React.JSX.Elem
   const banner = directoryClockSkew ? (
     // Nothing works until the clock is fixed, so this outranks the update and notice cards.
     <UpdateBanner
-      style={[styles.updateBanner, layout.column]}
       level="warn"
       title={s.clockWarningTitle}
       body={s.clockWarningBody}
@@ -202,7 +201,6 @@ export function MainScreen({ onOpenLocations }: MainScreenProps): React.JSX.Elem
     />
   ) : update.tier === 'notify' && update.latestVersion != null ? (
     <UpdateBanner
-      style={[styles.updateBanner, layout.column]}
       title={s.updateBannerTitle}
       body={s.updateBannerBody(update.latestVersion)}
       primaryLabel={s.updateActionNow}
@@ -214,7 +212,6 @@ export function MainScreen({ onOpenLocations }: MainScreenProps): React.JSX.Elem
     // Broadcast notice (verified manifests only; one card at a time — the update banner
     // outranks it, and the notice returns once the banner is dismissed or acted on).
     <UpdateBanner
-      style={[styles.updateBanner, layout.column]}
       level={notice.level}
       title={pickLocalizedText(notice.title, locale)}
       body={pickLocalizedText(notice.body, locale)}
@@ -225,18 +222,28 @@ export function MainScreen({ onOpenLocations }: MainScreenProps): React.JSX.Elem
     />
   ) : null;
 
-  const connectPanel = (
-    <ConnectPanel
-      status={status}
-      target={connectionTarget}
-      connectedRelay={connectedRelay}
-      connectedAtMs={connectedAtMs}
-      errorText={nativeErrorText(s, lastError, lastErrorCode)}
-      relayCount={relayCount}
-      onToggle={onToggle}
-      onChangeLocation={wide ? undefined : onChangeLocation}
-      onUseAutomatic={onUseAutomatic}
-    />
+  // As tall as its content, so the map around it stays pannable; it shrinks and scrolls only when
+  // a small window or large text leaves less room than that.
+  const controls = (
+    <ScrollView
+      style={[styles.controls, layout.column]}
+      contentContainerStyle={styles.controlsContent}
+      alwaysBounceVertical={false}
+      overScrollMode="never"
+    >
+      {banner}
+      <ConnectPanel
+        status={status}
+        target={connectionTarget}
+        connectedRelay={connectedRelay}
+        connectedAtMs={connectedAtMs}
+        errorText={nativeErrorText(s, lastError, lastErrorCode)}
+        relayCount={relayCount}
+        onToggle={onToggle}
+        onChangeLocation={wide ? undefined : onChangeLocation}
+        onUseAutomatic={onUseAutomatic}
+      />
+    </ScrollView>
   );
 
   const map = (
@@ -267,8 +274,7 @@ export function MainScreen({ onOpenLocations }: MainScreenProps): React.JSX.Elem
           ]}
         >
           {header}
-          {banner}
-          <View style={styles.sidePanelControls}>{connectPanel}</View>
+          {controls}
           <LocationList
             regions={availableRegions}
             directoryStatus={directoryStatus}
@@ -304,10 +310,8 @@ export function MainScreen({ onOpenLocations }: MainScreenProps): React.JSX.Elem
         pointerEvents="box-none"
       >
         {header}
-        {banner}
-
         <View style={styles.spacer} pointerEvents="none" />
-        <View style={layout.column}>{connectPanel}</View>
+        {controls}
       </View>
     </View>
   );
@@ -333,11 +337,18 @@ const styles = StyleSheet.create({
     borderRightWidth: StyleSheet.hairlineWidth,
     borderRightColor: tokens.glassBorder,
   },
-  sidePanelControls: {
-    marginTop: 20,
+  controls: {
+    flexGrow: 0,
+    flexShrink: 1,
+    marginTop: 14,
+  },
+  controlsContent: {
+    gap: 12,
   },
   sidePanelList: {
     flex: 1,
+    // Keeps a few rows in reach when the controls above it have to scroll.
+    minHeight: 150,
     marginTop: 12,
   },
   overlay: {
@@ -382,9 +393,6 @@ const styles = StyleSheet.create({
     ...type.rowDetail,
     marginTop: 4,
     lineHeight: 19,
-  },
-  updateBanner: {
-    marginTop: 14,
   },
   spacer: {
     flex: 1,

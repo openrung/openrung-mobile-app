@@ -25,7 +25,7 @@ import {
   ShareIcon,
   ShieldIcon,
 } from '../components/Icons';
-import { RowGroup, SettingRow } from '../components/SettingRow';
+import { EXTERNAL_LINK_ROLE, RowGroup, SettingRow } from '../components/SettingRow';
 import {
   BlueskyIcon,
   GitHubIcon,
@@ -164,7 +164,7 @@ export function AboutScreen({ onOpenLicenses }: AboutScreenProps): React.JSX.Ele
               {s.aboutSupportHeader}
             </Text>
             <Pressable
-              accessibilityRole="link"
+              accessibilityRole={EXTERNAL_LINK_ROLE}
               onPress={() => openUrl(AppConfig.DONATE_URL)}
               style={({ pressed }) => [styles.donate, pressed && styles.pressed]}
             >
@@ -209,7 +209,7 @@ export function AboutScreen({ onOpenLicenses }: AboutScreenProps): React.JSX.Ele
               {SOCIAL_LINKS.map(({ label, url, color, Icon }) => (
                 <Pressable
                   key={url}
-                  accessibilityRole="link"
+                  accessibilityRole={EXTERNAL_LINK_ROLE}
                   accessibilityLabel={label}
                   onPress={() => openUrl(url)}
                   style={({ pressed }) => [styles.socialButton, pressed && styles.pressed]}

@@ -486,7 +486,8 @@ always connects with `auto`.
 **Connect panel.** Solid green button only while down; CANCEL while a connect runs; a quiet
 outline for DISCONNECT. The failure text shows only in `failed`.
 
-Pushed screens cover the tab bar. Hardware back: LICENSE_TEXT→LICENSES, any other pushed
+Pushed screens cover the tab bar. Whatever a screen covers stays mounted but must be out of reach
+of the keyboard (desktop) and of screen readers. Hardware back: LICENSE_TEXT→LICENSES, any other pushed
 screen→its tab, any tab→Home, else exit-default.
 
 Map: `@maplibre/maplibre-react-native`. Same style JSON ("openrung-neon",
