@@ -35,7 +35,8 @@ object OpenRungStatusStore {
             ConnectionStatus.valueOf(prefs.getString(KEY_STATUS, ConnectionStatus.DISCONNECTED.name)!!)
         }.getOrDefault(ConnectionStatus.DISCONNECTED)
         state.value = OpenRungUiState(
-            status = if (restoredStatus == ConnectionStatus.CONNECTED) ConnectionStatus.DISCONNECTED else restoredStatus,
+            // No tunnel, and no start or stop of one, outlives its process. A failure still stands.
+            status = if (restoredStatus == ConnectionStatus.FAILED) restoredStatus else ConnectionStatus.DISCONNECTED,
             // A cold start always reconnects fresh, so never restore stale relay details.
             relayLabel = null,
             relayName = null,
