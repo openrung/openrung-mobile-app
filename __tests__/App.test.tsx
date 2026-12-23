@@ -14,6 +14,7 @@
 
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
+import { Platform } from 'react-native';
 
 jest.mock('@maplibre/maplibre-react-native', () => {
   const ReactActual = require('react');
@@ -177,4 +178,49 @@ test('renders correctly', async () => {
       tree?.unmount();
     });
   }
+});
+
+describe('screens under another screen', () => {
+  const originalOS = Platform.OS;
+  afterEach(() => {
+    Platform.OS = originalOS;
+  });
+
+  type Node = ReactTestRenderer.ReactTestInstance;
+  const labelled = (tree: ReactTestRenderer.ReactTestRenderer, label: string): Node =>
+    tree.root.findAll(
+      node =>
+        typeof node.props.onPress === 'function' &&
+        String(node.props.accessibilityLabel).startsWith(label),
+    )[0];
+  const isCovered = (node: Node | null): boolean =>
+    node != null &&
+    (node.props.inert === true ||
+      node.props.importantForAccessibility === 'no-hide-descendants' ||
+      isCovered(node.parent));
+
+  test.each(['web', 'android'] as const)('cannot be operated on %s', async os => {
+    Platform.OS = os;
+    let tree!: ReactTestRenderer.ReactTestRenderer;
+    await ReactTestRenderer.act(async () => {
+      tree = ReactTestRenderer.create(<App />);
+    });
+    const press = (label: string) =>
+      ReactTestRenderer.act(async () => labelled(tree, label).props.onPress());
+
+    expect(isCovered(labelled(tree, 'CONNECT'))).toBe(false);
+    await press('Change location');
+    expect(isCovered(labelled(tree, 'CONNECT'))).toBe(true);
+    expect(isCovered(labelled(tree, 'Settings'))).toBe(true);
+    expect(isCovered(labelled(tree, 'Back'))).toBe(false);
+
+    await press('Back');
+    expect(isCovered(labelled(tree, 'CONNECT'))).toBe(false);
+
+    // Home stays mounted under the other tabs, but the tab bar is still in use there.
+    await press('Settings');
+    expect(isCovered(labelled(tree, 'CONNECT'))).toBe(true);
+    expect(isCovered(labelled(tree, 'Settings'))).toBe(false);
+    await ReactTestRenderer.act(async () => tree.unmount());
+  });
 });

@@ -12,8 +12,6 @@ export const my: Partial<Strings> = {
   settingsTitle: 'ဆက်တင်များ',
   backContentDescription: 'နောက်သို့',
   languageSettingTitle: 'ဘာသာစကား',
-  languageSettingSubtitle:
-    'စနစ်ဘာသာစကားကို သုံးပါ၊ သို့မဟုတ် OpenRung အတွက် ဘာသာစကားရွေးပါ။',
   languageSystem: 'စနစ် မူလတန်ဖိုး',
   languageEnglish: 'English',
   languageSimplifiedChinese: '简体中文',
@@ -35,8 +33,6 @@ export const my: Partial<Strings> = {
   tabHome: 'ပင်မ',
   tabSettings: 'ဆက်တင်များ',
   tabAbout: 'ကျွန်ုပ်တို့အကြောင်း',
-  aboutTitle: 'ကျွန်ုပ်တို့အကြောင်း',
-  relayAuto: 'relay အလိုအလျောက် ရွေးချယ်',
   widgetStatusDisconnected: 'ချိတ်ဆက်မှု\nပြတ်နေသည်',
   widgetName: 'အမြန်ချိတ်ဆက်ရန်',
   widgetDescription:
@@ -44,10 +40,8 @@ export const my: Partial<Strings> = {
   relayClassOfficial: 'တရားဝင်',
   relayClassVolunteer: 'စေတနာ့ဝန်ထမ်း',
   settingsGeneralHeader: 'အထွေထွေ',
-  settingsDiagnosticsHeader: 'စစ်ဆေးခြင်း',
 
   // Open action (accessibility).
-  openContentDescription: 'ဖွင့်ရန်',
 
   // Speed test link (settings).
   speedTestSettingTitle: 'အမြန်နှုန်း စမ်းသပ်ခြင်း',
@@ -66,8 +60,6 @@ export const my: Partial<Strings> = {
   recentsLabel: 'မကြာသေးမီက',
 
   // Map / list view toggle.
-  viewToggleMap: 'မြေပုံ',
-  viewToggleList: 'စာရင်း',
 
   // List view (exit nodes).
   listContentDescription: 'ရနိုင်သော ထွက်ပေါက်ဆုံမှတ်များ၏ စာရင်း',
@@ -75,21 +67,16 @@ export const my: Partial<Strings> = {
     count === 1 ? 'ရီလေး 1 ခု' : `ရီလေး ${count} ခု`,
 
   // Debug console.
-  debugSettingTitle: 'အမှားရှာဖွေခြင်း',
   debugSettingSubtitle: 'ချိတ်ဆက်မှု ကွန်ဆိုးလ်နှင့် စစ်ဆေးမှုများ။',
   debugTitle: 'အမှားရှာဖွေရေး ကွန်ဆိုးလ်',
 
   // Open-source licenses.
   licensesSettingTitle: 'ပွင့်လင်းအရင်းအမြစ် လိုင်စင်များ',
-  licensesSettingSubtitle:
-    'ပါဝင်သော ဆော့ဖ်ဝဲအတွက် လိုင်စင်များနှင့် ကျေးဇူးတင်လွှာ။',
   licensesTitle: 'ပွင့်လင်းအရင်းအမြစ် လိုင်စင်များ',
   licensesIntro:
     'OpenRung သည် sing-box ကို ချိတ်ဆက်အသုံးပြုသောကြောင့် GPL-3.0-or-later အောက်တွင် လိုင်စင်ရရှိထားသော အခမဲ့ဆော့ဖ်ဝဲ ဖြစ်သည်။ ဤ build အတွက် ပြည့်စုံသော သက်ဆိုင်ရာ အရင်းအမြစ်ကုဒ်ကို အောက်ပါ လင့်ခ်တွင် ရယူနိုင်သည်။',
   licensesSourceTitle: 'အရင်းအမြစ်ကုဒ်',
   privacyPolicyTitle: 'ကိုယ်ရေးအချက်အလက် မူဝါဒ',
-  privacyPolicySubtitle:
-    'OpenRung သည် beta စမ်းသပ်မှုဆိုင်ရာ အမှားရှာဖွေဒေတာနှင့် ကိုယ်ရေးအချက်အလက်များကို ကိုင်တွယ်ပုံ။',
   licensesFullTextTitle: 'လိုင်စင် စာသားအပြည့်အစုံ',
   licensesFullTextSubtitle: 'GNU GPL-3.0 နှင့် ပြင်ပ အသိပေးချက်များ။',
   licensesComponentsHeader: 'အစိတ်အပိုင်းများ',
@@ -101,15 +88,16 @@ export const my: Partial<Strings> = {
     'APK ကို မျှဝေ၍မရပါ။ OpenRung ကို ဖွင့်ထားပြီး ထပ်မံကြိုးစားပါ။',
   shareApkSplitInstallError:
     'ဤမိတ္တူကို APK ဖိုင်များစွာဖြင့် ထည့်သွင်းထားသဖြင့် လုံခြုံစွာ မျှဝေ၍မရပါ။ အင်တာနက်မလိုဘဲ မျှဝေရန် OpenRung ၏ သီးခြား APK ကို ထည့်သွင်းပါ။',
-  shareTestFlightTitle: 'OpenRung ကို မျှဝေပါ',
-  shareTestFlightSubtitle:
-    'iOS beta ကို ထည့်သွင်းနိုင်ရန် TestFlight လင့်ခ်ကို ပေးပို့ပါ။',
-  shareTestFlightMessage: 'TestFlight တွင် OpenRung beta သို့ ပါဝင်ပါ –',
-  shareTestFlightErrorTitle: 'OpenRung ကို မျှဝေ၍မရပါ',
-  shareTestFlightErrorBody: 'TestFlight လင့်ခ်ကို မျှဝေ၍မရပါ။ ထပ်မံကြိုးစားပါ။',
+  shareAppStoreTitle: 'OpenRung ကို မျှဝေပါ',
+  shareAppStoreSubtitle:
+    'OpenRung ကို ထည့်သွင်းနိုင်ရန် App Store လင့်ခ်ကို ပေးပို့ပါ။',
+  shareAppStoreMessage:
+    'App Store တွင် OpenRung ကို ရယူပါ –',
+  shareAppStoreErrorTitle: 'OpenRung ကို မျှဝေ၍မရပါ',
+  shareAppStoreErrorBody:
+    'App Store လင့်ခ်ကို မျှဝေ၍မရပါ။ ထပ်မံကြိုးစားပါ။',
 
   // Home overlay and about screen.
-  homeTagline: 'ရီလေး ကွန်ရက်',
   homeSlogan: 'အင်တာနက် အသုံးပြုခွင့်သည် အခွင့်ထူးမဟုတ်ဘဲ အခွင့်အရေးဖြစ်သည်',
   aboutMissionLead:
     'အင်တာနက် အသုံးပြုခွင့်သည် အခွင့်ထူးမဟုတ်ဘဲ အခွင့်အရေးဖြစ်သည်ဟု ကျွန်ုပ်တို့ ယုံကြည်သည်',
@@ -119,6 +107,8 @@ export const my: Partial<Strings> = {
   donateTitle: 'လှူဒါန်းရန်',
   donateSubtitle:
     'လှေကား ဆက်လက်ရပ်တည်နိုင်အောင် ကူညီပါ။ လှူဒါန်းငွေများသည် OpenRung Foundation သို့ ရောက်ရှိပါသည်။',
+  mentionTitle: 'X တွင် ကျွန်ုပ်တို့အကြောင်း ပြောပြပေးပါ',
+  mentionSubtitle: 'ပို့စ်တစ်ခုတွင် @OpenRung ကို မန်းရှင်းခေါ်ပြီး အခြားသူများ ကျွန်ုပ်တို့ကို ရှာတွေ့နိုင်အောင် ကူညီပါ။',
   aboutLegalHeader: 'ဥပဒေဆိုင်ရာ',
   aboutFollowHeader: 'ကျွန်ုပ်တို့ကို လိုက်နာပါ',
 
@@ -204,4 +194,24 @@ export const my: Partial<Strings> = {
   desktopTunModeRequiresDisconnect: 'မုဒ်ပြောင်းရန် ချိတ်ဆက်မှုကို ဖြတ်ပါ။',
   actionCopy: 'ကူးယူရန်',
   actionCopied: 'ကူးယူပြီး',
+  // Connect panel and location list.
+  actionCancel: 'ပယ်ဖျက်မည်',
+  connectFailedTitle: 'ချိတ်ဆက်၍မရပါ',
+  connectingHint: 'အလုပ်လုပ်သော relay ကို ရှာနေသည်…',
+  connectingSlowHint: 'ဆက်ကြိုးစားနေသည်။ တစ်မိနစ်ခန့် ကြာနိုင်သည်။',
+  locationsTitle: 'တည်နေရာများ',
+  locationAutomatic: 'အလိုအလျောက်',
+  locationAutomaticHint: 'သင့်အတွက် အကောင်းဆုံး relay ကို ရွေးပေးသည်',
+  locationAnyRelay: 'ရနိုင်သော မည်သည့် relay မဆို',
+  locationUseAutomatic: 'အလိုအလျောက်သို့ ပြောင်းမည်',
+  locationChange: 'တည်နေရာ ပြောင်းမည်',
+  locationsAllHeader: 'တည်နေရာအားလုံး',
+  locationsRefresh: 'ပြန်လည်ဆန်းသစ်မည်',
+  locationsShowRelays: 'သီးခြား relay တစ်ခု ရွေးမည်',
+  // Settings and About rows.
+  settingsConnectionHeader: 'ချိတ်ဆက်မှု',
+  settingsHelpHeader: 'အကူအညီ',
+  helpFaqTitle: 'အကူအညီနှင့် မေးလေ့ရှိသော မေးခွန်းများ',
+  helpFaqSubtitle: 'openrung.org ကို ဘရောက်ဇာတွင် ဖွင့်သည်',
+  aboutReadMore: 'ကျွန်ုပ်တို့၏ ဇာတ်လမ်းကို ဖတ်ရန်',
 };

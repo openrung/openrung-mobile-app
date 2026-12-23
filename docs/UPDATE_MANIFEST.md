@@ -97,9 +97,9 @@ sourced per platform:
   which resolves the just-created tag. `latest_code` is present only when the tag matches the
   generating checkout's package.json version (otherwise unknowable and null; informational only,
   clients ignore it).
-- **ios.latest** — always `ios_latest` from `release/update-policy.json`: iOS/TestFlight uploads
+- **ios.latest** — always `ios_latest` from `release/update-policy.json`: iOS App Store releases
   are manual, so the operator records what is actually live and bumps it by policy PR after each
-  TestFlight upload. CI rejects `ios_latest` above package.json and any `min_supported` above the
+  version goes live. CI rejects `ios_latest` above package.json and any `min_supported` above the
   advertised latest (a floor above what users can install would block them with no fix).
 
 - **desktop.latest** — the highest `desktop-vX.Y.Z` release in the `openrung/openrung`
@@ -112,7 +112,7 @@ sourced per platform:
 
 `min_supported`, `promote` and `notice` come from `release/update-policy.json`. `generated_at` is
 the newest timestamp among **all** manifest inputs — the generating checkout's HEAD committer
-time and the `published_at` of the resolved latest app release and desktop client release —
+time and the `published_at` of the resolved latest app, desktop client and UI releases —
 never plain wall clock. Both inputs are
 monotone, so any input change strictly increases the stamp, which gives clients two guarantees:
 a late publish from stale inputs carries an honestly-older stamp (rollback monotonicity — a
@@ -142,26 +142,36 @@ Hard rules, in priority order:
    gates startup, rendering, or connect. All-candidates-fail = no update UI, retry in 15 min.
 2. **Only a verified manifest can prompt or block.** Unsigned tops out at the passive row.
 3. **Update destinations are pinned constants** (`AppConfig.UPDATE_URL_ANDROID`,
-   `AppConfig.TESTFLIGHT_URL`, `AppConfig.UPDATE_URL_DESKTOP`) — never manifest-supplied, so even a signed manifest cannot
+   `AppConfig.APP_STORE_URL`, `AppConfig.UPDATE_URL_DESKTOP`) — never manifest-supplied, so even a signed manifest cannot
    redirect users to a hostile download. `notice.url` (https-only, verified manifests only) is the
    single server-supplied link, behind an explicit "Learn more".
+   An Android build that Google Play installed must update only through Play. Its "Update"
+   buttons open the Play listing (pinned natively in `UpdateDestination.kt`) instead of
+   `UPDATE_URL_ANDROID`. It is also not shown a notice whose `url` leads to an APK download (an
+   `.apk` file, the app's GitHub releases or openrung.org's download page). A build whose
+   installer Android could not report is treated the same way until a lookup succeeds. Every
+   other Android install keeps the direct download. To reach Play installs too, broadcast a notice
+   without an APK link.
 4. **"Continue anyway" stays.** A custom-broker user on an "unsupported" build may still work;
    informing beats bricking (availability-first design).
 
-## Serving the fronts (server-side TODO)
+## Serving the fronts
 
-Until the two front routes exist, clients silently fall through to the GitHub asset — the system
-works end-to-end from the first release. To light up the fronts, serve the R2 object
-`openrung-downloads/app/update-manifest.json` at `/api/v1/app-manifest` on both:
+The release asset is the one copy of the manifest. A broker front that answers
+`/api/v1/app-manifest` fetches it from the release URL (the third candidate) and serves the same
+bytes. Until a front does, clients fall through to the release URL, so the system works without
+the fronts. The routes are defined with the fronts, in the `openrung` repository
+(`deploy/broker-proxy`).
 
-- **Cloudflare Worker** (broker.openrung.org): bind the `openrung-downloads` bucket and return the
-  object on that path with `content-type: application/json` and `cache-control: max-age=300`.
-  Do not require any headers.
-- **CloudFront** (d2r7mdpyevvs1m.cloudfront.net): add a behavior for `/api/v1/app-manifest` with a
-  short TTL (300s), origin = the same R2 public endpoint (or proxy through the broker origin).
+- `content-type: application/json`, the bytes unchanged, and no header required of the client.
+- A front caches the manifest for at most 300 s in all.
+- That does not bound how long a new manifest takes to reach a client. A client that checks while
+  a front still serves the previous manifest, and already holds that one, counts the check as
+  successful and does not check again for `UPDATE_CHECK_INTERVAL_MS` (six hours).
 
 Integrity does not depend on these fronts (the payload is signed; a tampered copy just fails that
-candidate), so caching/proxying is safe.
+candidate, and a client never replaces a verified manifest with an older one), so caching and
+proxying are safe.
 
 Native transport changes none of the trust policy: TypeScript retains the exact
 raw envelope string, Ed25519 verification, freshness and rollback protection,
@@ -187,7 +197,7 @@ fallback, sequential ordering, and fail-open background behavior.
 ## Runbooks
 
 - **Routine release:** do nothing. `promote` stays `silent`; users see only the passive row.
-- **After uploading an iOS build to TestFlight:** bump `ios_latest` in
+- **After an iOS version goes live on the App Store:** bump `ios_latest` in
   `release/update-policy.json` (PR to main) — until then the manifest keeps advertising the
   previous iOS version, by design.
 - **After a desktop client release:** do nothing. The hourly publisher run advertises it; run
@@ -200,3 +210,91 @@ fallback, sequential ordering, and fail-open background behavior.
   above the current package.json version.
 - **Kill a bad manifest fast:** revert the policy PR (or `workflow_dispatch` the publish workflow
   after fixing). Clients re-fetch within 6h, on next foreground, or on next cold start.
+
+## UI updates
+
+The optional top-level `ui` field contains a second schema-1 Ed25519 envelope.
+Its signed payload contains `schema: 1`, a positive integer `revision` and an
+`{runtime, sha256}` entry for each of `ios`, `android` and `desktop`. Mobile
+runtimes are the exact app version plus build number (for example `1.4.0+25`).
+Desktop uses its own exact version. The native host supplies its runtime.
+A missing UI public key disables loading and staging.
+
+### Signing key and native releases
+
+The UI release public key is pinned in `releaseKeys` in
+`android/punchbridge/uiupdate/manifest.go`. The publisher reads the
+base64 seed from the operator's macOS Keychain item `openrung-ui-signing`.
+Keep access confirmation enabled. Never export the seed into the shell
+environment or put it in a command line, GitHub or CI.
+
+Use the existing key for routine releases. When adding a key, rebuild
+both Libbox artifacts and update the desktop mobile-app pin. Ship native
+builds that trust the key before publishing UI updates signed with it.
+
+Both key lists in `manifest.go` may hold several keys. To rotate one, ship
+native builds that pin the old and the new key, then sign with the new one.
+`manifestKeys` must equal `AppConfig.MANIFEST_SIGNING_KEYS`;
+`update-manifest.mjs check` enforces it. The manifest publisher leaves out a
+UI release if its metadata is unavailable or no pinned key signed it, and
+publishes the rest of the manifest.
+
+### Publish
+
+A UI release carries presentation fixes to existing functionality. Changes
+to features, native dependencies, permissions or VPN behavior go through
+the regular release process.
+
+1. Branch from the mobile store release tag (`v<version>`), commit the
+   presentation change and push the branch.
+2. Check out `openrung` at the target desktop release tag
+   (`desktop-vX.Y.Z`) and put that branch in `desktop/mobile-app`. Install
+   both npm lockfiles (`npm ci`, `npm --prefix ../frontend ci`).
+3. From `desktop/mobile-app` on that Mac, run the publisher and approve
+   the Keychain read after the builds finish.
+
+   ```sh
+   bash scripts/publish-ui.sh
+   ```
+
+The publisher requires the store release tag and allows changes only in
+`App.tsx`, `index.js`, `src/`, `assets/`, tests and docs. Keep desktop build
+inputs clean and remove `OPENRUNG_MOBILE_APP` overrides, including in
+local Vite env files. The script builds Hermes bytecode and assets for
+each mobile platform and a Vite build for desktop. It pipes the Keychain
+password into the signer's stdin to sign the three archive hashes and
+native build targets, then publishes the ZIPs and signed `ui.json` in a GitHub
+prerelease named `ui-<revision>`, one above the highest existing revision.
+It then starts the manifest publisher, which includes the highest numbered
+UI release and accounts for its publication time in `generated_at`.
+The manifest publisher checks the release signature using only the UI
+public key.
+
+A release names one build per platform, the one in the checkout it was
+built from, and the manifest carries only the newest release. A platform
+whose installed build is a different one ignores the release, because its
+runtime does not match, and a later release replaces the offer of an
+earlier one.
+
+### On the device
+
+The update check passes verified cached and fresh envelopes to Go.
+Go waits for a native tunnel connection and verifies both signatures
+and the runtime before fetching the matching ZIP. A newer offer waits
+for the active download to finish. Disconnecting cancels the download
+and reconnecting retries the latest offer. The mobile apps use the
+device tunnel while it is up. In proxy mode the desktop client sends the
+download through its loopback proxy. Go checks the
+archive hash and stages it for the next UI launch, in app-private storage
+that is kept out of backups. What an earlier native build staged is removed
+at the first launch of the next one.
+
+Startup uses local data only. A pending trial is consumed before loading
+and becomes stable when React mounts. An interrupted launch falls back to the previous stable UI
+or the embedded copy. A failure after mount needs a new revision. Publish
+the corrected or reverted source as a new revision to roll back.
+Deleting a release does not revoke a cached bundle.
+
+To test locally, run `go test -race ./...` in `android/punchbridge/uiupdate`.
+From the desktop submodule with both npm lockfiles installed, run
+`bash scripts/build-ui.sh /tmp/openrung-ui` to build unsigned archives.

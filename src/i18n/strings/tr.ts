@@ -11,8 +11,6 @@ export const tr: Partial<Strings> = {
   settingsTitle: 'Ayarlar',
   backContentDescription: 'Geri',
   languageSettingTitle: 'Dil',
-  languageSettingSubtitle:
-    'Sistem dilini kullanın veya OpenRung için bir dil seçin.',
   languageSystem: 'Sistem varsayılanı',
   languageEnglish: 'English',
   languageSimplifiedChinese: '简体中文',
@@ -34,19 +32,15 @@ export const tr: Partial<Strings> = {
   tabHome: 'Ana sayfa',
   tabSettings: 'Ayarlar',
   tabAbout: 'Hakkımızda',
-  aboutTitle: 'Hakkımızda',
-  relayAuto: 'otomatik röle seçimi',
   widgetStatusDisconnected: 'Bağlı\ndeğil',
   widgetName: 'Hızlı bağlantı',
   widgetDescription:
     'Ana ekrandan otomatik seçilen bir röleye bağlanın.',
-  relayClassOfficial: 'resmi',
-  relayClassVolunteer: 'gönüllü',
+  relayClassOfficial: 'Resmi',
+  relayClassVolunteer: 'Gönüllü',
   settingsGeneralHeader: 'Genel',
-  settingsDiagnosticsHeader: 'Tanılama',
 
   // Content description for the open action.
-  openContentDescription: 'Aç',
 
   // Speed test link (settings).
   speedTestSettingTitle: 'Hız testi',
@@ -56,37 +50,31 @@ export const tr: Partial<Strings> = {
   // Exit node map view.
   mapContentDescription:
     'Asya-Pasifik bölgesindeki mevcut çıkış düğümlerinin haritası',
-  mapLoading: 'mevcut çıkış düğümleri bulunuyor…',
-  mapFailed: 'çıkış düğümleri yüklenemedi — yeniden denemek için dokunun',
+  mapLoading: 'Mevcut çıkış düğümleri bulunuyor…',
+  mapFailed: 'Çıkış düğümleri yüklenemedi — yeniden denemek için dokunun',
   mapRelaysOnline: (count: number) => `${count} röle çevrimiçi`,
-  mapNoNodes: 'şu anda mevcut çıkış düğümü yok',
+  mapNoNodes: 'Şu anda mevcut çıkış düğümü yok',
 
   // Recent locations.
   recentsLabel: 'Son kullanılanlar',
 
   // Map / list view toggle.
-  viewToggleMap: 'Harita',
-  viewToggleList: 'Liste',
 
   // Exit node list view.
   listContentDescription: 'Mevcut çıkış düğümlerinin listesi',
   listRelayCount: (count: number) => (count === 1 ? '1 röle' : `${count} röle`),
 
   // Debug console (diagnostics).
-  debugSettingTitle: 'Hata ayıklama',
   debugSettingSubtitle: 'Bağlantı konsolu ve tanılama.',
   debugTitle: 'Hata ayıklama konsolu',
 
   // Open-source licenses screen.
   licensesSettingTitle: 'Açık kaynak lisansları',
-  licensesSettingSubtitle: 'Paketlenmiş yazılımlar için lisanslar ve atıflar.',
   licensesTitle: 'Açık kaynak lisansları',
   licensesIntro:
     "OpenRung, sing-box'a bağlandığı için GPL-3.0-or-later ile lisanslanan özgür bir yazılımdır. Bu derlemeye karşılık gelen eksiksiz kaynak kodu aşağıdaki bağlantıda mevcuttur.",
   licensesSourceTitle: 'Kaynak kodu',
   privacyPolicyTitle: 'Gizlilik politikası',
-  privacyPolicySubtitle:
-    "OpenRung'un beta tanılama verilerini ve kişisel bilgileri nasıl işlediği.",
   licensesFullTextTitle: 'Tam lisans metinleri',
   licensesFullTextSubtitle: 'GNU GPL-3.0 ve üçüncü taraf bildirimleri.',
   licensesComponentsHeader: 'Bileşenler',
@@ -97,16 +85,16 @@ export const tr: Partial<Strings> = {
   shareApkErrorBody: "APK paylaşılamadı. OpenRung'u açık tutup tekrar deneyin.",
   shareApkSplitInstallError:
     "Bu kopya birden fazla APK dosyasıyla yüklendiği için güvenle paylaşılamaz. Çevrimdışı paylaşım için bağımsız OpenRung APK'sını yükleyin.",
-  shareTestFlightTitle: "OpenRung'u paylaş",
-  shareTestFlightSubtitle:
-    'Başkalarının iOS betasını kurabilmesi için TestFlight bağlantısı gönderin.',
-  shareTestFlightMessage: "TestFlight'ta OpenRung betasına katılın:",
-  shareTestFlightErrorTitle: 'OpenRung paylaşılamıyor',
-  shareTestFlightErrorBody:
-    'TestFlight bağlantısı paylaşılamadı. Tekrar deneyin.',
+  shareAppStoreTitle: "OpenRung'u paylaş",
+  shareAppStoreSubtitle:
+    "Başkalarının OpenRung'u kurabilmesi için App Store bağlantısını gönderin.",
+  shareAppStoreMessage:
+    "OpenRung'u App Store'dan indirin:",
+  shareAppStoreErrorTitle: 'OpenRung paylaşılamıyor',
+  shareAppStoreErrorBody:
+    'App Store bağlantısı paylaşılamadı. Tekrar deneyin.',
 
   // Home overlay and about screen.
-  homeTagline: 'röle ağı',
   homeSlogan: 'İnternete erişim bir ayrıcalık değil, haktır',
   aboutMissionLead:
     'İnternete erişimin bir ayrıcalık değil, hak olduğuna inanıyoruz',
@@ -116,6 +104,8 @@ export const tr: Partial<Strings> = {
   donateTitle: 'Bağış yap',
   donateSubtitle:
     'Merdivenin ayakta kalmasına yardım edin. Bağışlar OpenRung Vakfı’na gider.',
+  mentionTitle: 'X’te bizden bahsedin',
+  mentionSubtitle: 'Bir gönderide @OpenRung’dan bahsedin, başkalarının bizi bulmasına yardım edin.',
   aboutLegalHeader: 'Yasal',
   aboutFollowHeader: 'Bizi takip edin',
 
@@ -139,15 +129,15 @@ export const tr: Partial<Strings> = {
   splitTunnelAppsSubtitle: (count: number) =>
     `${count} uygulama VPN'i atlıyor.`,
   splitTunnelAppPickerTitle: 'Baypas edilen uygulamalar',
-  splitTunnelAppPickerLoading: 'yüklü uygulamalar getiriliyor…',
-  splitTunnelAppPickerEmpty: 'başlatılabilir uygulama bulunamadı.',
+  splitTunnelAppPickerLoading: 'Yüklü uygulamalar getiriliyor…',
+  splitTunnelAppPickerEmpty: 'Başlatılabilir uygulama bulunamadı.',
   splitTunnelAppPickerClose: 'KAPAT',
   splitTunnelApplyHint:
-    'değişiklikler hemen uygulanır; tünel birkaç saniyeliğine yeniden bağlanır.',
+    'Değişiklikler hemen uygulanır; tünel birkaç saniyeliğine yeniden bağlanır.',
   splitTunnelResetHint:
-    'uygulamayı yeniden başlattığınızda İran ve Çin ön ayarları sıfırlanır.',
+    'Uygulamayı yeniden başlattığınızda İran ve Çin ön ayarları sıfırlanır.',
   splitTunnelResetHintWithApps:
-    'uygulamayı yeniden başlattığınızda İran ve Çin ön ayarları sıfırlanır; hariç tutulan uygulamalar korunur.',
+    'Uygulamayı yeniden başlattığınızda İran ve Çin ön ayarları sıfırlanır; hariç tutulan uygulamalar korunur.',
 
   // --- In-app update check (manifest banner / blocking screen / broadcast notice) ---
   updateRequiredTitle: 'Güncelleme gerekli',
@@ -195,4 +185,24 @@ export const tr: Partial<Strings> = {
   desktopTunModeRequiresDisconnect: 'Modu değiştirmek için bağlantıyı kesin.',
   actionCopy: 'Kopyala',
   actionCopied: 'Kopyalandı',
+  // Connect panel and location list.
+  actionCancel: 'İPTAL',
+  connectFailedTitle: 'Bağlanılamadı',
+  connectingHint: 'Çalışan bir röle aranıyor…',
+  connectingSlowHint: 'Hâlâ deneniyor. Bu bir dakika sürebilir.',
+  locationsTitle: 'Konumlar',
+  locationAutomatic: 'Otomatik',
+  locationAutomaticHint: 'Sizin için en iyi röleyi seçer',
+  locationAnyRelay: 'Kullanılabilir herhangi bir röle',
+  locationUseAutomatic: 'Otomatiğe geç',
+  locationChange: 'Konumu değiştir',
+  locationsAllHeader: 'Tüm konumlar',
+  locationsRefresh: 'Yenile',
+  locationsShowRelays: 'Belirli bir röle seç',
+  // Settings and About rows.
+  settingsConnectionHeader: 'Bağlantı',
+  settingsHelpHeader: 'Yardım',
+  helpFaqTitle: 'Yardım ve SSS',
+  helpFaqSubtitle: 'openrung.org adresini tarayıcıda açar',
+  aboutReadMore: 'Hikâyemizi okuyun',
 };

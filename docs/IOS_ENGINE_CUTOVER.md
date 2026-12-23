@@ -1,6 +1,6 @@
 # ADR-003 B3: Swift connectcore cutover
 
-Swift now uses published `connectcore/v0.15.0` as its sole VPN orchestrator.
+Swift now uses published `connectcore/v0.22.0` as its sole VPN orchestrator.
 The baseline for independent expectations is mobile main `e1dc94c` (B2 merged;
 iOS still native). The React Native surface and VPN profile format remain the
 same. No runtime engine selector is present.
@@ -70,8 +70,8 @@ identifiable by known release versions.
 
 A4 validates the frozen engine contract and does not replace independently
 reviewed shipping expectations or physical TUN testing. Obsolete policy tests
-were removed with their implementations; ADR-001 classification input coverage
-retains only historical error fixtures outside shipping targets.
+were removed with their implementations. The ADR-001 classification vectors run
+against the shared Go classifier in the `android/punchbridge` suite.
 
 ## Resolved divergences
 
@@ -131,8 +131,8 @@ npm run transport:check
 
 The Swift A4 runner builds an isolated framework/project and never overwrites
 the release XCFramework. Only the existing network/clock/process seams in a
-temporary copy of the exact tag are exposed; no test API ships. No iOS CI job
-is claimed.
+temporary copy of the exact tag are exposed; no test API ships. No CI job runs
+it.
 
 For an explicitly selected physical iPhone with an already prepared OpenRung
 VPN profile, the opt-in hosted `EngineDeviceTests` scheme uses the signed app

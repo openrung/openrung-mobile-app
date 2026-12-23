@@ -8,7 +8,6 @@ import (
 	"os"
 	"sync"
 
-	"github.com/openrung/openrung/brokerapi"
 	"github.com/sagernet/sing-box/daemon"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/protobuf/types/known/emptypb"
@@ -17,31 +16,6 @@ import (
 // This file is compiled only inside the release scripts' sing-box graft.
 // There is one libbox Go runtime; the standalone punchbridge tests inject the
 // same service interface without importing a second copy of the libbox package.
-func NewOpenRungEngineForAndroid(configJSON string, platform PlatformInterface, protector OpenRungWSSProtector, listener OpenRungEngineListener) (OpenRungEngine, error) {
-	if platform == nil {
-		return nil, errors.New("libbox platform interface is required")
-	}
-	engine, err := newOpenRungEngine(configJSON, brokerapi.PlatformAndroid, protector, listener, newOpenRungLibboxRuntime(platform), false)
-	if err != nil {
-		return nil, err
-	}
-	return engine, nil
-}
-
-func NewOpenRungEngineForIOS(configJSON string, platform PlatformInterface, listener OpenRungEngineListener) (OpenRungEngine, error) {
-	if iosConstructorRequiresSocketProtector() {
-		return nil, errors.New("iOS engine requires the iOS runtime")
-	}
-	if platform == nil {
-		return nil, errors.New("libbox platform interface is required")
-	}
-	engine, err := newOpenRungEngine(configJSON, brokerapi.PlatformIOS, nil, listener, newOpenRungLibboxRuntime(platform), true)
-	if err != nil {
-		return nil, err
-	}
-	return engine, nil
-}
-
 func newOpenRungLibboxRuntime(platform PlatformInterface) *openRungEngineRuntime {
 	return &openRungEngineRuntime{newService: func() (openRungEngineService, error) {
 		ctx, cancel := context.WithCancel(context.Background())

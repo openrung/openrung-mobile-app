@@ -15,8 +15,10 @@
  *    symbol layer (11pt "Open Sans Semibold", green with dark halo, offset
  *    [0, -1.6]) and a "City, Country" label below the dot (10pt, hidden on
  *    collision so dense clusters stay readable);
+ *  - when no listed relay is in that opening view, the camera eases over to the
+ *    location with the most relays, so the map never opens without a marker;
  *  - tapping a marker (28px-padded hitbox) reports the region's ISO country
- *    code so the caller can connect to a relay there;
+ *    code so the caller can open the location list there;
  *  - while connected, the session's relay is marked with a brighter core, a
  *    ring and a wider glow — the same layers, switched by the feature's
  *    `connected` property, so the count and city label stay on top — and the
@@ -57,6 +59,8 @@ const LAND_OUTLINE_COLOR = '#65F58A'; // neon-green coastlines / country borders
 // Asia-Pacific overview the map opens to (centred over the East/South-East Asian seas).
 const ASIA_PACIFIC_CENTER: [number, number] = [116, 18];
 const ASIA_PACIFIC_ZOOM = 2.2;
+/** What a phone shows of that overview above the connect panel, in degrees. */
+const OPENING_VIEW = { west: 88, east: 144, south: 0, north: 50 };
 const MIN_ZOOM = 1.2;
 const MAX_ZOOM = 4.8;
 
@@ -119,7 +123,7 @@ const LABEL_LAYOUT = {
   'text-anchor': 'top' as const,
   // Unlike the count, labels yield on collision so dense clusters stay readable.
 };
-const CONNECTED_CAMERA_MS = 1000;
+const CAMERA_MOVE_MS = 1000;
 const NO_CAMERA_STOP = {};
 const LABEL_PAINT = {
   'text-color': NODE_GREEN,
@@ -165,18 +169,15 @@ export function exitNodeFeatures(
 }
 
 /**
- * The camera stop for the connected relay: recenter on it, keeping the zoom. None while not
- * connected, and none while the app is not active: a widget Connect can launch the app in the
- * background, where MapLibre's iOS map view has no usable geometry and fitting the camera
- * aborts the process. The stop is sent once the app comes to the front.
+ * A camera stop that recenters on `center`, keeping the zoom. None when there is nowhere to go,
+ * and none while the app is not active: a widget Connect can launch the app in the background,
+ * where MapLibre's iOS map view has no usable geometry and fitting the camera aborts the process.
+ * The stop is sent once the app comes to the front.
  */
-export function connectedCameraStop(
-  connectedCenter: [number, number] | null,
-  appActive: boolean,
-) {
-  return connectedCenter == null || !appActive
+export function cameraStopFor(center: [number, number] | null, appActive: boolean) {
+  return center == null || !appActive
     ? NO_CAMERA_STOP
-    : { center: connectedCenter, duration: CONNECTED_CAMERA_MS, easing: 'ease' as const };
+    : { center, duration: CAMERA_MOVE_MS, easing: 'ease' as const };
 }
 
 function subscribeAppState(onChange: () => void): () => void {
@@ -186,6 +187,25 @@ function subscribeAppState(onChange: () => void): () => void {
 
 function isAppActive(): boolean {
   return AppState.currentState === 'active';
+}
+
+/**
+ * Where the idle map should move once the directory is known: the location with the most relays,
+ * or null to stay, which is when there is nothing to show or a marker is in view already.
+ */
+export function idleCenter(regions: ExitNodeRegion[]): [number, number] | null {
+  const inView = ({ longitude, latitude }: ExitNodeRegion) =>
+    longitude >= OPENING_VIEW.west &&
+    longitude <= OPENING_VIEW.east &&
+    latitude >= OPENING_VIEW.south &&
+    latitude <= OPENING_VIEW.north;
+  if (regions.length === 0 || regions.some(inView)) {
+    return null;
+  }
+  const busiest = regions.reduce((best, region) =>
+    region.nodeCount > best.nodeCount ? region : best,
+  );
+  return [busiest.longitude, busiest.latitude];
 }
 
 export interface ExitNodeMapProps {
@@ -250,11 +270,17 @@ export function ExitNodeMap({
     () => exitNodeFeatures(regions, connectedCenter),
     [regions, connectedCenter],
   );
-  // A camera stop without a zoom keeps the user's zoom level and only recenters.
+  // A camera stop without a zoom keeps the user's zoom level and only recenters. Keyed on the
+  // numbers again: a refresh that changes nothing must not pull a panned map back.
   const appActive = useSyncExternalStore(subscribeAppState, isAppActive);
+  const [stopLongitude, stopLatitude] = connectedCenter ?? idleCenter(regions) ?? [];
   const cameraStop = useMemo(
-    () => connectedCameraStop(connectedCenter, appActive),
-    [connectedCenter, appActive],
+    () =>
+      cameraStopFor(
+        stopLongitude == null || stopLatitude == null ? null : [stopLongitude, stopLatitude],
+        appActive,
+      ),
+    [stopLongitude, stopLatitude, appActive],
   );
 
   const handleNodePress = useCallback(

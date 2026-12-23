@@ -20,7 +20,7 @@ recording, status/log persistence.
 ADR-003 B1 adds the shared engine lifecycle binding under
 `android/punchbridge/engine_binding.go`, the per-run runtime in
 `engine_runtime.go`, and the concrete libbox graft in `engine_libbox.go`.
-B2/B3 make connectcore v0.15.0 the sole orchestrator on both platforms through
+B2/B3 make connectcore v0.22.0 the sole orchestrator on both platforms through
 its mobile host API. Kotlin and Swift retain OS lifecycle, tunnel ownership,
 network observation, and explicit through-tunnel verification. See
 [IOS_ENGINE_CUTOVER.md](IOS_ENGINE_CUTOVER.md) for Swift parity evidence and
@@ -62,6 +62,7 @@ blocks traffic or fails a connect.
 | iOS app bundle id | `com.openrung.app` |
 | iOS extension bundle id | `com.openrung.app.PacketTunnel` |
 | iOS widget bundle id | `com.openrung.app.OpenRungWidget` (WidgetKit; app group only, no VPN entitlement) |
+| Android widget | provider `com.openrung.widget.ConnectWidgetProvider` (the only exported widget component); preferences file `openrung_widget`, key `language_tag` |
 | iOS URL scheme | `openrung` — on iOS 16 only, the app acts on exactly `openrung://connect` (no path/query/fragment/user/port); on iOS 17+ the widget uses its intent and the URL, like any other URL under the scheme, only opens the app |
 | iOS app group | `group.com.openrung.app` |
 | iOS app-group keys | `connection_state` (PacketTunnel writes, app + widget read), `split_tunnel_config` (app writes, PacketTunnel reads), `widget_language_tag` (app writes, widget reads), `widget_last_face` + `widget_last_face_at` (PacketTunnel's reload gate writes; widget reads the pair to pace its own refresh), `widget_last_relay` (PacketTunnel's reload gate writes and reads the connected relay it last asked the widget to show), `widget_rendered_face` (widget writes the face of the last timeline it built; app + PacketTunnel read), `widget_disconnect_request` (widget writes the time of a Disconnect tap; PacketTunnel consumes it, ignoring one older than 15 s, and clears it at tunnel start), `widget_system_tunnel_down` (app sets when the OS reports no tunnel against a live snapshot; PacketTunnel removes it on every snapshot write; widget reads), `widget_background_connect` (app writes whether a saved VPN profile exists; widget reads it to choose between its background and app-opening Connect) |
@@ -172,16 +173,19 @@ iOS additionally emits **`openrungConnectRequested`** (payload `{ source: 'inten
 on the same emitter when a home-screen widget tap has passed the native handoff policy
 (§7, [IOS_WIDGET.md](IOS_WIDGET.md)). TS answers it by running the same
 `prepareAndConnect(null, null)` the in-app CONNECT button uses — no target, the engine
-picks the relay. Android and the mock never emit it; subscribing is harmless there.
+picks the relay. Android and the mock never emit it; subscribing is harmless there. The
+Android widget starts its no-target tunnel natively (§6, [ANDROID_WIDGET.md](ANDROID_WIDGET.md)).
 A widget Connect that iOS 17+ runs in the background (saved profile, app not opened)
 starts the same no-target tunnel natively and does **not** emit this event.
 
-### Dedicated widget module (iOS only)
+### Dedicated widget module (both platforms)
 
 Module name: **`OpenRungWidget`** — `setLanguageTag(tag): Promise<void>`. Mirrors the
-stored in-app language tag (`''` = system) into the app group under `widget_language_tag`
-and asks WidgetKit to reload only when it changed. Like the Android-only modules, it is
-separate so the VPN surface stays at six methods; TS no-ops when the module is absent.
+stored in-app language tag (`''` = system) for the home-screen widget and redraws it only
+when it changed: iOS writes the app group's `widget_language_tag` and asks WidgetKit to
+reload; Android writes `language_tag` in the `openrung_widget` preferences. Like the
+Android-only modules, it is separate so the VPN surface stays at six methods; TS no-ops
+when the module is absent.
 
 ### Dedicated broker module
 
@@ -321,9 +325,10 @@ serializes with exactly this key order (snake_case): `version`, `enabled`,
   failure). RN also flushes any pending push just before a connect, so a change
   made moments before tapping Connect is applied on that connect.
 
-Native keeps every recent entry; the Recents row decides which are offerable. A pill
+Native keeps every recent entry; the location list decides which are offerable and
+shows the three newest. A recent
 pins its exact `relayId`, and a pinned connect fails outright when the broker no
-longer lists that relay, so TS renders a pill only while its relay is present in the
+longer lists that relay, so TS offers one only while its relay is present in the
 loaded exit-node directory (that directory and the pinned-connect path fetch the same
 `DIRECTORY_RELAY_LIMIT` page and apply the same usability predicate). While the
 directory is unloaded or failed nothing is hidden — absence is not evidence.
@@ -415,6 +420,7 @@ src/
                        #   city/country/country_code/latitude/longitude), isUsable()
     countryGeo.ts      # 51-entry country centroid table
     exitNode.ts        # ExitNodeRegion (country+city marker), DirectoryStatus
+    connectionTarget.ts # what a connect is aimed at: automatic, a country, or one relay
   net/
     brokerClient.ts    # decode native firstReachable relay snapshot
     exitNodeDirectory.ts # groups relays by broker-served geo (no client-side GeoIP)
@@ -424,15 +430,16 @@ src/
   native/
     types.ts, OpenRungVpn.ts, OpenRungBroker.ts, mock.ts
   screens/
-    MainScreen.tsx, SettingsScreen.tsx, DebugScreen.tsx,
-    LicensesScreen.tsx, LicenseTextScreen.tsx
+    MainScreen.tsx, SettingsScreen.tsx, AboutScreen.tsx          # the tabs
+    LocationsScreen.tsx, LanguageScreen.tsx, SplitTunnelingScreen.tsx,
+    DebugScreen.tsx, LicensesScreen.tsx, LicenseTextScreen.tsx   # pushed over them
   components/
-    ExitNodeMap.tsx, MapStatusChip.tsx, RecentsSection.tsx,
-    SettingPanel.tsx, ConsolePanel.tsx, ScreenHeader.tsx
+    ExitNodeMap.tsx, MapStatusChip.tsx, ConnectPanel.tsx, LocationList.tsx,
+    SettingRow.tsx, ToggleSwitch.tsx, ConsolePanel.tsx, ScreenHeader.tsx
   licenses/
     notices.ts         # bundled license text (generated from THIRD_PARTY_NOTICES.md + LICENSE)
-App.tsx                # route enum { MAIN, SETTINGS, DEBUG, LICENSES, LICENSE_TEXT },
-                       # BackHandler mapping, dark StatusBar, SafeArea handling
+App.tsx                # tabs + pushed routes, BackHandler mapping, dark StatusBar,
+                       # SafeArea handling
 ```
 
 Store shape (mirrors `OpenRungUiState`):
@@ -443,6 +450,7 @@ interface AppState {
   brokerUrl: string;                      // fixed to config default (not editable)
   directoryStatus: 'idle' | 'loading' | 'loaded' | 'failed';
   availableRegions: ExitNodeRegion[];
+  connectionTarget: ConnectionTarget;     // session-scoped, starts as automatic
   languageTag: string;                    // '' = system, persisted in AsyncStorage
 }
 ```
@@ -457,25 +465,39 @@ measures the tunnel; the app neither reads nor reports the result.
 
 ## 5. UI fidelity
 
-Terminal-green-on-black, ALL text monospace. Palette (from MainActivity.kt):
+Terminal-green-on-black. Text people read uses the system font; the monospace face
+(Menlo / monospace) is reserved for the wordmark and for machine data: relay names, the
+session clock, versions, endpoints and the debug console. No letter spacing, which would
+break joined scripts. Text roles live in `type` in `src/theme.ts`. Palette (from MainActivity.kt):
 screen `#030604`, panel `#07110B`, border dim green `#294F35`, terminal green
 `#65F58A`, body `#D8FFE0`, dim text `#7DA989`, relay line `#A5F2B5`, connected
 button `#B6F579`, on-green text `#061008`, console error `#FFA0A0`, chip failed
 `#FFC0C0`, chip bg `#07110B` @ 80%, FAB `#0D1C12`/`#65F58A`, marker stroke `#04140A`.
 
-Screens replicate the Compose layout exactly (spacing 16/18/20dp, button 58dp
-r8, map panel r12 border 1, recents cards 140dp r10, FAB bottom-right 20dp,
-footer 12sp centered). Navigation = instant swap on a route enum; hardware back:
-DEBUG→SETTINGS, LICENSES→SETTINGS, LICENSE_TEXT→LICENSES, else exit-default.
-No spinners anywhere — state is communicated by text, exactly like the original.
+**Choosing a location.** The connect button acts on `connectionTarget`, which the panel
+always shows: `auto` (native picks), `country` (any relay there, so native can fall back
+within it) or `relay` (exactly that one). Only the location list changes it: Automatic
+first, then recents, then one row per country whose chevron opens its relays. Picking a
+row connects to it, or switches a live tunnel. A choice lasts for the session and is not
+persisted, and after a failed connect to anything but `auto` the panel offers Automatic.
+Map markers never connect; they open the location list on their country. The widget
+always connects with `auto`.
+
+**Connect panel.** Solid green button only while down; CANCEL while a connect runs; a quiet
+outline for DISCONNECT. The failure text shows only in `failed`.
+
+Pushed screens cover the tab bar. Whatever a screen covers stays mounted but must be out of reach
+of the keyboard (desktop) and of screen readers. Hardware back: LICENSE_TEXT→LICENSES, any other pushed
+screen→its tab, any tab→Home, else exit-default.
 
 Map: `@maplibre/maplibre-react-native`. Same style JSON ("openrung-neon",
 demotiles vector source, ocean `#030604`, land `#65F58A` @ 0.12, outline @ 0.85
-width 1). Camera fixed: center [116, 18], zoom 2.2, min=max=2.2; rotate/tilt/zoom
-gestures disabled, pan allowed. ShapeSource (one feature per region:
+width 1). Camera opens on center [116, 18], zoom 2.2; pan and pinch-zoom
+(1.2–4.8) allowed, rotate/tilt disabled. With no marker in the opening view it eases to the
+location with the most relays, and while connected to the session's relay. ShapeSource (one feature per region:
 `code`/`name`/`count` props) + halo CircleLayer (r18, opacity 0.18) + core
 CircleLayer (r6, stroke 2 `#04140A`) + count SymbolLayer (11pt, "Open Sans
-Semibold", halo 1.4, offset [0,-1.6]). Tap (hitbox 28) → `connect(code)`.
+Semibold", halo 1.4, offset [0,-1.6]). Tap (hitbox 28) → location list, opened on `code`.
 
 ## 6. Android native
 
@@ -524,15 +546,14 @@ The exact descriptor URL and opaque ticket are passed unchanged to
 Its loopback endpoint is validated and supplied to the existing Reality client.
 The shared transport implementation is the tagged Go module
 `github.com/openrung/openrung/wsscore`, pinned in
-`android/punchbridge/go.mod` (currently v0.7.0); the repository contains only the gomobile adapter,
-ticket/lifecycle policy, telemetry, and platform integration. Android constructs
-the client with a `SocketProtector`; before the outer CDN socket connects it
+`android/punchbridge/go.mod` (currently v0.9.0); the repository contains only the gomobile adapter,
+socket protection, and platform integration. On Android the engine dials
+with a `SocketProtector`; before the outer CDN socket connects it
 delegates to `VpnService.protect(fd)`. A missing callback, exception, panic, or
-`false` result fails closed and never calls `connect(2)`. iOS constructs the
-same client inside `PacketTunnel` with the platform-native
-`NewOpenRungWSSClientForIOS` entry point. iOS has no `VpnService` equivalent, so
-that constructor deliberately selects wsscore's nil-protector path.
-Both constructors enable wsscore's opt-in CloudFront no-SNI mode. The core
+`false` result fails closed and never calls `connect(2)`. On iOS the engine
+runs inside `PacketTunnel`. iOS has no `VpnService` equivalent, so
+`NewOpenRungMobileEngineForIOS` deliberately selects wsscore's nil-protector path.
+Both platforms enable wsscore's opt-in CloudFront no-SNI mode. The core
 applies it only when the exact signed URL uses a native one-label
 `*.cloudfront.net` distribution hostname: ClientHello SNI is omitted, the same
 hostname remains in the encrypted HTTP `Host` header, and the certificate is
@@ -579,7 +600,7 @@ used as evidence that Reality or WSS carried end-to-end traffic.
   owns epochs, recovery and retry policy.
 - `net/` retains SingBoxConfiguration for builder inputs/budgets, DnsProbe,
   InternetProbe, ProbeResource, TunnelPathProbe, and probe targets. `model/` retains
-  RelayDescriptor and RecentNode. `telemetry/` retains ClientIdentity,
+  RelayDescriptor (display names only) and RecentNode. `telemetry/` retains ClientIdentity,
   ApplicationConnectionAggregator and RunApplicationConnections; session events,
   traffic totals, heartbeat and uploads belong to connectcore.
 - The Android ProxyEngine, native connect ladder, WssFallbackPolicy,
@@ -701,6 +722,36 @@ used as evidence that Reality or WSS carried end-to-end traffic.
   `src/native/OpenRungAppList.ts` follows the OpenRungApkShare optional-module
   pattern: on iOS or when the module is absent, `isAppListAvailable` is false
   and `getInstalledApps()` resolves `[]`.
+- `bridge/OpenRungInstallSourceModule.kt` — separate module
+  **`OpenRungInstallSource`** (registered in OpenRungVpnPackage; does not widen
+  this §3 contract; logic in `update/UpdateDestination.kt`):
+  - `isPlayInstall(): Promise<boolean>` is true when the installing package
+    (`getInstallSourceInfo().installingPackageName` on API 30+,
+    `getInstallerPackageName` below) is `com.android.vending`. It rejects when
+    the lookup fails, so a failure never reads as "no store owns this install".
+  - `openPlayListing(): Promise<void>` opens the pinned
+    `market://details?id=com.openrung.mobile` with the intent's package set to
+    `com.android.vending`, because another store can handle `market://` links.
+    It falls back to `https://play.google.com/store/apps/details?id=com.openrung.mobile`,
+    and rejects when nothing can open either.
+
+  TS (`src/native/OpenRungInstallSource.ts`) maps the answer to `'play'`,
+  `'default'` or `'unknown'`. It keeps a definite answer for the session and
+  asks again after a failure. iOS and the desktop client are always
+  `'default'`. `openAppUpdate` opens `APP_UPDATE_URL` only for `'default'`;
+  `'play'` and `'unknown'` open the Play listing.
+- Home-screen widget (`widget/`; design and device checklist in
+  [ANDROID_WIDGET.md](ANDROID_WIDGET.md)): `ConnectWidgetProvider` (exported for the
+  launcher only), with the non-exported `WidgetActionReceiver` (Connect and Disconnect
+  taps) and `WidgetConnectActivity` (Connect before VPN consent: asks for it, then opens
+  the app). `OpenRungWidget` follows `OpenRungStatusStore` from `MainApplication` and
+  redraws only when the face, relay or language changed. A live status with no engine
+  owner (`ConnectcoreProcessHost.isActive`) shows as disconnected. The widget's Connect is
+  `connectIntent(DEFAULT_BROKER_URL, onlyIfIdle = true)`: no target, and dropped on the
+  engine queue when any service owns the engine, so it never replaces a running or
+  country-pinned tunnel. Strings are `res/values*/widget_strings.xml`, generated by
+  `npm run widget:strings`. `bridge/OpenRungWidgetModule.kt` implements the §3 widget
+  module.
 - Manifest: INTERNET, ACCESS_NETWORK_STATE, FOREGROUND_SERVICE,
   FOREGROUND_SERVICE_SPECIAL_USE, POST_NOTIFICATIONS; service
   `.vpn.OpenRungVpnService` with BIND_VPN_SERVICE + specialUse;
@@ -722,7 +773,7 @@ used as evidence that Reality or WSS carried end-to-end traffic.
   (`PUNCHCORE_SRC` swaps in a local-checkout `replace` for development only —
   never for releases). The Go UDP fd must be accepted by
   `VpnService.protect` before discovery begins; failure falls back to RelayHub.
-- The same combined AAR grafts `wss_binding.go`, but resolves all WebSocket,
+- The same combined AAR grafts `wss_binding.go` (the socket protector), but resolves all WebSocket,
   TLS, yamux, transport-bound, and loopback-adapter code from the exact wsscore
   version in `android/punchbridge/go.mod`. `WSSCORE_SRC` is a local-development
   replace only and MUST NOT be used for a release artifact.
@@ -737,7 +788,7 @@ used as evidence that Reality or WSS carried end-to-end traffic.
   self-signed coordinators are accepted only when their exact certificate SHA-256
   appears in `AppConfig.PUNCH_COORDINATOR_CERT_SHA256_BY_HOST`; hostname endpoints
   use normal public-CA validation. Redirects and cleartext are always rejected.
-- Android's sole orchestrator is published `connectcore/v0.15.0` via the
+- Android's sole orchestrator is published `connectcore/v0.22.0` via the
   in-process libbox graft. It owns punch/RelayHub/direct/WSS selection, circuit
   breaking, health cadence, network recovery, session telemetry and terminal
   flushing. Kotlin supplies OS mechanics and explicit fresh-DNS plus pinned-HTTPS
@@ -799,12 +850,11 @@ phases, ENABLE_USER_SCRIPT_SANDBOXING=NO, current pbxproj settings), plus the
   punching, WSS ticket, health, recovery, configuration and session policy.
   PacketTunnelProxyEngine, WssFallbackPolicy/WssTicketClient, RelayRanker/
   RelaySelector, PunchRecoveryCircuitBreaker, native startup/recovery guards,
-  discovery/geo wrappers, and TelemetryManager were removed. Historical error
-  shapes live only in `OpenRungTests/LegacyClassificationFixtures` for the
-  ADR-001 vectors; no selectable native orchestrator remains.
+  discovery/geo wrappers, and TelemetryManager were removed; no selectable
+  native orchestrator remains.
 - `Shared/EngineStateProjection.swift` translates atomic Details into the
   existing app-group state: sanitized geographic location, display name, class,
-  matching recents and session ID. With current connectcore v0.15.0,
+  matching recents and session ID. With current connectcore v0.22.0,
   `RelayName == RelayID` represents an absent label; both adapters use the compact
   ID fallback for connected state and matching recents. Swift's snapshot owns
   the recents prepend/dedupe/cap rule, treating nil or blank relay IDs as legacy
@@ -827,7 +877,10 @@ phases, ENABLE_USER_SCRIPT_SANDBOXING=NO, current pbxproj settings), plus the
 - `ios/OpenRung/OpenRungVpnModule.swift` + `OpenRungVpnModule.m`
   (RCT_EXTERN_MODULE) — implements §3 over NETunnelProviderManager +
   SharedConnectionState (Darwin observer + NEVPNStatusDidChange), including the
-  production relay-switch dance (stop → 350 ms → reconfigure → start).
+  relay switch: stop → wait for `NEVPNStatus` disconnected → reconfigure → start.
+  The wait is required (`TunnelShutdown.swift`): iOS silently drops a start made while
+  the old session is still disconnecting. It gives up after 10 s with `failed`, and
+  a newer connect or disconnect (`controlEpoch`) cancels it.
 - `ios/OpenRung/OpenRungBrokerModule.swift` plus its Objective-C extern module
   implement the separate §3 broker surface. The Foundation-only request
   coordinator is included in hostless tests, which use fake operations and do
@@ -848,11 +901,10 @@ phases, ENABLE_USER_SCRIPT_SANDBOXING=NO, current pbxproj settings), plus the
   `excluded_packages` since iOS never emits it) while both the shared lifecycle
   and `NEVPNStatus` report fully connected. Connecting/reasserting recovery is
   left alone to read the persisted config on its next connect pass. A qualified
-  reapply runs the existing relay-switch dance (stop → 350 ms → start — the
-  persisted providerConfiguration already carries the last targets, so no
-  reconfigure). The dance captures a `controlEpoch` before the delay and aborts
-  the restart if a connect/disconnect arrived meanwhile, so a reapply never
-  resurrects a tunnel the user stopped during the window.
+  reapply restarts the same way as a relay switch, without the reconfigure: the
+  persisted providerConfiguration already carries the last targets. A
+  connect/disconnect that arrives during the wait cancels the restart, so a
+  reapply never resurrects a tunnel the user stopped meanwhile.
   The four `.srs` files are explicit PacketTunnel bundle resources
   (project.yml); `ruleSetDirectory` is the extension bundle resource path, and
   at connect() start the provider verifies each enabled country's two files
@@ -932,6 +984,13 @@ redirecting JavaScript fetch. TypeScript still verifies exact envelope bytes,
 freshness, rollback monotonicity, cache contents, and candidate preference.
 Rollback of this migration is by shipping/reverting the app version, never a
 hidden legacy transport switch.
+
+The optional `OpenRungUI` module receives the original envelope via
+`stage(raw)` and the first mounted routes via `markHealthy()`. The Go updater
+independently verifies the manifest and UI release signatures before
+staging a compatible UI. Native VPN state gates the download. Disconnecting
+cancels it and reconnecting retries the latest offer. See [UI updates](UPDATE_MANIFEST.md#ui-updates).
+It exposes no URL or filesystem parameters to JavaScript.
 
 ## 8. Known prototype limitations (documented in README)
 

@@ -49,7 +49,7 @@ android {
         applicationId "com.openrung.mobile"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 20
+        versionCode 25
         versionName appVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -71,6 +71,14 @@ android {
                 storePassword OPENRUNG_UPLOAD_STORE_PASSWORD
                 keyAlias OPENRUNG_UPLOAD_KEY_ALIAS
                 keyPassword OPENRUNG_UPLOAD_KEY_PASSWORD
+                // Sign the sideloaded APK with every scheme. With minSdk >= 24 the
+                // Android Gradle plugin drops v1 (JAR) signing by default; stock Android
+                // does not need it, but some vendor installers (seen on vivo OriginOS)
+                // refuse an APK without the v1 certificate as "lacking a developer
+                // certificate". v3 matches what Play-generated APKs carry.
+                enableV1Signing true
+                enableV2Signing true
+                enableV3Signing true
             }
         }
     }
@@ -110,10 +118,20 @@ android {
         }
     }
 
+    // Google Play ships the release AAB (bundleRelease). Turn off every configuration split
+    // so Play installs ONE monolithic base.apk, as the direct-download APK does: a split
+    // install has splitSourceDirs, which offline sharing refuses (share/InstalledApkShare.kt,
+    // RELEASE.md §4). The bundle is arm64-only like the APK, so the ABI split saves nothing.
+    bundle {
+        language { enableSplit = false }
+        density { enableSplit = false }
+        abi { enableSplit = false }
+    }
+
     testOptions {
         unitTests {
-            // FailureClassifierErrnoTest runs under Robolectric, which needs the merged
-            // Android resources available to the JVM unit-test classpath.
+            // The Robolectric suites need the merged Android resources available to the
+            // JVM unit-test classpath.
             includeAndroidResources = true
             // The cross-repo contract vectors live at the repo root, outside this module.
             // Passing the directory explicitly keeps the suites off a relative path that
@@ -152,7 +170,7 @@ preBuild.dependsOn "copyOpenRungRuleSets"
 // real Android phone this app can install on (minSdk 26 / Android 8.0, 2017 — the 32-bit
 // era predates that; broker telemetry confirmed ~0 genuinely 32-bit devices). armeabi-v7a
 // is 32-bit-only legacy hardware; x86/x86_64 are emulator-only. Shipping any of them to
-// every direct-download user (this app is not on Play — no per-device split delivery) is
+// every user (the Play bundle disables splits too, so there is no per-device delivery) is
 // dead weight. Scoped to the release variant, so debug keeps all four ABIs (from
 // reactNativeArchitectures) and any emulator still runs the engine. Stays ONE monolithic
 // base.apk (no splitSourceDirs), so offline APK sharing still accepts it (see
@@ -199,6 +217,7 @@ gradle.taskGraph.whenReady { graph ->
     }
 }
 
+
 dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
@@ -221,14 +240,38 @@ dependencies {
         implementation jscFlavor
     }
 
-    // Unit tests for the vpn failure classifier. Robolectric supplies real android.system
-    // OsConstants values and a working ErrnoException so the errno-based classification
-    // (connection_refused/reset/network_unreachable/…) can be exercised on the JVM — a plain
-    // stubbed android.jar reports every OsConstants value as 0.
+    // Robolectric supplies working android.* classes on the JVM, such as the real
+    // android.system OsConstants values and ErrnoException that RemoteDataPathFailureTest
+    // needs — a plain stubbed android.jar reports every OsConstants value as 0.
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
     // Deterministic virtual-time control for coroutine retry, recovery, and lifecycle tests.
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
+}
+
+// Robolectric downloads its Android runtime jars itself at test time, straight from Maven Central,
+// with no retry or cache. Resolve them through Gradle instead (retries, and the CI Gradle cache
+// keeps them) and run Robolectric offline against that copy. These are the runtimes Robolectric
+// 4.14.1 uses for SDK 28 and 34 (@Config) and its default, 35; update them with the Robolectric
+// version, and add one when a test needs another SDK level. One configuration each, so Gradle
+// does not resolve them to a single version.
+def robolectricRuntimes = [
+        "9-robolectric-4913185-2-i7",
+        "14-robolectric-10818077-i7",
+        "15-robolectric-12650502-i7",
+].collect { version ->
+    configurations.detachedConfiguration(
+            dependencies.create("org.robolectric:android-all-instrumented:${version}@jar"))
+}
+def robolectricDependencyDir = layout.buildDirectory.dir("robolectric-runtimes")
+def copyRobolectricRuntimes = tasks.register("copyRobolectricRuntimes", Copy) {
+    from robolectricRuntimes
+    into robolectricDependencyDir
+}
+tasks.withType(Test).configureEach {
+    dependsOn copyRobolectricRuntimes
+    systemProperty "robolectric.offline", "true"
+    systemProperty "robolectric.dependency.dir", robolectricDependencyDir.get().asFile.absolutePath
 }

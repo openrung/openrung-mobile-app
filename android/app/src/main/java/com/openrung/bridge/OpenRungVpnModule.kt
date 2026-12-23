@@ -16,6 +16,7 @@ import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.bridge.WritableMap
 import com.facebook.react.modules.core.DeviceEventManagerModule
 import com.facebook.react.modules.core.PermissionAwareActivity
+import com.openrung.MainApplication
 import com.openrung.state.ConnectionStatus
 import com.openrung.state.OpenRungStatusStore
 import com.openrung.state.OpenRungUiState
@@ -40,6 +41,7 @@ class OpenRungVpnModule(
     private val reactContext: ReactApplicationContext,
 ) : ReactContextBaseJavaModule(reactContext), ActivityEventListener {
 
+    private val uiUpdater = (reactContext.applicationContext as MainApplication).uiUpdater
     private val moduleScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var preparePromise: Promise? = null
 
@@ -55,6 +57,9 @@ class OpenRungVpnModule(
             OpenRungStatusStore.uiState.collect { state ->
                 val previous = lastEmitted
                 if (state == previous) return@collect
+                if (state.status != previous?.status) {
+                    uiUpdater?.setConnected(state.status == ConnectionStatus.CONNECTED)
+                }
                 val logLinesOnlyChange =
                     previous != null && state.copy(logLines = previous.logLines) == previous
                 if (logLinesOnlyChange) {
@@ -80,6 +85,7 @@ class OpenRungVpnModule(
 
     override fun invalidate() {
         moduleScope.cancel()
+        uiUpdater?.setConnected(false)
         reactContext.removeActivityEventListener(this)
         super.invalidate()
     }

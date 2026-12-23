@@ -24,7 +24,7 @@ export function LicenseTextScreen({ onBack }: LicenseTextScreenProps): React.JSX
   const insets = useSafeAreaInsets();
 
   return (
-    <View style={[styles.root, edgePadding(insets, 20)]}>
+    <View style={[styles.root, edgePadding(insets, 8)]}>
       <View style={[styles.content, layout.column]}>
         <ScreenHeader title={s.licensesFullTextTitle} onBack={onBack} />
 
@@ -44,7 +44,7 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
-    gap: 16,
+    gap: 8,
   },
   scroll: {
     flex: 1,

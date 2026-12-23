@@ -1,21 +1,18 @@
 /**
- * Open-source licenses screen. 1:1 port of the production
- * OpenRungLicensesScreen: GPL intro paragraph, "Source code" panel (opens the
- * public repository), "Full license texts" panel (opens the full-text
- * screen), then the "Components" header and the per-component license
- * panels from the bundled notices.
+ * Open-source licenses: the GPL notice with its source offer, the full license texts, and the
+ * license of every bundled component.
  */
 import React, { useCallback } from 'react';
 import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ScreenHeader } from '../components/ScreenHeader';
-import { SettingPanel } from '../components/SettingPanel';
+import { RowGroup, SettingRow } from '../components/SettingRow';
 import { APP_SOURCE_URL } from '../config';
 import { useStrings } from '../i18n';
 import { edgePadding, layout } from '../layout';
 import { components } from '../licenses/notices';
-import { monoFont, palette } from '../theme';
+import { palette, type } from '../theme';
 
 export interface LicensesScreenProps {
   onBack: () => void;
@@ -36,29 +33,31 @@ export function LicensesScreen({
   }, []);
 
   return (
-    <ScrollView style={styles.root} contentContainerStyle={edgePadding(insets, 20)}>
+    <ScrollView style={styles.root} contentContainerStyle={edgePadding(insets, 8)}>
       <View style={[styles.content, layout.column]}>
         <ScreenHeader title={s.licensesTitle} onBack={onBack} />
 
         <Text style={styles.intro}>{s.licensesIntro}</Text>
 
-        <SettingPanel
-          title={s.licensesSourceTitle}
-          subtitle={APP_SOURCE_URL}
-          onPress={onOpenSource}
-        />
+        <RowGroup>
+          <SettingRow
+            title={s.licensesSourceTitle}
+            subtitle={APP_SOURCE_URL}
+            onPress={onOpenSource}
+            external
+          />
+          <SettingRow
+            title={s.licensesFullTextTitle}
+            subtitle={s.licensesFullTextSubtitle}
+            onPress={onOpenFullText}
+          />
+        </RowGroup>
 
-        <SettingPanel
-          title={s.licensesFullTextTitle}
-          subtitle={s.licensesFullTextSubtitle}
-          onPress={onOpenFullText}
-        />
-
-        <Text style={styles.componentsHeader}>{s.licensesComponentsHeader}</Text>
-
-        {components.map(entry => (
-          <SettingPanel key={entry.name} title={entry.name} subtitle={entry.license} />
-        ))}
+        <RowGroup header={s.licensesComponentsHeader}>
+          {components.map(entry => (
+            <SettingRow key={entry.name} title={entry.name} subtitle={entry.license} />
+          ))}
+        </RowGroup>
       </View>
     </ScrollView>
   );
@@ -70,19 +69,7 @@ const styles = StyleSheet.create({
     backgroundColor: palette.screen,
   },
   content: {
-    gap: 16,
+    gap: 20,
   },
-  intro: {
-    color: palette.bodyText,
-    fontFamily: monoFont,
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  componentsHeader: {
-    color: palette.terminalGreen,
-    fontFamily: monoFont,
-    fontWeight: 'bold',
-    fontSize: 14,
-    marginTop: 4,
-  },
+  intro: type.paragraph,
 });

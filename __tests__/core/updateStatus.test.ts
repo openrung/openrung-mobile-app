@@ -1,11 +1,12 @@
 /**
  * Tier-ladder derivation (src/model/updateStatus.ts): blocked/notify require a VERIFIED
  * manifest, unsigned tops out at the passive row, "Continue anyway" downgrades a block, and
- * notices filter on verification, dismissal and expiry.
+ * notices filter on verification, dismissal, expiry and, on a Google Play install, APK links.
  */
 import {
   INITIAL_UPDATE_UI,
   deriveUpdateUiState,
+  isApkDownloadUrl,
   pickLocalizedText,
   type DeriveUpdateInputs,
 } from '../../src/model/updateStatus';
@@ -53,6 +54,7 @@ function derive(
     dismissedBannerVersion: null,
     dismissedNoticeIds: [],
     blockOverridden: false,
+    playInstall: false,
     nowMs: NOW,
     ...overrides,
   });
@@ -188,6 +190,66 @@ describe('deriveUpdateUiState — notice platforms', () => {
       'n1',
     );
     expect(derive(verified(manifest({ notice: notice({ platforms: [] }) }))).notice).toBeNull();
+  });
+});
+
+describe('deriveUpdateUiState — Play installs', () => {
+  const apkLinks = [
+    'https://github.com/openrung/openrung-mobile-app/releases/latest/download/openrung-android.apk',
+    'https://github.com/openrung/openrung-mobile-app/releases/latest',
+    'https://openrung.org/download/',
+  ];
+
+  it('hides a notice that links to an APK download from a Play install', () => {
+    for (const url of apkLinks) {
+      const m = verified(manifest({ notice: notice({ url }) }));
+      expect(derive(m, { playInstall: true }).notice).toBeNull();
+      // Every other install keeps it, link and all.
+      expect(derive(m).notice?.url).toBe(url);
+    }
+  });
+
+  it('keeps every other notice on a Play install', () => {
+    const plain = verified(manifest({ notice: notice() }));
+    expect(derive(plain, { playInstall: true }).notice?.id).toBe('n1');
+    const blog = verified(manifest({ notice: notice({ url: 'https://openrung.org/blog/outage' }) }));
+    expect(derive(blog, { playInstall: true }).notice?.url).toBe('https://openrung.org/blog/outage');
+  });
+});
+
+describe('isApkDownloadUrl', () => {
+  it('matches APK files and the pages that offer the Android APK', () => {
+    for (const url of [
+      'https://example.com/files/OpenRung-1.0.2.apk',
+      'https://example.com/OpenRung.APK?download=1',
+      'https://example.com/a.apk#top',
+      'https://github.com/openrung/openrung-mobile-app/releases',
+      'https://github.com/openrung/openrung-mobile-app/releases/tag/v1.0.2',
+      'https://GitHub.com/OpenRung/openrung-mobile-app/releases/latest',
+      'https://openrung.org/download',
+      'https://openrung.org/download/',
+      'https://www.openrung.org/download/#android',
+      'https://openrung.org/zh/download/',
+      'https://openrung.org/fa/download/',
+      'https://openrung.org/zh-cn/download/',
+    ]) {
+      expect([url, isApkDownloadUrl(url)]).toEqual([url, true]);
+    }
+  });
+
+  it('leaves other links alone', () => {
+    for (const url of [
+      'https://openrung.org/',
+      'https://openrung.org/blog/download-speeds',
+      'https://openrung.org/downloads-faq',
+      'https://github.com/openrung/openrung-mobile-app/issues/1',
+      'https://github.com/openrung/openrung-mobile-app/releases-notes',
+      'https://github.com/openrung/openrung/releases/latest',
+      'https://example.com/apk-guide',
+      'https://example.com/?file=a.apk',
+    ]) {
+      expect([url, isApkDownloadUrl(url)]).toEqual([url, false]);
+    }
   });
 });
 

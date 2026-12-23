@@ -43,7 +43,7 @@ Bumping the core is a `go.mod`/`go.sum` edit committed like a
 
 Both native Libbox artifacts consume the WSS/CDN transport implementation only
 as the tagged Go module `github.com/openrung/openrung/wsscore`, currently pinned
-to **v0.7.0**
+to **v0.9.0**
 in `android/punchbridge/go.mod` with its checksum in `go.sum`. Do not copy its
 WebSocket/TLS/yamux transport into this repository. A wsscore bump, like a
 punchcore bump, MUST update the exact module pin and checksum and rebuild both
@@ -51,7 +51,7 @@ the combined Android AAR and unified Apple XCFramework in the same change.
 
 Both artifacts also consume the broker control-plane implementation as the
 tagged Go module `github.com/openrung/openrung/brokerapi`, currently pinned to
-**v0.6.1** in the same `go.mod` with its checksum in `go.sum`. Its thin
+**v0.13.1** in the same `go.mod` with its checksum in `go.sum`. Its thin
 gomobile binding is
 compiled into the existing libbox runtime; never create a second AAR or
 XCFramework for it. Production constructors pass a nil HTTP client so eligible
@@ -122,8 +122,8 @@ override are not releasable.
 
 ### Bumping the connectcore pin
 
-Both artifacts also consume the shared client-policy layer (the failure
-classifier behind `OpenRungClassifyFailure`) as the tagged Go module
+Both artifacts also consume the shared client-policy layer (the connection
+engine and its failure classifier) as the tagged Go module
 `github.com/openrung/openrung/connectcore`. Use only a released
 `connectcore/vX.Y.Z` tag from `openrung/openrung`; never add a committed local
 `replace`. Manual fallback, from `android/punchbridge`:
@@ -252,12 +252,10 @@ Roll out in this order:
    exact relay/front pair; redirects remain disabled.
 2. Build `android/app/libs/libbox.aar` and
    `ios/ThirdParty/Libbox.xcframework` from their pinned inputs with the two
-   release scripts. Confirm the AAR contains the WSS client, protector,
-   listener, result, and front-validation symbols plus the broker operation
-   constructors/results. Confirm both Apple device arm64 and simulator
-   arm64/x86_64 slices export matching
-   `LibboxNewOpenRungPunchClientForIOS`,
-   `LibboxNewOpenRungWSSClientForIOS`,
+   release scripts. Confirm the AAR contains the mobile engine constructor,
+   the WSS socket protector, and the broker operation constructors/results.
+   Confirm both Apple device arm64 and simulator arm64/x86_64 slices export
+   matching `LibboxNewOpenRungMobileEngineForIOS`,
    `LibboxNewOpenRungBrokerOperationForIOS`,
    `LibboxNewOpenRungBrokerOperationForReactNative`, speed/manifest operation
    methods, and their result getters. A local
@@ -276,7 +274,7 @@ Roll out in this order:
    and other CDNs retain ordinary URL-derived SNI. Never retry the same
    single-use ticket with SNI after an ambiguous no-SNI handshake failure.
    Android additionally verifies punch and WSS socket-protection refusal never
-   connects; iOS verifies the PacketTunnel-only Apple constructors use the
+   connects; iOS verifies the PacketTunnel-only Apple engine constructor uses the
    nil-protector punchcore/wsscore paths, and that startup/health classification
    uses the bounded `createTCPConnectionThroughTunnel` probe rather than a
    provider-originated `URLSession`. A simulator build is necessary but is not
@@ -311,8 +309,8 @@ network change.
 
 ### React Native broker transport release gate
 
-`OpenRungBroker` exposes only directory discovery, speed test, speed-test
-telemetry, manifest-candidate fetch, and request cancellation. Confirm WSS
+`OpenRungBroker` exposes only directory discovery, telemetry, manifest-candidate
+fetch, and request cancellation. Confirm WSS
 tickets or front URLs never cross that bridge: RN discovery must remove the
 VPN-only `wss_fronts` field before resolving JavaScript. Every request must
 create one single-use operation, and cancelling the Kotlin coroutine or Swift
@@ -380,7 +378,7 @@ Before every TestFlight or App Store submission, confirm the public policy at
 Then update and publish the App Privacy answers in App Store Connect. The
 answers must match [`ios/OpenRung/PrivacyInfo.xcprivacy`](ios/OpenRung/PrivacyInfo.xcprivacy):
 
-| App Store Connect data type | Current iOS beta data | Linked to user | Purposes |
+| App Store Connect data type | Current iOS data | Linked to user | Purposes |
 | --- | --- | --- | --- |
 | Coarse Location | IP-derived country and city | Yes | App Functionality; Analytics |
 | Device ID | Persistent installation ID plus connection/session/event IDs linked to it | Yes | App Functionality; Analytics |
@@ -400,6 +398,16 @@ Store Connect together before distributing the new build.
 App Store, TestFlight and Google Play builds follow the same
 corresponding-source steps as every other channel (§1–4). Do not use the
 sing-box name in store listings or imply association with SagerNet.
+
+**Google Play.** The release workflow builds the Play bundle (`bundleRelease`)
+next to the APK, from the same commit, flag and upload key. It checks the
+bundle's signer and that it carries `arm64-v8a` native libraries only, then
+attaches it to the workflow run as the `…-release-aab` artifact (kept 90 days;
+it is not a public release asset). Download it from the run and upload it to
+Play Console by hand. `android/app/build.gradle` turns off the bundle's
+language, density and ABI splits, so Play installs one monolithic `base.apk`
+and offline sharing (§4) keeps working for Play installs. After a Play install,
+`adb shell pm path com.openrung.mobile` must still report exactly one path.
 
 ## 7. Retention
 
@@ -453,13 +461,13 @@ hand per store upload.
 
 ## 9. Update manifest (in-app update check)
 
-Every release automatically publishes a signed `update-manifest.json` (release
-asset + R2 mirror) that shipped apps poll to learn about new versions, the
+Every release automatically publishes a signed `update-manifest.json` (a release
+asset) that shipped apps poll to learn about new versions, the
 supported-version floor, and operator broadcasts. Per release, decide ONE
 thing: does this release warrant a prompt? If yes, set `promote: "notify"` in
 [`release/update-policy.json`](release/update-policy.json) in the version-bump
 PR (and revert to `"silent"` in the next one); if it's a routine release,
-touch nothing. After manually uploading an iOS build to TestFlight, bump
+touch nothing. After an iOS version goes live on the App Store, bump
 `ios_latest` in the same policy file — the manifest advertises exactly that
 to iOS users, so it stays honest while the (manual) iOS pipeline lags Android. The desktop
 client's version needs no such record: the publisher reads its latest release from the

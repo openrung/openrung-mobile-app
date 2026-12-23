@@ -2,10 +2,7 @@ import { Platform } from 'react-native';
 
 import type { ConnectionStatus } from './native/types';
 
-/**
- * Terminal-green-on-black palette, hex-for-hex from the production Compose UI
- * (contract §5). ALL text in the app renders in `monoFont`.
- */
+/** Terminal-green-on-black palette, hex-for-hex from the production Compose UI (contract §5). */
 export const palette = {
   /** Screen background. */
   screen: '#030604',
@@ -33,8 +30,28 @@ export const palette = {
   fabBackground: '#0D1C12',
 } as const;
 
-/** Every text element is monospace, exactly like the production app. */
+/**
+ * Reserved for the wordmark and for machine data: relay names, the session clock, versions,
+ * endpoints and the debug console. Everything people read uses the system font (no `fontFamily`),
+ * which every supported script has a proper face for.
+ */
 export const monoFont = Platform.select({ ios: 'Menlo', default: 'monospace' });
+
+/**
+ * Text roles. No letter spacing anywhere: it pulls the joined letters of Arabic and Persian apart.
+ * No fixed line heights on one-line roles either: stacked Burmese letters would be clipped.
+ * Labels start where their row starts ('left' is the start edge; React Native mirrors it), even
+ * when a Persian or Arabic one sits in a left-to-right layout. Paragraphs follow their script.
+ */
+export const type = {
+  screenTitle: { color: palette.bodyText, fontSize: 30, fontWeight: '700', textAlign: 'left' },
+  headline: { color: palette.bodyText, fontSize: 22, fontWeight: '700', textAlign: 'left' },
+  rowTitle: { color: palette.bodyText, fontSize: 16, fontWeight: '500', textAlign: 'left' },
+  rowDetail: { color: palette.dimText, fontSize: 13, textAlign: 'left' },
+  sectionHeader: { color: palette.dimText, fontSize: 13, fontWeight: '600', textAlign: 'left' },
+  paragraph: { color: palette.bodyText, fontSize: 15, lineHeight: 23 },
+  button: { fontSize: 16, fontWeight: '700' },
+} as const;
 
 /**
  * Product design tokens layered on top of the terminal palette. The hex
@@ -44,11 +61,17 @@ export const monoFont = Platform.select({ ios: 'Menlo', default: 'monospace' });
  */
 export const tokens = {
   /** Translucent panel used for cards floating over the map. */
-  glass: 'rgba(7, 17, 11, 0.86)',
+  glass: 'rgba(7, 17, 11, 0.95)',
   /** Denser glass for the tab bar (map stays faintly visible beneath). */
   glassDense: 'rgba(3, 6, 4, 0.92)',
   /** Hairline borders on glass surfaces. */
   glassBorder: 'rgba(41, 79, 53, 0.9)',
+  /** Hairlines between the rows of a list. */
+  rowDivider: 'rgba(41, 79, 53, 0.55)',
+  /** Fill of a row under the finger, or under the pointer on desktop. */
+  rowPressed: 'rgba(101, 245, 138, 0.08)',
+  /** Fill behind the current choice and of outlined buttons. */
+  accentFill: 'rgba(101, 245, 138, 0.10)',
   /** Neon glow color (iOS shadowColor; borders/rings elsewhere). */
   glow: 'rgba(101, 245, 138, 0.55)',
   /** Softer glow for idle/ambient elements. */
@@ -63,6 +86,11 @@ export const tokens = {
   radiusLg: 22,
   /** Fixed tab-bar content height (safe-area inset is added below it). */
   tabBarHeight: 62,
+  /**
+   * Fixed width of the tab bar when it runs as a navigation rail (wide layout).
+   * Wide enough for the longest tab label in any language on one line.
+   */
+  navRailWidth: 132,
   /** Screen edge padding. */
   edge: 20,
   /**

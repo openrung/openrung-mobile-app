@@ -11,8 +11,6 @@ export const fa: Partial<Strings> = {
   settingsTitle: 'تنظیمات',
   backContentDescription: 'بازگشت',
   languageSettingTitle: 'زبان',
-  languageSettingSubtitle:
-    'از زبان سیستم استفاده کنید یا زبانی برای OpenRung انتخاب کنید.',
   languageSystem: 'پیش‌فرض سیستم',
   languageEnglish: 'English',
   languageSimplifiedChinese: '简体中文',
@@ -34,8 +32,6 @@ export const fa: Partial<Strings> = {
   tabHome: 'خانه',
   tabSettings: 'تنظیمات',
   tabAbout: 'درباره ما',
-  aboutTitle: 'درباره ما',
-  relayAuto: 'انتخاب خودکار رله',
   widgetStatusDisconnected: 'متصل\nنیست',
   widgetName: 'اتصال سریع',
   widgetDescription:
@@ -43,10 +39,8 @@ export const fa: Partial<Strings> = {
   relayClassOfficial: 'رسمی',
   relayClassVolunteer: 'داوطلب',
   settingsGeneralHeader: 'عمومی',
-  settingsDiagnosticsHeader: 'عیب‌یابی',
 
   // Content descriptions.
-  openContentDescription: 'باز کردن',
 
   // Speed test link (settings).
   speedTestSettingTitle: 'تست سرعت',
@@ -65,26 +59,20 @@ export const fa: Partial<Strings> = {
   recentsLabel: 'اخیر',
 
   // Map / list toggle.
-  viewToggleMap: 'نقشه',
-  viewToggleList: 'فهرست',
   listContentDescription: 'فهرست گره‌های خروجی موجود',
   listRelayCount: (count: number) => (count === 1 ? '1 رله' : `${count} رله`),
 
   // Debug console.
-  debugSettingTitle: 'اشکال‌زدایی',
   debugSettingSubtitle: 'کنسول اتصال و عیب‌یابی.',
   debugTitle: 'کنسول اشکال‌زدایی',
 
   // Open-source licenses.
   licensesSettingTitle: 'مجوزهای متن‌باز',
-  licensesSettingSubtitle: 'مجوزها و ذکر منبع برای نرم‌افزارهای همراه.',
   licensesTitle: 'مجوزهای متن‌باز',
   licensesIntro:
     'OpenRung نرم‌افزار آزاد است و چون به sing-box پیوند می‌خورد، تحت مجوز GPL-3.0-or-later منتشر شده است. کد منبع کامل و متناظر این نسخه از طریق پیوند زیر در دسترس است.',
   licensesSourceTitle: 'کد منبع',
   privacyPolicyTitle: 'سیاست حفظ حریم خصوصی',
-  privacyPolicySubtitle:
-    'نحوهٔ مدیریت داده‌های تشخیصی نسخهٔ آزمایشی و اطلاعات شخصی توسط OpenRung.',
   licensesFullTextTitle: 'متن کامل مجوزها',
   licensesFullTextSubtitle: 'GNU GPL-3.0 و اعلان‌های اشخاص ثالث.',
   licensesComponentsHeader: 'مؤلفه‌ها',
@@ -96,16 +84,16 @@ export const fa: Partial<Strings> = {
     'فایل APK قابل اشتراک‌گذاری نبود. OpenRung را باز نگه دارید و دوباره تلاش کنید.',
   shareApkSplitInstallError:
     'این نسخه با چند فایل APK نصب شده است و نمی‌توان آن را به‌طور امن به اشتراک گذاشت. برای اشتراک‌گذاری آفلاین، فایل APK مستقل OpenRung را نصب کنید.',
-  shareTestFlightTitle: 'اشتراک‌گذاری OpenRung',
-  shareTestFlightSubtitle:
-    'پیوند TestFlight را بفرستید تا دیگران بتای iOS را نصب کنند.',
-  shareTestFlightMessage: 'در TestFlight به بتای OpenRung بپیوندید:',
-  shareTestFlightErrorTitle: 'اشتراک‌گذاری OpenRung ممکن نیست',
-  shareTestFlightErrorBody:
-    'پیوند TestFlight به اشتراک گذاشته نشد. دوباره تلاش کنید.',
+  shareAppStoreTitle: 'اشتراک‌گذاری OpenRung',
+  shareAppStoreSubtitle:
+    'پیوند App Store را بفرستید تا دیگران OpenRung را نصب کنند.',
+  shareAppStoreMessage:
+    'OpenRung را از App Store دریافت کنید:',
+  shareAppStoreErrorTitle: 'اشتراک‌گذاری OpenRung ممکن نیست',
+  shareAppStoreErrorBody:
+    'پیوند App Store به اشتراک گذاشته نشد. دوباره تلاش کنید.',
 
   // Home tagline + about screen.
-  homeTagline: 'شبکهٔ رله‌ها',
   homeSlogan: 'دسترسی به اینترنت یک حق است،\nنه یک امتیاز',
   aboutMissionLead: 'ما باور داریم دسترسی به اینترنت یک حق است، نه یک امتیاز',
   aboutMissionBody:
@@ -114,6 +102,8 @@ export const fa: Partial<Strings> = {
   donateTitle: 'کمک مالی',
   donateSubtitle:
     'کمک کنید نردبان برپا بماند. کمک‌ها به بنیاد OpenRung می‌رسد.',
+  mentionTitle: 'در X از ما یاد کنید',
+  mentionSubtitle: 'در یک پست از @OpenRung نام ببرید تا دیگران هم ما را پیدا کنند.',
   aboutLegalHeader: 'حقوقی',
   aboutFollowHeader: 'ما را دنبال کنید',
 
@@ -197,4 +187,24 @@ export const fa: Partial<Strings> = {
   desktopTunModeRequiresDisconnect: 'برای تغییر حالت، اتصال را قطع کنید.',
   actionCopy: 'کپی',
   actionCopied: 'کپی شد',
+  // Connect panel and location list.
+  actionCancel: 'لغو',
+  connectFailedTitle: 'اتصال برقرار نشد',
+  connectingHint: 'در حال یافتن رله‌ای که کار کند…',
+  connectingSlowHint: 'هنوز در حال تلاش است. ممکن است یک دقیقه طول بکشد.',
+  locationsTitle: 'مکان‌ها',
+  locationAutomatic: 'خودکار',
+  locationAutomaticHint: 'بهترین رله را برای شما انتخاب می‌کند',
+  locationAnyRelay: 'هر رلهٔ در دسترس',
+  locationUseAutomatic: 'تغییر به حالت خودکار',
+  locationChange: 'تغییر مکان',
+  locationsAllHeader: 'همهٔ مکان‌ها',
+  locationsRefresh: 'تازه‌سازی',
+  locationsShowRelays: 'انتخاب یک رلهٔ مشخص',
+  // Settings and About rows.
+  settingsConnectionHeader: 'اتصال',
+  settingsHelpHeader: 'راهنما',
+  helpFaqTitle: 'راهنما و پرسش‌های متداول',
+  helpFaqSubtitle: 'openrung.org را در مرورگر باز می‌کند',
+  aboutReadMore: 'داستان ما را بخوانید',
 };

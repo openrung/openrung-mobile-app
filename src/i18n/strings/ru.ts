@@ -11,8 +11,6 @@ export const ru: Partial<Strings> = {
   settingsTitle: 'Настройки',
   backContentDescription: 'Назад',
   languageSettingTitle: 'Язык',
-  languageSettingSubtitle:
-    'Используйте системный язык или выберите язык для OpenRung.',
   languageSystem: 'Как в системе',
   languageEnglish: 'English',
   languageSimplifiedChinese: '简体中文',
@@ -34,19 +32,15 @@ export const ru: Partial<Strings> = {
   tabHome: 'Главная',
   tabSettings: 'Настройки',
   tabAbout: 'О нас',
-  aboutTitle: 'О нас',
-  relayAuto: 'автовыбор реле',
   widgetStatusDisconnected: 'Не\nподключено',
   widgetName: 'Быстрое подключение',
   widgetDescription:
     'Подключайтесь к автоматически выбранному реле с главного экрана.',
-  relayClassOfficial: 'официальный',
-  relayClassVolunteer: 'волонтёр',
+  relayClassOfficial: 'Официальный',
+  relayClassVolunteer: 'Волонтёр',
   settingsGeneralHeader: 'Основные',
-  settingsDiagnosticsHeader: 'Диагностика',
 
   // Content description (open action).
-  openContentDescription: 'Открыть',
 
   // Speed test link (settings).
   speedTestSettingTitle: 'Тест скорости',
@@ -56,33 +50,27 @@ export const ru: Partial<Strings> = {
   // Map view (exit-node overview).
   mapContentDescription:
     'Карта доступных выходных узлов в Азиатско-Тихоокеанском регионе',
-  mapLoading: 'поиск доступных выходных узлов…',
-  mapFailed: 'не удалось загрузить выходные узлы — нажмите, чтобы повторить',
+  mapLoading: 'Поиск доступных выходных узлов…',
+  mapFailed: 'Не удалось загрузить выходные узлы — нажмите, чтобы повторить',
   mapRelaysOnline: (count: number) => `${count} реле в сети`,
-  mapNoNodes: 'сейчас нет доступных выходных узлов',
+  mapNoNodes: 'Сейчас нет доступных выходных узлов',
 
   // Recents, view toggle & list view.
   recentsLabel: 'Недавние',
-  viewToggleMap: 'Карта',
-  viewToggleList: 'Список',
   listContentDescription: 'Список доступных выходных узлов',
   listRelayCount: (count: number) => (count === 1 ? '1 реле' : `${count} реле`),
 
   // Debug console (diagnostics).
-  debugSettingTitle: 'Отладка',
   debugSettingSubtitle: 'Консоль подключения и диагностика.',
   debugTitle: 'Консоль отладки',
 
   // Open-source licenses.
   licensesSettingTitle: 'Лицензии с открытым исходным кодом',
-  licensesSettingSubtitle: 'Лицензии и атрибуция для включённого ПО.',
   licensesTitle: 'Лицензии с открытым исходным кодом',
   licensesIntro:
     'OpenRung — свободное программное обеспечение под лицензией GPL-3.0-or-later, поскольку использует sing-box. Полный соответствующий исходный код этой сборки доступен по ссылке ниже.',
   licensesSourceTitle: 'Исходный код',
   privacyPolicyTitle: 'Политика конфиденциальности',
-  privacyPolicySubtitle:
-    'Как OpenRung обрабатывает диагностические данные бета-версии и персональную информацию.',
   licensesFullTextTitle: 'Полные тексты лицензий',
   licensesFullTextSubtitle: 'GNU GPL-3.0 и уведомления третьих сторон.',
   licensesComponentsHeader: 'Компоненты',
@@ -94,16 +82,16 @@ export const ru: Partial<Strings> = {
     'Не удалось поделиться APK. Оставьте OpenRung открытым и повторите попытку.',
   shareApkSplitInstallError:
     'Эта копия установлена из нескольких APK и не может быть безопасно передана. Установите отдельный APK OpenRung, чтобы использовать офлайн-обмен.',
-  shareTestFlightTitle: 'Поделиться OpenRung',
-  shareTestFlightSubtitle:
-    'Отправьте ссылку TestFlight, чтобы другие могли установить iOS-бету.',
-  shareTestFlightMessage: 'Присоединяйтесь к бете OpenRung в TestFlight:',
-  shareTestFlightErrorTitle: 'Не удалось поделиться OpenRung',
-  shareTestFlightErrorBody:
-    'Не удалось поделиться ссылкой TestFlight. Попробуйте ещё раз.',
+  shareAppStoreTitle: 'Поделиться OpenRung',
+  shareAppStoreSubtitle:
+    'Отправьте ссылку на App Store, чтобы другие могли установить OpenRung.',
+  shareAppStoreMessage:
+    'Скачайте OpenRung в App Store:',
+  shareAppStoreErrorTitle: 'Не удалось поделиться OpenRung',
+  shareAppStoreErrorBody:
+    'Не удалось поделиться ссылкой на App Store. Попробуйте ещё раз.',
 
   // Home overlay / about screen.
-  homeTagline: 'сеть ретрансляторов',
   homeSlogan: 'Доступ в интернет — это право,\nа не привилегия',
   aboutMissionLead:
     'Мы верим, что доступ в интернет — это право, а не привилегия',
@@ -113,6 +101,8 @@ export const ru: Partial<Strings> = {
   donateTitle: 'Пожертвовать',
   donateSubtitle:
     'Помогите лестнице устоять. Пожертвования идут в фонд OpenRung Foundation.',
+  mentionTitle: 'Расскажите о нас в X',
+  mentionSubtitle: 'Упомяните @OpenRung в посте и помогите другим найти нас.',
   aboutLegalHeader: 'Правовая информация',
   aboutFollowHeader: 'Подписывайтесь',
 
@@ -141,15 +131,15 @@ export const ru: Partial<Strings> = {
   splitTunnelAppsSubtitle: (count: number) =>
     `приложений в обход VPN: ${count}`,
   splitTunnelAppPickerTitle: 'Приложения в обход',
-  splitTunnelAppPickerLoading: 'загрузка установленных приложений…',
-  splitTunnelAppPickerEmpty: 'запускаемых приложений не найдено.',
+  splitTunnelAppPickerLoading: 'Загрузка установленных приложений…',
+  splitTunnelAppPickerEmpty: 'Запускаемых приложений не найдено.',
   splitTunnelAppPickerClose: 'ЗАКРЫТЬ',
   splitTunnelApplyHint:
-    'изменения применяются сразу; туннель переподключается на несколько секунд.',
+    'Изменения применяются сразу; туннель переподключается на несколько секунд.',
   splitTunnelResetHint:
-    'после перезапуска приложения наборы для Ирана и Китая сбрасываются.',
+    'После перезапуска приложения наборы для Ирана и Китая сбрасываются.',
   splitTunnelResetHintWithApps:
-    'после перезапуска приложения наборы для Ирана и Китая сбрасываются; исключённые приложения сохраняются.',
+    'После перезапуска приложения наборы для Ирана и Китая сбрасываются; исключённые приложения сохраняются.',
 
   // --- In-app update check (manifest banner / blocking screen / broadcast notice) ---
   updateRequiredTitle: 'Требуется обновление',
@@ -197,4 +187,24 @@ export const ru: Partial<Strings> = {
   desktopTunModeRequiresDisconnect: 'Отключитесь, чтобы сменить режим.',
   actionCopy: 'Копировать',
   actionCopied: 'Скопировано',
+  // Connect panel and location list.
+  actionCancel: 'ОТМЕНА',
+  connectFailedTitle: 'Не удалось подключиться',
+  connectingHint: 'Ищем работающее реле…',
+  connectingSlowHint: 'Всё ещё пробуем. Это может занять минуту.',
+  locationsTitle: 'Локации',
+  locationAutomatic: 'Автоматически',
+  locationAutomaticHint: 'Выбирает лучшее реле для вас',
+  locationAnyRelay: 'Любое доступное реле',
+  locationUseAutomatic: 'Выбирать автоматически',
+  locationChange: 'Сменить локацию',
+  locationsAllHeader: 'Все локации',
+  locationsRefresh: 'Обновить',
+  locationsShowRelays: 'Выбрать конкретное реле',
+  // Settings and About rows.
+  settingsConnectionHeader: 'Подключение',
+  settingsHelpHeader: 'Помощь',
+  helpFaqTitle: 'Помощь и частые вопросы',
+  helpFaqSubtitle: 'Откроет openrung.org в браузере',
+  aboutReadMore: 'Прочитать нашу историю',
 };

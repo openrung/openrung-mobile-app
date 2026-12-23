@@ -1,6 +1,6 @@
 /**
  * exitNodeFeatures: the GeoJSON behind the home map's markers, including which feature the
- * map draws as the connected relay; connectedCameraStop: when the map recenters on it.
+ * map draws as the connected relay; cameraStopFor: when the map recenters.
  */
 jest.mock('@maplibre/maplibre-react-native', () => ({}));
 
@@ -13,7 +13,7 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   },
 }));
 
-import { connectedCameraStop, exitNodeFeatures } from '../../src/components/ExitNodeMap';
+import { cameraStopFor, exitNodeFeatures, idleCenter } from '../../src/components/ExitNodeMap';
 import type { ExitNodeRegion } from '../../src/model/exitNode';
 
 const REGIONS: ExitNodeRegion[] = [
@@ -70,9 +70,29 @@ describe('exitNodeFeatures', () => {
   });
 });
 
-describe('connectedCameraStop', () => {
-  it('recenters on the connected relay while the app is active', () => {
-    expect(connectedCameraStop([127.9, 36.5], true)).toEqual({
+describe('idleCenter', () => {
+  const away = (longitude: number, latitude: number, nodeCount: number): ExitNodeRegion => ({
+    ...REGIONS[0],
+    longitude,
+    latitude,
+    nodeCount,
+  });
+
+  it('stays while there is nothing to show or a marker is already in view', () => {
+    expect(idleCenter([])).toBeNull();
+    expect(idleCenter([away(11.07, 49.45, 15), ...REGIONS])).toBeNull();
+  });
+
+  it('moves to the location with the most relays when none is in view', () => {
+    expect(idleCenter([away(-118.2, 34, 1), away(11.07, 49.45, 15), away(24.9, 60.2, 2)])).toEqual([
+      11.07, 49.45,
+    ]);
+  });
+});
+
+describe('cameraStopFor', () => {
+  it('recenters while the app is active', () => {
+    expect(cameraStopFor([127.9, 36.5], true)).toEqual({
       center: [127.9, 36.5],
       duration: 1000,
       easing: 'ease',
@@ -80,10 +100,10 @@ describe('connectedCameraStop', () => {
   });
 
   it('sends no stop while the app is not active, as after a background widget Connect', () => {
-    expect(connectedCameraStop([127.9, 36.5], false)).toEqual({});
+    expect(cameraStopFor([127.9, 36.5], false)).toEqual({});
   });
 
-  it('sends no stop while not connected', () => {
-    expect(connectedCameraStop(null, true)).toEqual({});
+  it('sends no stop when there is nowhere to go', () => {
+    expect(cameraStopFor(null, true)).toEqual({});
   });
 });

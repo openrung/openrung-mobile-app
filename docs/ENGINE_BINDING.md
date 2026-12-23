@@ -1,9 +1,9 @@
 # ADR-003 B1: engine lifecycle binding
 
-B1 introduced the lifecycle binding; B2 now pins connectcore v0.15.0 (with brokerapi v0.11.0) and uses
-its mobile host API as Android's sole orchestrator. B3 uses that API on iOS,
-as documented in [IOS_ENGINE_CUTOVER.md](IOS_ENGINE_CUTOVER.md). The original B1 APIs and measurements below are retained
-for compatibility and historical evidence. The current Android constructor,
+B1 introduced the lifecycle binding; B2 made connectcore's mobile host API Android's sole
+orchestrator. The binding now pins connectcore v0.22.0 (with brokerapi v0.13.1). B3 uses that API on iOS,
+as documented in [IOS_ENGINE_CUTOVER.md](IOS_ENGINE_CUTOVER.md). The original B1 constructors were removed after both
+cutovers; the measurements below are retained as historical evidence. The current Android constructor,
 parity checks and device gates are documented in [ANDROID_ENGINE_CUTOVER.md](ANDROID_ENGINE_CUTOVER.md).
 There is no runtime engine selector.
 
@@ -13,8 +13,8 @@ Call `Libbox.setup` / `LibboxSetup` with the platform's existing paths, logging,
 and memory options before starting the engine. Construct inside the authorized
 VpnService or PacketTunnel owner:
 
-- `NewOpenRungEngineForAndroid(configJSON, PlatformInterface, OpenRungWSSProtector, OpenRungEngineListener)`
-- `NewOpenRungEngineForIOS(configJSON, PlatformInterface, OpenRungEngineListener)`
+- `NewOpenRungMobileEngineForAndroid(configJSON, OpenRungWSSProtector, OpenRungMobileHost, OpenRungInstallationKey, OpenRungEngineListener)`
+- `NewOpenRungMobileEngineForIOS(configJSON, OpenRungMobileHost, OpenRungInstallationKey, OpenRungEngineListener)`
 
 Both return an `OpenRungEngine` interface plus a Go error (Java exception / Swift
 throwing API). Android requires its protector; the iOS constructor refuses every
@@ -28,18 +28,20 @@ Configuration is a strict JSON object. Unknown fields and trailing data fail:
 
 ```json
 {
-  "mode": "tun",
-  "mtu": 1400,
+  "install_id": "8c2f0a52-6f0e-4b0e-9d55-0b6f1c1c7f10",
+  "app_version": "1.0.0",
+  "platform_version": "26.5",
   "telemetry_directory": "/platform-owned/private-directory",
-  "punch_enabled": true,
-  "punch_url": ""
+  "legacy_telemetry_batch": "",
+  "punch_coordinator_cert_sha256_by_host": {}
 }
 ```
 
-Omitted mode means `tun`; `proxy` is also supported for loopback hosts/tests.
-Omitted/zero MTU means 1400. An empty telemetry directory keeps the engine's
-in-memory outbox. The platform supplies a private directory for durable sessions.
-Empty punch URL uses the signed relay's coordinator. TLS verification remains
+The install ID (a UUID), app version and telemetry directory are required, as are
+the host and the listener. The directory is private to the platform and holds the
+durable outbox. `legacy_telemetry_batch` optionally imports events from an older
+native queue. Tunnel settings (addresses, MTU, log level, split tunnel) come from
+`OpenRungMobileHost.SettingsJSON` for every attempt instead. TLS verification remains
 enabled. The release graft (`scripts/graft-engine-binding.sh`, shared by both
 release scripts) initializes connectcore's app version from `package.json`
 before any engine goroutine runs.
@@ -110,7 +112,7 @@ JSON, the binding's actual `TunnelRuntime`, and a local telemetry collector.
 Only the libbox service/network outcomes are simulated. Whole projected status,
 notice, and telemetry streams must equal the upstream vector expectations.
 
-connectcore v0.15.0 exposes its deterministic network/probe seams only to its own
+connectcore v0.22.0 exposes its deterministic network/probe seams only to its own
 package tests. The runner copies that exact tagged module to a temporary test
 workspace and changes only those existing identifiers' visibility. It does not
 change engine logic, modify the module cache, regenerate expectations, or ship
@@ -123,11 +125,11 @@ shipping-native parity remains separately reviewed. Kotlin is local in
 framework with `python3 scripts/test-ios-engine-vectors.py`. Both are local suites.
 
 Both release scripts also run the concrete graft's libbox launch-failure and
-constructor tests under Go's race detector, then verify generated ABI symbols.
+mobile-engine tests under Go's race detector, then verify generated ABI symbols.
 The launch tests cover invalid JSON and repeated OS TUN refusals after instance
 creation, followed by a successful start and stop on the same runtime.
 Android's `EngineBindingAbiTest` checks the rebuilt AAR signatures without loading
-Android native code in the host JVM. The Apple link smoke calls both constructors
+Android native code in the host JVM. The Apple link smoke calls both mobile constructors
 and references every lifecycle method against the device and simulator archives.
 
 ## Memory evidence — 2026-09-05
@@ -147,10 +149,11 @@ processes on iPhone 17 Pro / iOS 26.5 / arm64. `LibboxGoVersion` warms the exist
 Go runtime before sampling `TASK_VM_INFO.phys_footprint`. The first bound idle
 engine added **98,304 / 131,072 / 131,072 bytes (96–128 KiB)**. Retaining 1,000
 native engine handles added 3,997,720 / 4,210,712 / 4,210,712 bytes total, including
-Objective-C/gomobile handle storage and allocator overhead. Source:
-`ios/scripts/libbox-engine-memory.m`.
+Objective-C/gomobile handle storage and allocator overhead.
 
-To reproduce, build the Apple framework, compile the measurement source with the
+Those numbers are for the original B1 constructor. `ios/scripts/libbox-engine-memory.m`
+now constructs mobile engines, which also hold an open outbox each, so its results
+are not comparable with them. To run it, build the Apple framework, compile the measurement source with the
 same simulator clang/link flags as `libbox-broker-link-smoke.m`, then use
 `xcrun simctl spawn <booted-device> <measurement-executable>`. No engine Start,
 platform callback, tunnel, directory fetch, or telemetry session runs here.
@@ -165,10 +168,8 @@ libbox, network changes, and teardown against the maintainer's agreed limit.
   shared config goldens now reject tunneled QUIC after every split-tunnel bypass,
   with `no_drop: true`; probe route pins are TCP-only. This affects the existing
   native callers of the shared config builder in B1 as well as future engines.
-- The mobile outbox delegates to A3's shared implementation. Its public API,
-  cancelable uploads, backlog migration, and durability tests remain. Shared
-  queue-policy internals are tested upstream; their two white-box duplicates were
-  removed here. The shared queue also bounds requests by encoded byte size and
+- The mobile outbox is A3's shared implementation, owned by the engine; its
+  tests are upstream. The mobile engine tests here cover the backlog migration. The shared queue also bounds requests by encoded byte size and
   discards individually unsendable oversized events, an A3 behavior change.
 - An in-process runtime reports a teardown deadline failure and prohibits
   overlapping runs instead of terminating a subprocess. The native owner must
@@ -212,8 +213,8 @@ one-minute libbox auto-wake timer is retained during sleep and canceled on
 explicit wake or retirement. Native aggregate traffic is sampled once a minute
 on iOS and read again after libbox closes; Android keeps its one-second cadence.
 
-`VerifyPath` may include `failure_facts` using the existing classifier input
-schema. The binding reconstructs the typed Go error chain; Swift-localized
+`VerifyPath` may include `failure_facts`, the schema of `openRungFailureInput`
+in `failure_binding.go`. The binding reconstructs the typed Go error chain; Swift-localized
 error text alone does not lose a timeout/DNS/TLS/errno classification. This is
 additive; the Kotlin callback envelope remains compatible.
 

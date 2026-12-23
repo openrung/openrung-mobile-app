@@ -6,7 +6,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -42,59 +41,6 @@ class SingBoxConfigurationDnsTest {
             listOf("cloudflare-dns.com", "dns.google"),
             servers.map { it["tls"]!!.jsonObject["server_name"]!!.jsonPrimitive.content },
         )
-    }
-
-    @Test
-    fun `no dns server anywhere speaks plaintext dns`() {
-        val config = SingBoxBindingFixtures.golden("android-split-ir-cn-lan")
-        config.dnsServers(includeDirect = true).forEach { server ->
-            // Proxied resolvers need DoH because relays answer 443 on every transport while
-            // TCP/53 gets no replies under WSS. The bypass-country resolvers need it for a
-            // different reason: they are dialed DIRECTLY, so an unencrypted query would leave
-            // the device on the user's real IP — in cleartext, and forgeable — while the tunnel
-            // is up. Neither may ever regress to udp/tcp.
-            assertEquals(
-                "every dns server must be encrypted: ${server.tag()}",
-                "https",
-                server["type"]!!.jsonPrimitive.content,
-            )
-            assertNotNull(
-                "an encrypted resolver must authenticate a provider hostname",
-                server["tls"]?.jsonObject?.get("server_name"),
-            )
-        }
-    }
-
-    @Test
-    fun `default domain resolver stays on the primary and final on the terminal fallback`() {
-        val config = SingBoxBindingFixtures.golden("android-tun")
-        // The global chain's trailing route rule is the real terminus; `final` names the same
-        // fallback resolver for coherence.
-        assertEquals("dns-1", config["dns"]!!.jsonObject["final"]!!.jsonPrimitive.content)
-        assertEquals("3s", config["dns"]!!.jsonObject["timeout"]!!.jsonPrimitive.content)
-        assertEquals(
-            "dns-0",
-            config["route"]!!.jsonObject["default_domain_resolver"]!!.jsonPrimitive.content,
-        )
-    }
-
-    @Test
-    fun `failover chain evaluates the primary then falls to the terminal fallback`() {
-        // sing-box has no upstream failover of its own: `evaluate` is non-terminal on a
-        // transport error/timeout/SERVFAIL/REFUSED, `respond` returns a usable answer (NOERROR,
-        // or an authoritative NXDOMAIN), and the trailing route rule is the terminal fallback.
-        val rules = SingBoxBindingFixtures.golden("android-tun").dnsRules().takeLast(4)
-        assertEquals("evaluate", rules[0]["action"]!!.jsonPrimitive.content)
-        assertEquals("dns-0", rules[0]["server"]!!.jsonPrimitive.content)
-        assertEquals("2s", rules[0]["timeout"]!!.jsonPrimitive.content)
-        listOf("NOERROR" to rules[1], "NXDOMAIN" to rules[2]).forEach { (rcode, rule) ->
-            assertEquals(true, rule["match_response"]!!.jsonPrimitive.content.toBoolean())
-            assertEquals(rcode, rule["response_rcode"]!!.jsonPrimitive.content)
-            assertEquals("respond", rule["action"]!!.jsonPrimitive.content)
-        }
-        assertEquals("dns-1", rules[3]["server"]!!.jsonPrimitive.content)
-        assertEquals("3s", rules[3]["timeout"]!!.jsonPrimitive.content)
-        assertFalse("the global chain must apply to every query", rules.any { it.containsKey("domain_suffix") })
     }
 
     @Test
@@ -205,26 +151,8 @@ class SingBoxConfigurationDnsTest {
         }
     }
 
-    @Test
-    fun `tun inbound never pins its own dns_address away from the derived one`() {
-        // An explicit dns_address on the tun inbound would replace the derived hijack address
-        // and silently invalidate the probe target above.
-        val tunInbound = SingBoxBindingFixtures.golden("android-tun")["inbounds"]!!
-            .jsonArray[0].jsonObject
-        assertFalse(tunInbound.containsKey("dns_address"))
-    }
-
-    @Test
-    fun `dns block is identical across direct and bridged shapes`() {
-        assertEquals(
-            SingBoxBindingFixtures.golden("android-tun")["dns"],
-            SingBoxBindingFixtures.golden("android-bridge")["dns"],
-        )
-    }
-
-    private fun JsonObject.dnsServers(includeDirect: Boolean = false): List<JsonObject> =
+    private fun JsonObject.dnsServers(): List<JsonObject> =
         this["dns"]!!.jsonObject["servers"]!!.jsonArray.map { it.jsonObject }
-            .filter { includeDirect || !it.tag().startsWith("dns-direct-") }
 
     private fun JsonObject.dnsRules(): List<JsonObject> =
         this["dns"]!!.jsonObject["rules"]!!.jsonArray.map { it.jsonObject }

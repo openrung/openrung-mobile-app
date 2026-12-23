@@ -1,20 +1,31 @@
 /**
- * About us tab: wordmark hero with version pill and project manifesto, followed
- * by privacy / open-source-licenses panels and icon-only links to the website
- * and social profiles. Version and licensing live here so the Settings tab
- * stays purely operational.
+ * About us tab: why OpenRung exists, what someone can do for it, and the fine print.
+ *
+ * The mission is a statement first and a story second: the belief in large type, the full text
+ * behind "Read our story". The ways to help come next, with donating as the one filled button,
+ * then sharing the app (Android: the installed APK, offline; iOS: the App Store link).
  */
-import React, { useCallback } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
+  Alert,
   Linking,
+  Platform,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 
-import { SettingPanel } from '../components/SettingPanel';
+import {
+  ChevronDownIcon,
+  DocumentIcon,
+  HeartIcon,
+  ShareIcon,
+  ShieldIcon,
+} from '../components/Icons';
+import { EXTERNAL_LINK_ROLE, RowGroup, SettingRow } from '../components/SettingRow';
 import {
   BlueskyIcon,
   GitHubIcon,
@@ -27,11 +38,20 @@ import {
 import { APP_VERSION, AppConfig } from '../config';
 import { useStrings } from '../i18n';
 import { edgePadding, layout, useTabSceneColumns } from '../layout';
-import { monoFont, palette, tokens } from '../theme';
+import {
+  apkShareErrorCode,
+  isApkShareAvailable,
+  shareInstalledApk,
+} from '../native/OpenRungApkShare';
+import { monoFont, palette, tokens, type } from '../theme';
 
 export interface AboutScreenProps {
   onOpenLicenses: () => void;
 }
+
+/** Hidden until APP_STORE_URL is configured. */
+const isAppStoreShareAvailable =
+  Platform.OS === 'ios' && AppConfig.APP_STORE_URL.length > 0;
 
 const SOCIAL_LINKS = [
   {
@@ -78,105 +98,141 @@ const SOCIAL_LINKS = [
   },
 ] as const;
 
-export function AboutScreen({
-  onOpenLicenses,
-}: AboutScreenProps): React.JSX.Element {
+function openUrl(url: string): void {
+  Linking.openURL(url).catch(() => {
+    // Ignore: no browser or matching app available.
+  });
+}
+
+export function AboutScreen({ onOpenLicenses }: AboutScreenProps): React.JSX.Element {
   const s = useStrings();
   const { insets, twoColumns, contentWidth, columnWidth } = useTabSceneColumns();
   const columnStyle = { width: columnWidth };
+  const [storyOpen, setStoryOpen] = useState(false);
 
-  const onOpenDonate = useCallback(() => {
-    Linking.openURL(AppConfig.DONATE_URL).catch(() => {
-      // Ignore: no browser available.
+  const onShareApk = useCallback(() => {
+    shareInstalledApk(s.shareApkTitle).catch(error => {
+      const message =
+        apkShareErrorCode(error) === 'E_SPLIT_APK_INSTALL'
+          ? s.shareApkSplitInstallError
+          : s.shareApkErrorBody;
+      Alert.alert(s.shareApkErrorTitle, message);
     });
-  }, []);
+  }, [s]);
 
-  const onOpenPrivacy = useCallback(() => {
-    Linking.openURL(AppConfig.PRIVACY_URL).catch(() => {
-      // Ignore: no browser available.
+  const onShareAppStore = useCallback(() => {
+    Share.share(
+      { message: s.shareAppStoreMessage, url: AppConfig.APP_STORE_URL },
+      { subject: s.shareAppStoreTitle },
+    ).catch(() => {
+      Alert.alert(s.shareAppStoreErrorTitle, s.shareAppStoreErrorBody);
     });
-  }, []);
-
-  const onOpenSocial = useCallback((url: string) => {
-    Linking.openURL(url).catch(() => {
-      // Ignore: no browser or matching app available.
-    });
-  }, []);
+  }, [s]);
 
   return (
-    <ScrollView style={styles.root} contentContainerStyle={edgePadding(insets, 24)}>
+    <ScrollView style={styles.root} contentContainerStyle={edgePadding(insets, 20)}>
       <View style={[styles.content, twoColumns && layout.twoColumns, { width: contentWidth }]}>
-        <View style={[styles.sectionColumn, columnStyle]}>
-          <Text style={styles.title}>{s.aboutTitle}</Text>
-
-          <View style={styles.hero}>
-            <View style={styles.heroRow}>
-              <Text style={styles.heroWordmark}>{s.appName}</Text>
-              <View style={styles.versionPill}>
-                <Text style={styles.versionText}>v{APP_VERSION}</Text>
-              </View>
-            </View>
-            <Text style={styles.heroTagline}>{s.homeTagline}</Text>
-            <Text style={styles.missionLead}>{s.aboutMissionLead}</Text>
-            <Text style={styles.mission}>{s.aboutMissionBody}</Text>
+        <View style={[styles.sections, columnStyle]}>
+          <View style={styles.identity}>
+            <Text style={styles.wordmark}>{s.appName}</Text>
+            <Text style={styles.version}>v{APP_VERSION}</Text>
+          </View>
+          <View style={styles.mission}>
+            <Text style={styles.missionLead} accessibilityRole="header">
+              {s.aboutMissionLead}
+            </Text>
+            {/* With room for two columns the story has its own, so there is nothing to fold away. */}
+            {storyOpen || twoColumns ? (
+              <Text style={styles.missionBody}>{s.aboutMissionBody}</Text>
+            ) : (
+              <Pressable
+                onPress={() => setStoryOpen(true)}
+                style={({ pressed }) => [styles.readMore, pressed && styles.pressed]}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: false }}
+              >
+                <Text style={styles.readMoreLabel}>{s.aboutReadMore}</Text>
+                <ChevronDownIcon color={palette.terminalGreen} size={18} />
+              </Pressable>
+            )}
           </View>
         </View>
 
-        <View style={[styles.sectionColumn, columnStyle]}>
-          <Text style={styles.sectionHeader}>
-            {s.aboutSupportHeader.toUpperCase()}
-          </Text>
-          <Pressable
-            accessibilityRole="link"
-            accessibilityLabel={s.donateTitle}
-            onPress={onOpenDonate}
-            style={({ pressed }) => [
-              styles.donateButton,
-              pressed && styles.donateButtonPressed,
-            ]}
-          >
-            <Text style={styles.donateHeart}>♥</Text>
-            <View style={styles.donateTextColumn}>
-              <Text style={styles.donateTitle}>{s.donateTitle}</Text>
-              <Text style={styles.donateSubtitle}>{s.donateSubtitle}</Text>
-            </View>
-            <Text style={styles.donateChevron}>›</Text>
-          </Pressable>
-
-          <Text style={styles.sectionHeader}>
-            {s.aboutLegalHeader.toUpperCase()}
-          </Text>
-          <SettingPanel
-            title={s.privacyPolicyTitle}
-            subtitle={s.privacyPolicySubtitle}
-            onPress={onOpenPrivacy}
-          />
-          <SettingPanel
-            title={s.licensesSettingTitle}
-            subtitle={s.licensesSettingSubtitle}
-            onPress={onOpenLicenses}
-          />
-
-          <Text style={styles.sectionHeader}>
-            {s.aboutFollowHeader.toUpperCase()}
-          </Text>
-          <View style={styles.socialRow}>
-            {SOCIAL_LINKS.map(({ label, url, color, Icon }) => (
-              <Pressable
-                key={url}
-                accessibilityRole="link"
-                accessibilityLabel={label}
-                hitSlop={6}
-                onPress={() => onOpenSocial(url)}
-                style={({ pressed }) => [
-                  styles.socialButton,
-                  pressed && styles.socialButtonPressed,
-                ]}
-              >
-                <Icon color={color} size={20} />
-              </Pressable>
-            ))}
+        <View style={[styles.sections, columnStyle]}>
+          <View style={styles.support}>
+            <Text style={styles.sectionHeader} accessibilityRole="header">
+              {s.aboutSupportHeader}
+            </Text>
+            <Pressable
+              accessibilityRole={EXTERNAL_LINK_ROLE}
+              onPress={() => openUrl(AppConfig.DONATE_URL)}
+              style={({ pressed }) => [styles.donate, pressed && styles.pressed]}
+            >
+              <HeartIcon color={palette.onGreenText} size={24} strokeWidth={2.2} />
+              <View style={styles.donateText}>
+                <Text style={styles.donateTitle}>{s.donateTitle}</Text>
+                <Text style={styles.donateSubtitle}>{s.donateSubtitle}</Text>
+              </View>
+            </Pressable>
+            <RowGroup>
+              {isApkShareAvailable ? (
+                <SettingRow
+                  icon={ShareIcon}
+                  title={s.shareApkTitle}
+                  subtitle={s.shareApkSubtitle}
+                  onPress={onShareApk}
+                />
+              ) : null}
+              {isAppStoreShareAvailable ? (
+                <SettingRow
+                  icon={ShareIcon}
+                  title={s.shareAppStoreTitle}
+                  subtitle={s.shareAppStoreSubtitle}
+                  onPress={onShareAppStore}
+                />
+              ) : null}
+              <SettingRow
+                icon={XIcon}
+                title={s.mentionTitle}
+                subtitle={s.mentionSubtitle}
+                onPress={() => openUrl(AppConfig.X_MENTION_URL)}
+                external
+              />
+            </RowGroup>
           </View>
+
+          <View style={styles.support}>
+            <Text style={styles.sectionHeader} accessibilityRole="header">
+              {s.aboutFollowHeader}
+            </Text>
+            <View style={styles.socialRow}>
+              {SOCIAL_LINKS.map(({ label, url, color, Icon }) => (
+                <Pressable
+                  key={url}
+                  accessibilityRole={EXTERNAL_LINK_ROLE}
+                  accessibilityLabel={label}
+                  onPress={() => openUrl(url)}
+                  style={({ pressed }) => [styles.socialButton, pressed && styles.pressed]}
+                >
+                  <Icon color={color} size={20} />
+                </Pressable>
+              ))}
+            </View>
+          </View>
+
+          <RowGroup header={s.aboutLegalHeader}>
+            <SettingRow
+              icon={ShieldIcon}
+              title={s.privacyPolicyTitle}
+              onPress={() => openUrl(AppConfig.PRIVACY_URL)}
+              external
+            />
+            <SettingRow
+              icon={DocumentIcon}
+              title={s.licensesSettingTitle}
+              onPress={onOpenLicenses}
+            />
+          </RowGroup>
         </View>
       </View>
     </ScrollView>
@@ -189,33 +245,18 @@ const styles = StyleSheet.create({
     backgroundColor: palette.screen,
   },
   content: {
-    gap: 14,
+    gap: 32,
     alignSelf: 'center',
   },
-  sectionColumn: {
-    gap: 14,
+  sections: {
+    gap: 24,
   },
-  title: {
-    color: palette.terminalGreen,
-    fontFamily: monoFont,
-    fontWeight: 'bold',
-    fontSize: 26,
-    marginBottom: 6,
-  },
-  hero: {
-    borderRadius: tokens.radiusLg,
-    backgroundColor: palette.panel,
-    borderWidth: 1,
-    borderColor: palette.borderDim,
-    padding: 16,
-    gap: 4,
-  },
-  heroRow: {
+  identity: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
   },
-  heroWordmark: {
+  wordmark: {
     color: palette.terminalGreen,
     fontFamily: monoFont,
     fontWeight: 'bold',
@@ -223,114 +264,82 @@ const styles = StyleSheet.create({
     textShadowColor: tokens.glowSoft,
     textShadowRadius: 10,
   },
-  versionPill: {
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: palette.borderDim,
-    backgroundColor: palette.fabBackground,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-  },
-  versionText: {
-    color: palette.relayLine,
-    fontFamily: monoFont,
-    fontSize: 11,
-  },
-  heroTagline: {
+  version: {
     color: palette.dimText,
     fontFamily: monoFont,
-    fontSize: 11,
-    letterSpacing: 1.2,
-  },
-  missionLead: {
-    marginTop: 10,
-    color: palette.bodyText,
-    fontFamily: monoFont,
-    fontWeight: 'bold',
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13,
   },
   mission: {
-    marginTop: 2,
-    color: palette.bodyText,
-    fontFamily: monoFont,
-    fontSize: 12,
-    lineHeight: 18,
+    gap: 14,
   },
-  // Deliberately louder than SettingPanel rows: terminal-green border + glow
-  // and a tinted fill so the donate call-to-action stands out from Legal.
-  donateButton: {
+  missionLead: {
+    ...type.screenTitle,
+    lineHeight: 42,
+    textAlign: 'auto',
+  },
+  missionBody: {
+    ...type.paragraph,
+    lineHeight: 24,
+  },
+  readMore: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    borderRadius: 8,
-    backgroundColor: palette.fabBackground,
-    borderWidth: 1,
-    borderColor: palette.terminalGreen,
-    padding: 14,
-    shadowColor: tokens.glow,
-    shadowOpacity: 1,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 6,
+    alignSelf: 'flex-start',
+    gap: 6,
+    minHeight: 44,
   },
-  donateButtonPressed: {
-    opacity: 0.7,
-  },
-  donateHeart: {
+  readMoreLabel: {
     color: palette.terminalGreen,
-    fontSize: 20,
-    textShadowColor: tokens.glow,
-    textShadowRadius: 10,
+    fontSize: 16,
+    fontWeight: '600',
   },
-  donateTextColumn: {
+  support: {
+    gap: 10,
+  },
+  sectionHeader: {
+    ...type.sectionHeader,
+    paddingHorizontal: 4,
+  },
+  donate: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    borderRadius: tokens.radiusMd,
+    backgroundColor: palette.terminalGreen,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  donateText: {
     flex: 1,
     gap: 2,
   },
   donateTitle: {
-    color: palette.terminalGreen,
-    fontFamily: monoFont,
-    fontWeight: 'bold',
-    fontSize: 15,
-    textShadowColor: tokens.glowSoft,
-    textShadowRadius: 8,
+    color: palette.onGreenText,
+    fontSize: 17,
+    fontWeight: '700',
   },
   donateSubtitle: {
-    color: palette.bodyText,
-    fontFamily: monoFont,
-    fontSize: 12,
-    lineHeight: 17,
+    color: palette.onGreenText,
+    fontSize: 13,
+    lineHeight: 18,
   },
-  donateChevron: {
-    color: palette.terminalGreen,
-    fontFamily: monoFont,
-    fontSize: 20,
-    fontWeight: 'bold',
-  },
-  sectionHeader: {
-    color: palette.dimText,
-    fontFamily: monoFont,
-    fontWeight: 'bold',
-    fontSize: 11,
-    letterSpacing: 1.5,
-    marginTop: 8,
-  },
+  // Seven links; the last ones wrap on a narrow phone instead of shrinking below a fingertip.
   socialRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 6,
   },
   socialButton: {
-    width: 34,
-    height: 34,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: tokens.radiusSm,
     backgroundColor: palette.panel,
     borderWidth: 1,
-    borderColor: palette.borderDim,
+    borderColor: tokens.glassBorder,
   },
-  socialButtonPressed: {
-    opacity: 0.6,
+  pressed: {
+    opacity: 0.7,
   },
 });

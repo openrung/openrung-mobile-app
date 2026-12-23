@@ -19,10 +19,11 @@ export const AppConfig = {
 
   /**
    * Relay fetch used to populate the exit-node map directory. This is the broker's maximum
-   * allowed page size — the broker rejects anything larger with HTTP 400 — so it captures the
-   * full set of currently-advertised relays.
+   * allowed page size (broker 0.21.0 and later) — the broker rejects anything larger with
+   * HTTP 400. It must match connectcore's DirectoryRelayLimit, the page a targeted connect
+   * fetches, or a relay picked from the map may be missing from that page.
    */
-  DIRECTORY_RELAY_LIMIT: 20,
+  DIRECTORY_RELAY_LIMIT: 50,
 
   /**
    * Public source repository. Surfaced in the in-app open-source licenses screen and used as the
@@ -48,23 +49,29 @@ export const AppConfig = {
    */
   SPEED_TEST_URL: 'https://fast.com',
 
+  /** Help page opened in the system browser from Settings. */
+  FAQ_URL: 'https://openrung.org/faq/',
+
   /** Public website and official social profiles shown on the About screen. */
   WEBSITE_URL: 'https://openrung.org/',
   GITHUB_URL: 'https://github.com/openrung',
   X_URL: 'https://x.com/OpenRung',
+  /**
+   * Opens X's post composer with our handle already filled in. The leading dot matters: X limits
+   * the reach of posts that begin with a username.
+   */
+  X_MENTION_URL: 'https://x.com/intent/post?text=.%40OpenRung%20',
   THREADS_URL: 'https://www.threads.com/@openrung',
   BLUESKY_URL: 'https://bsky.app/profile/openrung.bsky.social',
   INSTAGRAM_URL: 'https://www.instagram.com/openrung',
   TELEGRAM_URL: 'https://t.me/openrung_bot',
 
   /**
-   * TestFlight public invite link for the iOS beta, shared from Settings → "Share OpenRung"
-   * (the iOS counterpart of Android's offline APK sharing). Regenerate it in App Store Connect →
-   * TestFlight → external group → Public Link if the group is ever recreated; the Settings row
-   * hides itself whenever this is empty. Note RELEASE.md §5: external TestFlight distribution of
-   * the GPL-linked binary has an unresolved licensing caveat.
+   * App Store page for the iOS app, shared from Settings → "Share OpenRung" (the iOS counterpart
+   * of Android's offline APK sharing) and opened by the "Update" buttons. The numeric ID is the
+   * app's Apple ID in App Store Connect; the Settings row hides itself whenever this is empty.
    */
-  TESTFLIGHT_URL: 'https://testflight.apple.com/join/RMTt4UfQ',
+  APP_STORE_URL: 'https://apps.apple.com/app/id6791778805',
 
   /**
    * Vector tiles + glyphs for the exit-node map. We build our own flat style around these MapLibre
@@ -95,9 +102,10 @@ export const AppConfig = {
   ],
 
   /**
-   * Where the "Update" buttons send Android users. Deliberately a pinned constant — update
-   * destinations NEVER come from the manifest, so even a validly-signed (let alone forged)
-   * manifest cannot redirect users to a hostile download. iOS uses TESTFLIGHT_URL.
+   * Where the "Update" buttons send Android users whom Google Play did not install; a Play install
+   * opens its Play listing instead, pinned natively (UpdateDestination.kt). Deliberately a pinned
+   * constant — update destinations NEVER come from the manifest, so even a validly-signed (let
+   * alone forged) manifest cannot redirect users to a hostile download. iOS uses APP_STORE_URL.
    */
   UPDATE_URL_ANDROID:
     'https://github.com/openrung/openrung-mobile-app/releases/latest',
@@ -136,11 +144,14 @@ export const AppConfig = {
  */
 export const APP_VERSION = OpenRungDesktop?.appVersion ?? version;
 
-/** Where the "Update" buttons send this build's users. Pinned: never taken from the manifest. */
+/**
+ * Where the "Update" buttons send this build's users, unless Google Play installed it (see
+ * openAppUpdate). Pinned: never taken from the manifest.
+ */
 export const APP_UPDATE_URL = isDesktop
   ? AppConfig.UPDATE_URL_DESKTOP
   : Platform.OS === 'ios'
-    ? AppConfig.TESTFLIGHT_URL
+    ? AppConfig.APP_STORE_URL
     : AppConfig.UPDATE_URL_ANDROID;
 
 /** Corresponding-source location for the build that is running. */

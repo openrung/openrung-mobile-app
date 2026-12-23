@@ -9,7 +9,6 @@ import io.nekohasekai.libbox.OpenRungEngine
 import io.nekohasekai.libbox.OpenRungEngineListener
 import io.nekohasekai.libbox.OpenRungInstallationKey
 import io.nekohasekai.libbox.OpenRungWSSProtector
-import io.nekohasekai.libbox.PlatformInterface
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -20,14 +19,6 @@ class EngineBindingAbiTest {
         // Class literals and reflection do not initialize libbox's native runtime
         // on the host JVM. Go exercises behavior; this pins generated signatures.
         val constructors = Libbox::class.java
-        assertEquals(OpenRungEngine::class.java, constructors.getMethod(
-            "newOpenRungEngineForAndroid", String::class.java, PlatformInterface::class.java,
-            OpenRungWSSProtector::class.java, OpenRungEngineListener::class.java,
-        ).returnType)
-        assertEquals(OpenRungEngine::class.java, constructors.getMethod(
-            "newOpenRungEngineForIOS", String::class.java, PlatformInterface::class.java,
-            OpenRungEngineListener::class.java,
-        ).returnType)
         assertEquals(OpenRungEngine::class.java, constructors.getMethod(
             "newOpenRungMobileEngineForAndroid", String::class.java, OpenRungWSSProtector::class.java,
             OpenRungMobileHost::class.java, OpenRungInstallationKey::class.java, OpenRungEngineListener::class.java,

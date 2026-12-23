@@ -11,7 +11,6 @@ export const ar: Partial<Strings> = {
   settingsTitle: 'الإعدادات',
   backContentDescription: 'رجوع',
   languageSettingTitle: 'اللغة',
-  languageSettingSubtitle: 'استخدم لغة النظام أو اختر لغة لـ OpenRung.',
   languageSystem: 'افتراضي النظام',
   languageEnglish: 'English',
   languageSimplifiedChinese: '简体中文',
@@ -33,8 +32,6 @@ export const ar: Partial<Strings> = {
   tabHome: 'الرئيسية',
   tabSettings: 'الإعدادات',
   tabAbout: 'من نحن',
-  aboutTitle: 'من نحن',
-  relayAuto: 'اختيار المرحّل تلقائيًا',
   widgetStatusDisconnected: 'غير\nمتصل',
   widgetName: 'اتصال سريع',
   widgetDescription:
@@ -42,10 +39,8 @@ export const ar: Partial<Strings> = {
   relayClassOfficial: 'رسمي',
   relayClassVolunteer: 'متطوع',
   settingsGeneralHeader: 'عام',
-  settingsDiagnosticsHeader: 'التشخيص',
 
   // Content description (accessibility).
-  openContentDescription: 'فتح',
 
   // Speed test link (settings).
   speedTestSettingTitle: 'اختبار السرعة',
@@ -63,27 +58,21 @@ export const ar: Partial<Strings> = {
 
   // Recents, map/list toggle, and list view.
   recentsLabel: 'الأخيرة',
-  viewToggleMap: 'خريطة',
-  viewToggleList: 'قائمة',
   listContentDescription: 'قائمة عقد الخروج المتاحة',
   listRelayCount: (count: number) =>
     count === 1 ? 'مُرحّل واحد' : `${count} مُرحّلات`,
 
   // Debug console (diagnostics).
-  debugSettingTitle: 'تصحيح الأخطاء',
   debugSettingSubtitle: 'وحدة تحكم الاتصال والتشخيص.',
   debugTitle: 'وحدة تحكم التصحيح',
 
   // Open-source licenses screen.
   licensesSettingTitle: 'تراخيص المصدر المفتوح',
-  licensesSettingSubtitle: 'التراخيص والإسناد للبرامج المُضمّنة.',
   licensesTitle: 'تراخيص المصدر المفتوح',
   licensesIntro:
     'OpenRung برمجية حرة مُرخّصة بموجب GPL-3.0-or-later لأنها ترتبط بـ sing-box. الكود المصدري الكامل المقابل لهذا الإصدار متاح عبر الرابط أدناه.',
   licensesSourceTitle: 'الكود المصدري',
   privacyPolicyTitle: 'سياسة الخصوصية',
-  privacyPolicySubtitle:
-    'كيفية تعامل OpenRung مع بيانات تشخيص النسخة التجريبية والمعلومات الشخصية.',
   licensesFullTextTitle: 'نصوص التراخيص الكاملة',
   licensesFullTextSubtitle: 'GNU GPL-3.0 وإشعارات الجهات الخارجية.',
   licensesComponentsHeader: 'المكوّنات',
@@ -94,15 +83,16 @@ export const ar: Partial<Strings> = {
     'تعذّرت مشاركة ملف APK. أبقِ OpenRung مفتوحًا وحاول مرة أخرى.',
   shareApkSplitInstallError:
     'ثُبّتت هذه النسخة من عدة ملفات APK ولا يمكن مشاركتها بأمان. ثبّت ملف APK المستقل لـ OpenRung لاستخدام المشاركة دون اتصال.',
-  shareTestFlightTitle: 'مشاركة OpenRung',
-  shareTestFlightSubtitle:
-    'أرسل رابط TestFlight ليتمكّن الآخرون من تثبيت نسخة iOS التجريبية.',
-  shareTestFlightMessage: 'انضم إلى نسخة OpenRung التجريبية عبر TestFlight:',
-  shareTestFlightErrorTitle: 'تعذّرت مشاركة OpenRung',
-  shareTestFlightErrorBody: 'تعذّرت مشاركة رابط TestFlight. حاول مرة أخرى.',
+  shareAppStoreTitle: 'مشاركة OpenRung',
+  shareAppStoreSubtitle:
+    'أرسل رابط App Store ليتمكّن الآخرون من تثبيت OpenRung.',
+  shareAppStoreMessage:
+    'احصل على OpenRung من App Store:',
+  shareAppStoreErrorTitle: 'تعذّرت مشاركة OpenRung',
+  shareAppStoreErrorBody:
+    'تعذّرت مشاركة رابط App Store. حاول مرة أخرى.',
 
   // Home overlay and about screen.
-  homeTagline: 'شبكة المُرحّلات',
   homeSlogan: 'الوصول إلى الإنترنت حق،\nوليس امتيازًا',
   aboutMissionLead: 'نؤمن بأن الوصول إلى الإنترنت حق، وليس امتيازًا',
   aboutMissionBody:
@@ -111,6 +101,8 @@ export const ar: Partial<Strings> = {
   donateTitle: 'تبرّع',
   donateSubtitle:
     'ساعدنا على إبقاء السلّم قائمًا. تذهب التبرعات إلى مؤسسة OpenRung.',
+  mentionTitle: 'اذكرنا على X',
+  mentionSubtitle: 'اذكر @OpenRung في منشور وساعد الآخرين على العثور علينا.',
   aboutLegalHeader: 'الشؤون القانونية',
   aboutFollowHeader: 'تابعنا',
 
@@ -188,4 +180,24 @@ export const ar: Partial<Strings> = {
   desktopTunModeRequiresDisconnect: 'اقطع الاتصال لتغيير الوضع.',
   actionCopy: 'نسخ',
   actionCopied: 'تم النسخ',
+  // Connect panel and location list.
+  actionCancel: 'إلغاء',
+  connectFailedTitle: 'تعذّر الاتصال',
+  connectingHint: 'جارٍ البحث عن مُرحّل يعمل…',
+  connectingSlowHint: 'ما زلنا نحاول. قد يستغرق ذلك دقيقة.',
+  locationsTitle: 'المواقع',
+  locationAutomatic: 'تلقائي',
+  locationAutomaticHint: 'يختار أفضل مُرحّل لك',
+  locationAnyRelay: 'أي مُرحّل متاح',
+  locationUseAutomatic: 'التبديل إلى التلقائي',
+  locationChange: 'تغيير الموقع',
+  locationsAllHeader: 'كل المواقع',
+  locationsRefresh: 'تحديث',
+  locationsShowRelays: 'اختيار مُرحّل محدد',
+  // Settings and About rows.
+  settingsConnectionHeader: 'الاتصال',
+  settingsHelpHeader: 'المساعدة',
+  helpFaqTitle: 'المساعدة والأسئلة الشائعة',
+  helpFaqSubtitle: 'يفتح openrung.org في المتصفح',
+  aboutReadMore: 'اقرأ قصتنا',
 };

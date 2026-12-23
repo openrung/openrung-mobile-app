@@ -43,7 +43,7 @@ jest.mock('../../src/native/OpenRungVpn', () => ({
 
 import { Platform } from 'react-native';
 
-import { TerminalSwitch } from '../../src/components/TerminalSwitch';
+import { ToggleSwitch } from '../../src/components/ToggleSwitch';
 import { SplitTunnelingScreen } from '../../src/screens/SplitTunnelingScreen';
 import { getSnapshot, resetStoreForTests, setSplitTunnel } from '../../src/state/store';
 
@@ -59,7 +59,7 @@ async function renderScreen(): Promise<ReactTestRenderer.ReactTestRenderer> {
 function switches(
   tree: ReactTestRenderer.ReactTestRenderer,
 ): ReactTestRenderer.ReactTestInstance[] {
-  return tree.root.findAllByType(TerminalSwitch);
+  return tree.root.findAllByType(ToggleSwitch);
 }
 
 async function unmount(tree: ReactTestRenderer.ReactTestRenderer): Promise<void> {
@@ -105,14 +105,14 @@ describe('SplitTunnelingScreen', () => {
     expect(labels).toContain('Iranian sites & apps');
     expect(labels).toContain('Chinese sites & apps');
     expect(labels).toContain(
-      'changes apply immediately; the tunnel reconnects for a few seconds.',
+      'Changes apply immediately; the tunnel reconnects for a few seconds.',
     );
     // The country presets are session-scoped, so the footer has to say so — a preset that
     // silently vanishes on the next launch would otherwise look like a bug. This build has no
     // APPS section (per-app bypass is Android-only), so the copy must not promise one.
-    expect(labels).toContain('the Iran and China presets reset when you restart the app.');
+    expect(labels).toContain('The Iran and China presets reset when you restart the app.');
     expect(labels).not.toContain(
-      'the Iran and China presets reset when you restart the app; bypassed apps are kept.',
+      'The Iran and China presets reset when you restart the app; bypassed apps are kept.',
     );
     await unmount(tree);
   });
@@ -183,11 +183,11 @@ describe('SplitTunnelingScreen', () => {
         .map(text => text.props.children)
         .filter((label): label is string => typeof label === 'string');
 
-      expect(labels).toContain('APPS');
+      expect(labels).toContain('Apps');
       expect(labels).toContain(
-        'the Iran and China presets reset when you restart the app; bypassed apps are kept.',
+        'The Iran and China presets reset when you restart the app; bypassed apps are kept.',
       );
-      expect(labels).not.toContain('the Iran and China presets reset when you restart the app.');
+      expect(labels).not.toContain('The Iran and China presets reset when you restart the app.');
       await unmount(tree);
     }),
   );
@@ -199,7 +199,7 @@ describe('SplitTunnelingScreen', () => {
       .map(text => text.props.children)
       .filter((label): label is string => typeof label === 'string');
 
-    expect(labels).not.toContain('APPS');
+    expect(labels).not.toContain('Apps');
     expect(labels).not.toContain('Bypassed apps');
     await unmount(tree);
   });

@@ -34,7 +34,6 @@ type testOpenRungBrokerClient struct {
 		string,
 		brokerapi.WSSTicketRequest,
 	) (brokerapi.WSSTicketResponse, error)
-	runSpeedTest func(context.Context, string) (brokerapi.SpeedTestResult, error)
 }
 
 func (c *testOpenRungBrokerClient) FirstReachable(
@@ -68,16 +67,6 @@ func (c *testOpenRungBrokerClient) RequestWSSTicket(
 		return brokerapi.WSSTicketResponse{}, errors.New("unexpected RequestWSSTicket call")
 	}
 	return c.requestTicket(ctx, brokerURL, request)
-}
-
-func (c *testOpenRungBrokerClient) RunSpeedTest(
-	ctx context.Context,
-	brokerURL string,
-) (brokerapi.SpeedTestResult, error) {
-	if c.runSpeedTest == nil {
-		return brokerapi.SpeedTestResult{}, errors.New("unexpected RunSpeedTest call")
-	}
-	return c.runSpeedTest(ctx, brokerURL)
 }
 
 func openRungBrokerImplementation(
@@ -556,47 +545,6 @@ func TestOpenRungWSSTicketStatusIsBoundedAndNeverIncludesResponse(t *testing.T) 
 	}
 }
 
-func TestOpenRungSpeedResultsPreserveBrokerapiSemantics(t *testing.T) {
-	const brokerURL = "https://broker.openrung.org/"
-	want := brokerapi.SpeedTestResult{
-		Bytes:            10_000_000,
-		TTFB:             1250 * time.Millisecond,
-		DownloadDuration: 2 * time.Second,
-		TotalDuration:    3250 * time.Millisecond,
-		// Deliberately inconsistent with Bytes/TotalDuration: the binding must
-		// preserve brokerapi's value instead of recomputing with another field.
-		MegabitsPerSecond: 123.456789,
-	}
-	operation := NewOpenRungBrokerOperationForAndroid("1.2.3", "35")
-	implementation := openRungBrokerImplementation(t, operation)
-	implementation.client = &testOpenRungBrokerClient{
-		runSpeedTest: func(_ context.Context, gotBrokerURL string) (brokerapi.SpeedTestResult, error) {
-			if gotBrokerURL != brokerURL {
-				t.Errorf("broker URL = %q", gotBrokerURL)
-			}
-			return want, nil
-		},
-	}
-	result := operation.RunSpeedTest(brokerURL)
-	operation.Close()
-	if !result.Succeeded() ||
-		result.Bytes() != want.Bytes ||
-		result.TTFBMillis() != 1250 ||
-		result.DownloadDurationMillis() != 2000 ||
-		result.TotalDurationMillis() != 3250 ||
-		result.Mbps() != want.MegabitsPerSecond {
-		t.Fatalf(
-			"speed result = success:%v bytes:%d ttfb:%d download:%d total:%d mbps:%f",
-			result.Succeeded(),
-			result.Bytes(),
-			result.TTFBMillis(),
-			result.DownloadDurationMillis(),
-			result.TotalDurationMillis(),
-			result.Mbps(),
-		)
-	}
-}
-
 func TestOpenRungBrokerOperationIsSingleUseAndCloseCancels(t *testing.T) {
 	operation := NewOpenRungBrokerOperationForAndroid("1.2.3", "35")
 	implementation := openRungBrokerImplementation(t, operation)
@@ -620,7 +568,7 @@ func TestOpenRungBrokerOperationIsSingleUseAndCloseCancels(t *testing.T) {
 	}()
 	<-started
 
-	second := operation.RunSpeedTest("http://127.0.0.1:8080")
+	second := operation.FetchManifestCandidate("http://127.0.0.1:8080")
 	if second.Succeeded() || second.ErrorKind() != "validation" {
 		t.Fatalf(
 			"concurrent second invocation = success:%v kind:%q",

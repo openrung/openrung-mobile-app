@@ -2,9 +2,8 @@
 #import <Libbox/Libbox.h>
 
 // Build-only executable used by build-libbox-release.sh. It is linked but never
-// run; calling native constructors ensures Libbox's static Go archive, punch
-// bridge, and resolver references are actually pulled into both Apple slice
-// link checks.
+// run; calling native constructors ensures Libbox's static Go archive and
+// resolver references are actually pulled into both Apple slice link checks.
 int main(void) {
   @autoreleasepool {
     id<LibboxOpenRungBrokerOperation> operation =
@@ -13,15 +12,9 @@ int main(void) {
     id<LibboxOpenRungBrokerOperation> reactNativeOperation =
         LibboxNewOpenRungBrokerOperationForReactNative(@"link-smoke", @"ios");
     [reactNativeOperation close];
-    LibboxOpenRungPunchClient *punchClient =
-        LibboxNewOpenRungPunchClientForIOS(@"https://coordinator.invalid",
-                                          @"relay-link-smoke", NO, @"", nil);
-    [punchClient close];
     NSError *engineError = nil;
     id<LibboxOpenRungEngine> engine =
-        LibboxNewOpenRungEngineForIOS(@"{}", nil, nil, &engineError);
-    (void)LibboxNewOpenRungEngineForAndroid(@"{}", nil, nil, nil, &engineError);
-    (void)LibboxNewOpenRungMobileEngineForIOS(@"{}", nil, nil, nil, &engineError);
+        LibboxNewOpenRungMobileEngineForIOS(@"{}", nil, nil, nil, &engineError);
     (void)LibboxNewOpenRungMobileEngineForAndroid(@"{}", nil, nil, nil, nil, &engineError);
     [engine start:@"https://broker.invalid" country:@"" relayID:@"" error:&engineError];
     [engine pause];

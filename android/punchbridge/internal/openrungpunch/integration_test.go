@@ -137,8 +137,12 @@ func TestAndroidPunchFlowEndToEnd(t *testing.T) {
 
 	var protectedCalls atomic.Int32
 	var protectedFD atomic.Int64
+	// The coordinator is on loopback, which punchcore's hardened client refuses
+	// to dial; a plain transport stands in for it. HubClient still refuses
+	// redirects on a custom client.
+	loopbackHubClient := &http.Client{Timeout: 10 * time.Second, Transport: &http.Transport{DisableKeepAlives: true}}
 	dialer := Dialer{
-		Hub:     punchcore.HubClient{BaseURL: coordinator.URL, HTTPClient: punchcore.HardenedHTTPClient()},
+		Hub:     punchcore.HubClient{BaseURL: coordinator.URL, HTTPClient: loopbackHubClient},
 		RelayID: relayID,
 		ProtectSocket: func(fd int64) bool {
 			protectedCalls.Add(1)

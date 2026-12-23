@@ -11,7 +11,6 @@ export const zhCN: Partial<Strings> = {
   settingsTitle: '设置',
   backContentDescription: '返回',
   languageSettingTitle: '语言',
-  languageSettingSubtitle: '使用系统语言，或为 OpenRung 选择语言。',
   languageSystem: '跟随系统',
   languageEnglish: 'English',
   languageSimplifiedChinese: '简体中文',
@@ -33,8 +32,6 @@ export const zhCN: Partial<Strings> = {
   tabHome: '首页',
   tabSettings: '设置',
   tabAbout: '关于我们',
-  aboutTitle: '关于我们',
-  relayAuto: '自动选择中继',
   widgetStatusDisconnected: '未连接',
   widgetName: '快速连接',
   widgetDescription:
@@ -42,10 +39,8 @@ export const zhCN: Partial<Strings> = {
   relayClassOfficial: '官方',
   relayClassVolunteer: '志愿',
   settingsGeneralHeader: '常规',
-  settingsDiagnosticsHeader: '诊断',
 
   // Generic open affordance (accessibility).
-  openContentDescription: '打开',
 
   // Speed test link (settings).
   speedTestSettingTitle: '测速',
@@ -63,8 +58,6 @@ export const zhCN: Partial<Strings> = {
   recentsLabel: '最近使用',
 
   // Map / list view toggle.
-  viewToggleMap: '地图',
-  viewToggleList: '列表',
 
   // List view (relay exit nodes).
   listContentDescription: '可用出口节点列表',
@@ -72,19 +65,16 @@ export const zhCN: Partial<Strings> = {
     count === 1 ? '1 个中继' : `${count} 个中继`,
 
   // Debug console (diagnostics).
-  debugSettingTitle: '调试',
   debugSettingSubtitle: '连接控制台与诊断信息。',
   debugTitle: '调试控制台',
 
   // Open-source licenses.
   licensesSettingTitle: '开源许可',
-  licensesSettingSubtitle: '捆绑软件的许可与署名。',
   licensesTitle: '开源许可',
   licensesIntro:
     'OpenRung 是自由软件，依据 GPL-3.0-or-later 授权，因为它链接了 sing-box。本次构建的完整对应源代码可通过下方链接获取。',
   licensesSourceTitle: '源代码',
   privacyPolicyTitle: '隐私政策',
-  privacyPolicySubtitle: 'OpenRung 如何处理测试版诊断数据和个人信息。',
   licensesFullTextTitle: '完整许可文本',
   licensesFullTextSubtitle: 'GNU GPL-3.0 及第三方声明。',
   licensesComponentsHeader: '组件',
@@ -94,14 +84,16 @@ export const zhCN: Partial<Strings> = {
   shareApkErrorBody: '无法分享 APK。请保持 OpenRung 打开并重试。',
   shareApkSplitInstallError:
     '此版本由多个 APK 文件安装，无法安全分享。请安装 OpenRung 独立 APK 后使用离线分享。',
-  shareTestFlightTitle: '分享 OpenRung',
-  shareTestFlightSubtitle: '发送 TestFlight 链接，供他人安装 iOS 测试版。',
-  shareTestFlightMessage: '通过 TestFlight 加入 OpenRung 测试版：',
-  shareTestFlightErrorTitle: '无法分享 OpenRung',
-  shareTestFlightErrorBody: '无法分享 TestFlight 链接。请重试。',
+  shareAppStoreTitle: '分享 OpenRung',
+  shareAppStoreSubtitle:
+    '发送 App Store 链接，供他人安装 OpenRung。',
+  shareAppStoreMessage:
+    '在 App Store 获取 OpenRung：',
+  shareAppStoreErrorTitle: '无法分享 OpenRung',
+  shareAppStoreErrorBody:
+    '无法分享 App Store 链接。请重试。',
 
   // Home tagline and about screen.
-  homeTagline: '中继网络',
   homeSlogan: '互联网本非特权',
   aboutMissionLead: '我们相信，互联网接入是一项权利，而不是特权',
   aboutMissionBody:
@@ -109,6 +101,8 @@ export const zhCN: Partial<Strings> = {
   aboutSupportHeader: '支持我们',
   donateTitle: '捐助',
   donateSubtitle: '帮助这架梯子继续矗立。捐款将用于 OpenRung 基金会。',
+  mentionTitle: '在 X 上提及我们',
+  mentionSubtitle: '发帖提及 @OpenRung，帮助更多人找到我们。',
   aboutLegalHeader: '法律信息',
   aboutFollowHeader: '关注我们',
 
@@ -182,4 +176,24 @@ export const zhCN: Partial<Strings> = {
   desktopTunModeRequiresDisconnect: '请先断开连接再更改模式。',
   actionCopy: '复制',
   actionCopied: '已复制',
+  // Connect panel and location list.
+  actionCancel: '取消',
+  connectFailedTitle: '无法连接',
+  connectingHint: '正在寻找可用的中继…',
+  connectingSlowHint: '仍在尝试，可能需要一分钟。',
+  locationsTitle: '位置',
+  locationAutomatic: '自动',
+  locationAutomaticHint: '为你选择最合适的中继',
+  locationAnyRelay: '任一可用中继',
+  locationUseAutomatic: '切换到自动',
+  locationChange: '更改位置',
+  locationsAllHeader: '所有位置',
+  locationsRefresh: '刷新',
+  locationsShowRelays: '选择具体的中继',
+  // Settings and About rows.
+  settingsConnectionHeader: '连接',
+  settingsHelpHeader: '帮助',
+  helpFaqTitle: '帮助与常见问题',
+  helpFaqSubtitle: '在浏览器中打开 openrung.org',
+  aboutReadMore: '阅读我们的故事',
 };

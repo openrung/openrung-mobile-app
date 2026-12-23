@@ -12,12 +12,12 @@ OpenRung helps people living behind internet censorship reach blocked websites
 and apps. It connects your phone to a nonprofit relay network operated by the
 OpenRung Foundation and community volunteers.
 
-[Android](https://github.com/openrung/openrung-mobile-app/releases/latest) · [iOS beta](https://testflight.apple.com/join/RMTt4UfQ) · [Website](https://openrung.org) · [Report an issue](https://github.com/openrung/openrung-mobile-app/issues)
+[Android](https://github.com/openrung/openrung-mobile-app/releases/latest) · [iOS](https://apps.apple.com/app/id6791778805) · [Website](https://openrung.org) · [Report an issue](https://github.com/openrung/openrung-mobile-app/issues)
 
 </div>
 
 <p align="center">
-  <img src="docs/images/ios-home.png" alt="OpenRung on iOS showing the relay list and Connect button" width="320">
+  <img src="docs/images/ios-home.png" alt="OpenRung on iOS showing the relay map, the chosen location and the Connect button" width="320">
   <br>
   <em>OpenRung on iOS</em>
 </p>
@@ -26,22 +26,22 @@ OpenRung Foundation and community volunteers.
 
 1. **Install the app.** On Android, download the APK from the
    [latest release](https://github.com/openrung/openrung-mobile-app/releases/latest).
-   On iPhone, join the [TestFlight beta](https://testflight.apple.com/join/RMTt4UfQ).
+   On iPhone, get it from the [App Store](https://apps.apple.com/app/id6791778805).
 2. **Tap Connect** and allow the VPN connection when your phone asks.
 3. **Browse as usual.** OpenRung chooses a relay automatically. To choose one
-   yourself, tap a location on the map or switch to the relay list.
+   yourself, tap the location above the button, or a marker on the map.
 
 Tap **Disconnect** whenever you want to stop.
 
 ## What you can do
 
-- **Choose where you connect.** Explore relay locations on the map or in a list,
-  and reconnect to recent relays.
+- **Choose where you connect.** Let OpenRung pick, or choose a country, a single relay
+  or one you used recently.
 - **Choose what uses the VPN.** Split tunneling lets local-network devices and
   selected Iranian or Chinese services connect directly. Android also lets you
   exclude individual apps.
 - **Share OpenRung.** Send the installed Android APK to someone nearby without
-  internet access, or share the iOS TestFlight invitation from Settings.
+  internet access, or share the iOS App Store link, from About us.
 - **Use your language.** Choose English, Simplified or Traditional Chinese,
   Persian, Russian, Arabic, Turkish, Vietnamese, or Burmese.
 
@@ -58,6 +58,10 @@ Traffic you exclude through split tunneling also uses that direct connection.
 Split tunneling is on by default for local-network access. Country presets are
 selected using your device's time zone and can be changed in Settings. Routing
 choices reset when the app restarts; excluded Android apps are remembered.
+
+While the VPN is connected, the app can download signed interface updates
+from GitHub release assets. It verifies the update against your installed
+app version and applies it on the next launch.
 
 Read the [privacy policy](https://www.openrung.org/privacy) for information about
 data handling.

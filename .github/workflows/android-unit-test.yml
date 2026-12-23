@@ -31,6 +31,12 @@ on:
 permissions:
   contents: read
 
+# One group per pull request, so a newer push cancels the run it supersedes. Other
+# events get a group of their own: a shared group would also drop a queued main run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   android-unit-tests:
     runs-on: ubuntu-latest
@@ -62,12 +68,17 @@ jobs:
           sdkmanager "ndk;29.0.14206865" "ndk;27.1.12297006"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
+      # The AAR takes only the app version from package.json (graft-engine-binding.sh
+      # embeds it), so key on that string rather than on the whole file.
+      - name: Read app version
+        id: app
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
       - name: Cache combined libbox AAR
         id: libbox
         uses: actions/cache/restore@v4
         with:
           path: android/app/libs/libbox.aar
-          key: libbox-${{ hashFiles('SINGBOX_VERSION', 'package.json', 'android/build-libbox-release.sh', 'scripts/graft-engine-binding.sh', 'scripts/patch-singbox-source.sh', 'scripts/singbox-patches/**', 'android/punchbridge/**/*.go', 'android/punchbridge/go.mod', 'android/punchbridge/go.sum') }}
+          key: libbox-${{ steps.app.outputs.version }}-${{ hashFiles('SINGBOX_VERSION', 'android/build-libbox-release.sh', 'scripts/graft-engine-binding.sh', 'scripts/patch-singbox-source.sh', 'scripts/singbox-patches/**', 'android/punchbridge/**/*.go', 'android/punchbridge/go.mod', 'android/punchbridge/go.sum') }}
       - name: Install gomobile
         run: |
           go install github.com/sagernet/gomobile/cmd/gomobile@v0.1.12
@@ -88,7 +99,50 @@ jobs:
       - name: Compile app and run Android unit tests
         working-directory: android
         run: ./gradlew --no-daemon :app:testDebugUnitTest --stacktrace
+      - name: Upload unit test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-unit-tests
+          path: android/app/build/reports/tests/
 
+  # Runs beside the unit-test job. The A4 script builds its own test-only libbox AAR,
+  # so this job needs the toolchain but not the cached release AAR.
+  android-engine-vectors:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.x'
+          cache-dependency-path: android/punchbridge/go.sum
+      - uses: android-actions/setup-android@v3
+        with:
+          # Google retired the standalone `tools` package, which the action still
+          # asks for in its default package list, so the default install now fails
+          # with "Failed to find package 'tools'". Nothing here uses it: the action
+          # installs cmdline-tools itself and the steps below need only adb.
+          packages: platform-tools
+      - name: Install Android NDKs
+        run: |
+          sdkmanager "ndk;29.0.14206865" "ndk;27.1.12297006"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
+      - name: Install gomobile
+        run: |
+          go install github.com/sagernet/gomobile/cmd/gomobile@v0.1.12
+          go install github.com/sagernet/gomobile/cmd/gobind@v0.1.12
+      - uses: gradle/actions/setup-gradle@v4
       - name: Boot emulator for bound-engine Kotlin vectors
         timeout-minutes: 8
         run: |
@@ -116,6 +170,5 @@ jobs:
         with:
           name: android-engine-tests
           path: |
-            android/app/build/reports/tests/
             android/app/build-engine-contract/reports/androidTests/
             android/app/build-engine-contract/outputs/androidTest-results/

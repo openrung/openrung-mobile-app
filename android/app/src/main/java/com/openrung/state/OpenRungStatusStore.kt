@@ -98,11 +98,6 @@ object OpenRungStatusStore {
         persist()
     }
 
-    fun clearError() {
-        state.update { it.copy(lastError = null, lastErrorCode = null) }
-        persist()
-    }
-
     /**
      * Records a relay the user just connected through so it appears in the "Recents" row.
      * Deduplicates by relay id (most recent first) and caps the list to [AppConfig.MAX_RECENTS].

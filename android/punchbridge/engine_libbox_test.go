@@ -40,18 +40,6 @@ func TestOpenRungLibboxLaunchFailureCleansUpAndRestarts(t *testing.T) {
 	}
 }
 
-func TestOpenRungLibboxConstructorsFailClosed(t *testing.T) {
-	if engine, err := NewOpenRungEngineForAndroid(`{}`, nil, nil, nil); err == nil || engine != nil {
-		t.Fatal("nil Android platform accepted")
-	}
-	if engine, err := NewOpenRungEngineForAndroid(`{}`, engineLibboxTestPlatform{}, nil, nil); err == nil || engine != nil {
-		t.Fatal("invalid hooks returned a non-nil gomobile handle")
-	}
-	if engine, err := NewOpenRungEngineForIOS(`{}`, engineLibboxTestPlatform{}, nil); err == nil || engine != nil {
-		t.Fatal("host test accessed iOS socket exemption")
-	}
-}
-
 // A valid TUN config reaches Box.Start, whose failure closes the box itself.
 // Keep the invalid-JSON stub strict; this platform supports instance startup.
 type engineLibboxStartTestPlatform struct{ engineLibboxTestPlatform }

@@ -146,7 +146,7 @@ weaken the production OS policy.
   relay/front-bound ticket by redirect-rejecting HTTPS POST with sequential
   broker-front failover under one deadline, then passes the exact signed URL and
   opaque ticket to `github.com/openrung/openrung/wsscore`, pinned in
-  `android/punchbridge/go.mod` (currently v0.7.0).
+  `android/punchbridge/go.mod` (currently v0.9.0).
   wsscore exposes a loopback endpoint to the unchanged Reality client. Android
   requires `VpnService.protect(fd)` to return true before connecting the outer
   socket and fails closed; PacketTunnel uses the dedicated Apple constructor's
@@ -441,6 +441,14 @@ in the published connectcore module (ADR-003 B2). Kotlin owns OS mechanics:
   the shared brokerapi binding. It does not orchestrate VPN sessions.
 - `bridge/OpenRungApkShareModule.kt` and `share/InstalledApkProvider.kt` expose
   the installed monolithic APK through a temporary URI grant.
+- `bridge/OpenRungInstallSourceModule.kt` and `update/UpdateDestination.kt` send
+  a Google Play install's "Update" buttons to its Play listing; every other
+  install keeps the direct download.
+- `widget/` is the home-screen widget, the counterpart of the iOS one. It runs in the
+  app's process, follows `OpenRungStatusStore` and redraws when what it shows changes.
+  Its Connect starts the service with no target and only while no service owns the
+  engine (checked on the engine queue). Its Disconnect sends the ordinary disconnect
+  intent. See [ANDROID_WIDGET.md](ANDROID_WIDGET.md).
 
 The AAR remains a git-ignored build artifact (`app/libs/libbox.aar`). Build it
 before compiling Android. Missing native linkage is reported as a startup
@@ -463,7 +471,7 @@ template app target plus the `PacketTunnel` app-extension target);
   engine monitoring and libbox. The dispatcher drops retired callbacks before
   projecting state into the existing app-group/RN contract.
 - The app's `OpenRungVpnModule` still owns NETunnelProviderManager and the
-  stop → 350 ms → reconfigure → start relay-switch dance. It also collects
+  relay switch: stop → wait until iOS reports the tunnel closed → reconfigure → start. It also collects
   home-screen widget taps (`WidgetConnectMailbox`) and, when `WidgetConnectPolicy`
   finds nothing running, emits `openrungConnectRequested` so JavaScript runs the
   ordinary no-target connect. `VpnProfile` holds how the one profile is found and
@@ -488,17 +496,17 @@ template app target plus the `PacketTunnel` app-extension target);
 
 ## UI fidelity (§5)
 
-Terminal-green-on-black, all text monospace (Menlo on iOS, monospace on
-Android), no spinners anywhere — state is communicated by text, exactly like
-the original. The palette, spacing, map style ("openrung-neon" over MapLibre
-demotiles) reuses the production Compose UI's palette and marker design; the
+Terminal-green-on-black, with the system font for reading and the monospace face
+for the wordmark, relay names, versions and the console. The map style
+("openrung-neon" over MapLibre demotiles) reuses the production Compose UI's
+palette and marker design; the
 redesigned shell renders the map full-screen behind an edge vignette, with a
-glass connect card and a Home / Settings / About us tab bar on top. Base hex
+glass connect panel and a Home / Settings / About us tab bar on top. Base hex
 values live in §5 of the contract.
 
 Navigation state lives in `App.tsx`: Home / Settings / About tabs plus pushed
-Debug / Split tunneling / Licenses / License text screens, with hardware-back
-mapping. iOS renders tabs with the system TabView through
+Locations / Language / Split tunneling / Debug / Licenses / License text screens,
+with hardware-back mapping. iOS renders tabs with the system TabView through
 `react-native-bottom-tabs` (`NativeTabs.tsx`); Android uses the custom JS
 `TabBar`. Both preserve the home map across tab switches. Pushed screens cover
 the tabs, and the update-required screen overlays the full app when needed.
@@ -510,6 +518,10 @@ four safe-area insets, tab scenes take the tab bar from their own
 columns are capped at `tokens.contentMaxWidth` on regular-width windows such as
 iPad and the iPhone Duo inner display. About and Settings use two columns when
 the scene has enough usable width, and stack their sections in narrower windows.
+From 880 points wide (`useWideLayout`), the JS `TabBar` runs as a navigation
+rail on the left edge, and Home docks its header, connect panel and location
+list in a side panel beside the map. This is
+the desktop client's normal window; iOS keeps its system tab bar there.
 
 ## Known limitations (§8)
 
