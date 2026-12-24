@@ -1,7 +1,7 @@
 # ADR-003 B1: engine lifecycle binding
 
 B1 introduced the lifecycle binding; B2 made connectcore's mobile host API Android's sole
-orchestrator. The binding now pins connectcore v0.23.0 (with brokerapi v0.14.0). B3 uses that API on iOS,
+orchestrator. The binding now pins connectcore v0.23.1 (with brokerapi v0.14.0). B3 uses that API on iOS,
 as documented in [IOS_ENGINE_CUTOVER.md](IOS_ENGINE_CUTOVER.md). The original B1 constructors were removed after both
 cutovers; the measurements below are retained as historical evidence. The current Android constructor,
 parity checks and device gates are documented in [ANDROID_ENGINE_CUTOVER.md](ANDROID_ENGINE_CUTOVER.md).
@@ -112,7 +112,7 @@ JSON, the binding's actual `TunnelRuntime`, and a local telemetry collector.
 Only the libbox service/network outcomes are simulated. Whole projected status,
 notice, and telemetry streams must equal the upstream vector expectations.
 
-connectcore v0.23.0 exposes its deterministic network/probe seams only to its own
+connectcore v0.23.1 exposes its deterministic network/probe seams only to its own
 package tests. The runner copies that exact tagged module to a temporary test
 workspace and changes only those existing identifiers' visibility. It does not
 change engine logic, modify the module cache, regenerate expectations, or ship
