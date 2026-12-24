@@ -385,7 +385,7 @@ const styles = StyleSheet.create({
     color: palette.terminalGreen,
     fontFamily: monoFont,
     fontSize: 24,
-    marginLeft: 2,
+    marginStart: 2,
   },
   // Spans the screen under the header row: the longer translations need the whole width,
   // and wrap onto a second line where even that is not enough.

@@ -14,7 +14,7 @@
 
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
-import { Platform } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 
 jest.mock('@maplibre/maplibre-react-native', () => {
   const ReactActual = require('react');
@@ -150,6 +150,8 @@ jest.mock('../src/native/OpenRungBroker', () => {
 });
 
 import App from '../App';
+import { layoutDirection } from '../src/i18n';
+import { setLanguageTag } from '../src/state/store';
 
 // GitHub's redirecting release asset is the sole manifest path intentionally left on JS fetch.
 // Reject it fast so all mount-time background work settles without touching the network.
@@ -221,6 +223,51 @@ describe('screens under another screen', () => {
     await press('Settings');
     expect(isCovered(labelled(tree, 'CONNECT'))).toBe(true);
     expect(isCovered(labelled(tree, 'Settings'))).toBe(false);
+    await ReactTestRenderer.act(async () => tree.unmount());
+  });
+});
+
+describe('layout direction', () => {
+  const originalOS = Platform.OS;
+  afterEach(() => {
+    Platform.OS = originalOS;
+    setLanguageTag('');
+  });
+
+  test('is right-to-left for Persian and Arabic only', () => {
+    expect(['fa', 'ar'].map(layoutDirection)).toEqual(['rtl', 'rtl']);
+    expect(['en', 'zh-CN', 'zh-TW', 'ru', 'tr', 'vi', 'my'].map(layoutDirection)).toEqual(
+      Array(7).fill('ltr'),
+    );
+  });
+
+  const directions = (tree: ReactTestRenderer.ReactTestRenderer) => ({
+    root: tree.root
+      .findAll(node => StyleSheet.flatten(node.props.style)?.direction != null)
+      .map(node => StyleSheet.flatten(node.props.style).direction)[0],
+    tabBar: tree.root.findAll(node => node.props.layoutDirection != null)[0]?.props.layoutDirection,
+  });
+
+  test('follows the language chosen in the app on iOS, without a restart', async () => {
+    let tree!: ReactTestRenderer.ReactTestRenderer;
+    await ReactTestRenderer.act(async () => {
+      tree = ReactTestRenderer.create(<App />);
+    });
+    for (const [tag, expected] of [['fa', 'rtl'], ['en', 'ltr'], ['ar', 'rtl']]) {
+      await ReactTestRenderer.act(async () => setLanguageTag(tag));
+      expect(directions(tree)).toEqual({ root: expected, tabBar: expected });
+    }
+    await ReactTestRenderer.act(async () => tree.unmount());
+  });
+
+  test('is left alone on Android', async () => {
+    Platform.OS = 'android';
+    let tree!: ReactTestRenderer.ReactTestRenderer;
+    await ReactTestRenderer.act(async () => {
+      tree = ReactTestRenderer.create(<App />);
+    });
+    await ReactTestRenderer.act(async () => setLanguageTag('fa'));
+    expect(directions(tree)).toEqual({ root: undefined, tabBar: undefined });
     await ReactTestRenderer.act(async () => tree.unmount());
   });
 });

@@ -31,7 +31,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { NativeTabs } from './src/components/NativeTabs';
 import { TabBar, type AppTab } from './src/components/TabBar';
-import { LanguageProvider } from './src/i18n';
+import { LanguageProvider, layoutDirection, useLanguage } from './src/i18n';
 import { subscribeBackPress } from './src/native/backPress';
 import { AboutScreen } from './src/screens/AboutScreen';
 import { DebugScreen } from './src/screens/DebugScreen';
@@ -103,6 +103,7 @@ function AppRoutes(): React.JSX.Element {
   // Selector, not the whole store: AppRoutes sits above every screen, so re-rendering it on
   // each native event (log lines during connect) would cascade through the entire tree.
   const update = useAppSelector(current => current.update);
+  const { languageTag } = useLanguage();
 
   const goBack = useCallback((): boolean => {
     if (subRoute === 'LICENSE_TEXT') {
@@ -194,7 +195,11 @@ function AppRoutes(): React.JSX.Element {
   const tabsCovered = blocked || subScreen != null;
 
   return (
-    <View style={styles.root}>
+    // React Native takes the direction from the phone's language on iOS; the one chosen in the app
+    // decides here.
+    <View
+      style={[styles.root, Platform.OS === 'ios' && { direction: layoutDirection(languageTag) }]}
+    >
       {Platform.OS === 'ios' ? (
         // The screens over it are accessibility-modal, which is all iOS needs to skip the tabs.
         <NativeTabs active={tab} onSelect={onSelectTab} renderScene={renderScene} />

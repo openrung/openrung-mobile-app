@@ -17,8 +17,8 @@ export type { Strings };
 /**
  * Language selection, mirroring the production per-app-locale picker. Tag '' = system default.
  *
- * RTL note (contract §8): switching to fa/ar in-app changes the strings immediately but does NOT
- * relayout the app right-to-left without an app restart — same as documented for the prototype.
+ * RTL note (contract §8): on iOS the layout follows this selection at once (`layoutDirection`),
+ * not the phone's language.
  */
 
 export const SUPPORTED_TAGS = ['en', 'zh-CN', 'zh-TW', 'fa', 'ru', 'ar', 'tr', 'vi', 'my'] as const;
@@ -90,6 +90,12 @@ export function resolveLanguage(tag: string): SupportedTag {
   const primary = lower.split('-')[0];
   const byPrimary = SUPPORTED_TAGS.find(supported => supported.toLowerCase() === primary);
   return byPrimary ?? 'en';
+}
+
+/** The direction a stored tag's language is read in. */
+export function layoutDirection(tag: string): 'ltr' | 'rtl' {
+  const resolved = resolveLanguage(tag);
+  return resolved === 'fa' || resolved === 'ar' ? 'rtl' : 'ltr';
 }
 
 /** Full string table for a stored tag, with English as the fallback for missing keys. */

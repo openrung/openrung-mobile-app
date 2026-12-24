@@ -525,7 +525,8 @@ the desktop client's normal window; iOS keeps its system tab bar there.
 
 ## Known limitations (§8)
 
-- In-app language switch does not relayout RTL (fa/ar) without app restart.
+- iOS lays out right-to-left when the app's language is fa/ar, whatever the phone's language is.
+  Android does not mirror the app for them.
 - iOS simulator: UI + map + directory work; connect fails by design
   (NetworkExtension requires a signed device build).
 - TS builds no telemetry events of its own; the native connect path keeps

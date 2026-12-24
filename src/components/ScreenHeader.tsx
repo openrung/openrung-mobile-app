@@ -36,7 +36,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     // The arrow, not its touch target, lines up with the content below.
-    marginLeft: -12,
+    marginStart: -12,
   },
   backButton: {
     width: 48,

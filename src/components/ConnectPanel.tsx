@@ -441,7 +441,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     marginTop: 4,
-    marginLeft: 26,
+    marginStart: 26,
   },
   errorText: {
     color: palette.bodyText,
