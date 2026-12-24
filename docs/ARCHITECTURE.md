@@ -175,9 +175,9 @@ weaken the production OS policy.
   `NEPacketTunnelProvider.createTCPConnectionThroughTunnel`; a provider-owned
   `URLSession` is excluded from its own TUN and must never authorize fallback
   or recovery.
-- **Telemetry / heartbeat** — currently also `https://broker.openrung.org/`
-  (the same Cloudflare-fronted broker): connectcore sends it to the supplied
-  discovery primary, then to the discovery winner; see the trade-off below.
+- **Telemetry / heartbeat** — connectcore sends each upload to its dedicated
+  telemetry front first and falls back to the front that won discovery; see
+  below.
 - **Update manifest** — the exact direct broker and CloudFront candidates use
   `OpenRungBroker.fetchManifestCandidate`. The exact redirecting GitHub release
   asset remains the only JavaScript-fetch exception; signature, freshness,
@@ -226,55 +226,34 @@ A missing or stale `OpenRungBroker` binding rejects as `unavailable` and
 requires a native rebuild. Rollback is by reverting or shipping a new app
 version, not by enabling a hidden legacy transport.
 
-### Telemetry transport: current (Option B) vs. future (Option A)
+### Telemetry transport
 
-Telemetry is higher-volume than discovery — heartbeats fire ~once/minute per
-connected user, plus per-app connection records (aggregated client-side: DNS
-flows are skipped; destination and client geo/device/network attributes are
-never sent; and repeated flows normally collapse into one
+Telemetry is higher-volume than discovery — a connected user sends a heartbeat
+about every three minutes, plus per-app connection records (aggregated
+client-side: DNS flows are skipped; destination and client geo/device/network
+attributes are never sent; and repeated flows normally collapse into one
 `application_connection` event per app per 15 minutes whose `connection_count`
 measurement carries the represented flow total. Counts above 100,000 are split
 into bounded chunks and separated across HTTP batches to match the broker's
 per-app request budget, while each window's still-suppressed tail is flushed
 atomically when the session ends or is replaced. The broker's hourly
 per-application rollup sums these counts, treating legacy per-flow events as
-one each) — so its transport is a cost/security trade-off:
+one each).
 
-- **Option B — current.** Send telemetry to the Cloudflare-fronted
-  `https://broker.openrung.org/`, the same endpoint as discovery. TLS end-to-end with
-  zero extra infrastructure. Cost: every heartbeat runs through the Cloudflare Worker
-  and counts against its request quota (free tier: 100k/day). Fine at low user counts.
-- **Option A — future, if the Worker quota becomes the bottleneck.** Give the origin
-  box a dedicated *unproxied* (DNS-only / "grey-cloud") hostname — e.g.
-  `origin.openrung.org` → the origin IP directly — with a publicly-trusted TLS
-  certificate (e.g. Let's Encrypt) terminated on the origin, then point
-  telemetry at `https://origin.openrung.org/`. This keeps telemetry
-  TLS-protected *and* bypasses the Cloudflare Worker (so it no longer consumes the
-  quota), while remaining a real hostname both platforms' cleartext policies accept.
-  Telemetry routing lives in connectcore (sibling `openrung` repo), not in an app
-  setting. connectcore opens each session's telemetry manager on the broker URL
-  the host supplies (`newManager(brokerURL)`), falling back to its
-  `TelemetryBrokerURL` only when that argument is empty — and both hosts always
-  supply a non-empty discovery primary (`DEFAULT_BROKER_URL` /
-  `AppConfig.defaultBrokerURL`), so pre-discovery events go to that primary and
-  `TelemetryBrokerURL` is never consulted on mobile. After a successful fetch the
-  session then follows the broker front that won discovery. Moving telemetry
-  therefore needs two connectcore changes: initialize the telemetry manager from a
-  dedicated telemetry endpoint instead of the supplied discovery primary, and stop
-  the discovery-winner follow from overriding it. Changing the app's
-  `DEFAULT_BROKER_URL` is not a substitute: it also moves discovery. Then tag a
-  connectcore release, bump the pin in `android/punchbridge/go.mod`, and rebuild
-  both native engine artifacts (see [ENGINE_BINDING.md](ENGINE_BINDING.md)); the
-  rest is server-side (DNS record + origin cert).
-  Because the new endpoint is HTTPS, no cleartext exception is needed on either
-  platform — unless the origin cannot present a publicly-trusted cert, in which case
-  add a scoped `domain-config` in `network_security_config.xml` (Android) and the
-  equivalent `NSExceptionDomains` entry (iOS) for that one hostname.
+Telemetry therefore has its own HTTPS front (`brokerapi.TelemetryFrontURL`),
+which serves nothing else and is never a discovery candidate. connectcore
+(sibling `openrung` repo) owns the routing: it tries that front first, sends
+the same upload to the front that won discovery when it fails, and then leaves
+the dedicated front out for 30 minutes. Only the discovery front's refusal
+discards a batch. There is no app setting. The outbox send function in
+`android/punchbridge/engine_mobile_libbox.go` is called with the URL, and the TLS
+mode in the context, of each front in turn, on the same protected route as
+other broker traffic.
 
-  Do **not** revert to the old raw-IP-over-HTTP telemetry endpoint. That transmitted
-  the user's real pre-VPN IP, city, ISP and stable client ID in cleartext — readable
-  by the volunteer relay operator, and (on connection-failure flush paths) by the
-  user's own censored network.
+Do **not** revert to the old raw-IP-over-HTTP telemetry endpoint. That transmitted
+the user's real pre-VPN IP, city, ISP and stable client ID in cleartext — readable
+by the volunteer relay operator, and (on connection-failure flush paths) by the
+user's own censored network.
 
 ## The bridge contract (§3 of the contract)
 
