@@ -487,7 +487,7 @@ const styles = StyleSheet.create({
   locationsHeader: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    paddingRight: 4,
+    paddingEnd: 4,
   },
   locationsHeaderText: {
     flex: 1,

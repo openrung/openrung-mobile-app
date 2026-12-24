@@ -362,7 +362,7 @@ reverting the app version, never a hidden legacy-transport switch.
 ### Android offline-sharing check
 
 Install the signed `assembleRelease` artifact on an Android device and confirm
-that Settings → General → "Share OpenRung offline" opens the system sharesheet
+that About us → "Share OpenRung offline" opens the system sharesheet
 with an `OpenRung-<version>.apk` attachment.
 `adb shell pm path com.openrung.mobile` must report exactly one APK path for the
 release used in this test. The app intentionally refuses installs with

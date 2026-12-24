@@ -17,7 +17,7 @@ import { Appearance, Platform } from 'react-native';
 import TabView, { type AppleIcon } from 'react-native-bottom-tabs';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { useStrings } from '../i18n';
+import { layoutDirection, useLanguage } from '../i18n';
 import { palette } from '../theme';
 import type { AppTab } from './TabBar';
 
@@ -47,7 +47,7 @@ export const NativeTabs = React.memo(function NativeTabsComponent({
   onSelect,
   renderScene,
 }: NativeTabsProps): React.JSX.Element {
-  const s = useStrings();
+  const { strings: s, languageTag } = useLanguage();
 
   const routes = useMemo(() => {
     const titles: Record<AppTab, string> = {
@@ -87,6 +87,7 @@ export const NativeTabs = React.memo(function NativeTabsComponent({
       tabBarActiveTintColor={palette.terminalGreen}
       tabBarInactiveTintColor={palette.dimText}
       hapticFeedbackEnabled
+      layoutDirection={layoutDirection(languageTag)}
     />
   );
 });
