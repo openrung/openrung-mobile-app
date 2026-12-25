@@ -23,7 +23,7 @@ import java.io.File
 class ContractBrokerFrontsTest {
 
     private companion object {
-        const val EXPECTED_VERSION = 3
+        const val EXPECTED_VERSION = 4
         const val SUITE = "kotlin"
     }
 

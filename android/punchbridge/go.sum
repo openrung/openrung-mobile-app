@@ -18,6 +18,8 @@ github.com/openrung/openrung/brokerapi v0.13.1 h1:ArCIcmm5ZXhgEVakZXqo+58Parb68j
 github.com/openrung/openrung/brokerapi v0.13.1/go.mod h1:TcbVpmHKwGObQdfiNWtsBv4Ct3fJrw9s7CdOo4CNkfg=
 github.com/openrung/openrung/brokerapi v0.14.0 h1:vIibhof8tt4zwx5N4IiDcbLjY2ZV4PUYTj/VE1Dr2ZU=
 github.com/openrung/openrung/brokerapi v0.14.0/go.mod h1:TcbVpmHKwGObQdfiNWtsBv4Ct3fJrw9s7CdOo4CNkfg=
+github.com/openrung/openrung/brokerapi v0.14.1 h1:/mJFdh0IyIRju/xaIj2NUU5VAJl5mNkjPHCNMC3xAdY=
+github.com/openrung/openrung/brokerapi v0.14.1/go.mod h1:TcbVpmHKwGObQdfiNWtsBv4Ct3fJrw9s7CdOo4CNkfg=
 github.com/openrung/openrung/connectcore v0.5.0 h1:0VfD7uQUnwNpsp4BMbH0AN04VT1uiu4MJtYwRdGwyMY=
 github.com/openrung/openrung/connectcore v0.5.0/go.mod h1:HQzqPVDvutsbfHzpxJgMkn/JYea+WcnMpxMmG39PFrg=
 github.com/openrung/openrung/connectcore v0.6.0 h1:nRAEUApifHiUofJa4dnJLZYTG1qbU06z9k+u+YwNAW4=
@@ -40,6 +42,8 @@ github.com/openrung/openrung/connectcore v0.22.0 h1:Zfdm92ly9ysNNxp4wPdpVIXMjQ8K
 github.com/openrung/openrung/connectcore v0.22.0/go.mod h1:Emizg9abpLec6pko+45ocduCad14v03W+S7xVzQ8kyQ=
 github.com/openrung/openrung/connectcore v0.23.1 h1:TJqKt36djNo9nFXKI5mhPWo2Ui0j599QEueiCrdPogw=
 github.com/openrung/openrung/connectcore v0.23.1/go.mod h1:F4tbkzb+Tssmif3ib6JkDGzMrbTNcvS9v4BfW+MJ6eE=
+github.com/openrung/openrung/connectcore v0.23.2 h1:DjnTyvSQ4gCT9NRL0FqiKpXpWejj8WM6pB15Ro+IL+o=
+github.com/openrung/openrung/connectcore v0.23.2/go.mod h1:jMfKdGNFQbW2x69dnBqBcDqmsoexxIcUN+xJPKF8o1k=
 github.com/openrung/openrung/punchcore v0.1.0 h1:15jV81Fq4WXg4nQOKQxuwS7LRPxxQ+sAsbGvDSVrufc=
 github.com/openrung/openrung/punchcore v0.1.0/go.mod h1:ngh0ZjATF0dujNXQq67Jj1a/ZSsXd781o8S1aYm3ehA=
 github.com/openrung/openrung/punchcore v0.2.1 h1:hYvvUnhp+KptGSbuDcHeIKL5H81hUGGxCFZUvh+OPKs=

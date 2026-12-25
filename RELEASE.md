@@ -51,7 +51,7 @@ the combined Android AAR and unified Apple XCFramework in the same change.
 
 Both artifacts also consume the broker control-plane implementation as the
 tagged Go module `github.com/openrung/openrung/brokerapi`, currently pinned to
-**v0.14.0** in the same `go.mod` with its checksum in `go.sum`. Its thin
+**v0.14.1** in the same `go.mod` with its checksum in `go.sum`. Its thin
 gomobile binding is
 compiled into the existing libbox runtime; never create a second AAR or
 XCFramework for it. Production constructors pass a nil HTTP client so eligible

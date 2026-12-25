@@ -773,7 +773,7 @@ func TestOpenRungManifestCandidatePolicy(t *testing.T) {
 	accepted := []string{
 		"https://broker.openrung.org/api/v1/app-manifest",
 		"https://broker.openrung.org:443/api/v1/app-manifest",
-		"https://d2r7mdpyevvs1m.cloudfront.net/api/v1/app-manifest",
+		"https://d3f4s4oto38tve.cloudfront.net/api/v1/app-manifest",
 		"http://localhost:8080/api/v1/app-manifest",
 		"http://localhost:65535/api/v1/app-manifest",
 		"https://127.0.0.1:8443/api/v1/app-manifest",

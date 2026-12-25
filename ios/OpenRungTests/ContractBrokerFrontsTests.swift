@@ -9,7 +9,7 @@ import XCTest
 /// openrung and not here, is that the primary the app configures is still one of the canonical ones.
 final class ContractBrokerFrontsTests: XCTestCase {
 
-    private static let expectedVersion = 3
+    private static let expectedVersion = 4
     private static let suite = "swift"
 
     private var vectors: [String: Any] = [:]

@@ -208,7 +208,7 @@ requirePolicy(
 // GitHub-only candidate at runtime.
 const manifestClient = stripComments(read('src/net/updateManifestClient.ts'));
 const directManifest = 'https://broker.openrung.org/api/v1/app-manifest';
-const cloudFrontManifest = 'https://d2r7mdpyevvs1m.cloudfront.net/api/v1/app-manifest';
+const cloudFrontManifest = 'https://d3f4s4oto38tve.cloudfront.net/api/v1/app-manifest';
 const githubManifest =
   'https://github.com/openrung/openrung-mobile-app/releases/latest/download/update-manifest.json';
 requirePolicy(
@@ -249,7 +249,7 @@ requirePolicy(
 );
 
 const forbiddenBrokerReferences =
-  /broker\.openrung\.org|d2r7mdpyevvs1m\.cloudfront\.net|\/api\/v1\/(?:relays|telemetry|speed|app-manifest|wss-ticket)|DEFAULT_BROKER|brokerUrl|BrokerEndpoint|OpenRungDefaultBroker/i;
+  /broker\.openrung\.org|[a-z0-9]+\.cloudfront\.net|\/api\/v1\/(?:relays|telemetry|speed|app-manifest|wss-ticket)|DEFAULT_BROKER|brokerUrl|BrokerEndpoint|OpenRungDefaultBroker/i;
 
 const androidHttpAllowlist = new Set([
   'android/app/src/main/java/com/openrung/net/InternetProbe.kt',

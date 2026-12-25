@@ -655,7 +655,7 @@ func validateOpenRungManifestCandidate(candidateURL string) (string, error) {
 	} else {
 		if scheme != "https" ||
 			(!strings.EqualFold(host, "broker.openrung.org") &&
-				!strings.EqualFold(host, "d2r7mdpyevvs1m.cloudfront.net")) ||
+				!strings.EqualFold(host, "d3f4s4oto38tve.cloudfront.net")) ||
 			(port != "" && port != "443") {
 			return "", openRungClassifiedError("validation")
 		}

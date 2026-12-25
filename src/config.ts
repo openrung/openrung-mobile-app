@@ -96,7 +96,7 @@ export const AppConfig = {
    * GitHub-only candidate. `npm run transport:check` and updateManifest.test.ts enforce the match.
    */
   UPDATE_MANIFEST_URLS: [
-    'https://d2r7mdpyevvs1m.cloudfront.net/api/v1/app-manifest',
+    'https://d3f4s4oto38tve.cloudfront.net/api/v1/app-manifest',
     'https://broker.openrung.org/api/v1/app-manifest',
     'https://github.com/openrung/openrung-mobile-app/releases/latest/download/update-manifest.json',
   ],

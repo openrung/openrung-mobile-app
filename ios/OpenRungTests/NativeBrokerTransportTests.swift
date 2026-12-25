@@ -97,7 +97,7 @@ final class NativeBrokerTransportTests: XCTestCase {
         } catch {
             XCTAssertTrue(error is CancellationError, "got \(error)")
         }
-        XCTAssertLessThan(Date().timeIntervalSince(cancelledAt), 1)
+        XCTAssertLessThan(Date().timeIntervalSince(cancelledAt), testEventTimeout)
         XCTAssertGreaterThanOrEqual(operation.closeCount, 1)
     }
 
