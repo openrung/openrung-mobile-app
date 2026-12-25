@@ -28,7 +28,7 @@ ed.etc.sha512Sync = (...messages: Uint8Array[]) => sha512(ed.etc.concatBytes(...
 const REQUEST_TIMEOUT_MS = 10_000;
 const DIRECT_MANIFEST_URL = 'https://broker.openrung.org/api/v1/app-manifest';
 const CLOUDFRONT_MANIFEST_URL =
-  'https://d2r7mdpyevvs1m.cloudfront.net/api/v1/app-manifest';
+  'https://d3f4s4oto38tve.cloudfront.net/api/v1/app-manifest';
 const GITHUB_MANIFEST_URL =
   'https://github.com/openrung/openrung-mobile-app/releases/latest/download/update-manifest.json';
 

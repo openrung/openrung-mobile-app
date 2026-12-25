@@ -5,8 +5,8 @@ from pathlib import Path
 def prepare_contract_module(binding, temporary):
     module = json.loads(subprocess.check_output(
         ["go", "list", "-m", "-json", "github.com/openrung/openrung/connectcore"], cwd=binding))
-    if module.get("Replace") or module["Version"] != "v0.23.1":
-        sys.exit("Review the test seam adapter when changing the connectcore pin; tagged v0.23.1 required")
+    if module.get("Replace") or module["Version"] != "v0.23.2":
+        sys.exit("Review the test seam adapter when changing the connectcore pin; tagged v0.23.2 required")
     if "Dir" not in module:
         # `go list -m` leaves Dir out until the module is in the module cache (a fresh CI runner).
         module = json.loads(subprocess.check_output(
