@@ -14,7 +14,6 @@ import {
   ScrollView,
   Share,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 
@@ -35,6 +34,7 @@ import {
   WebsiteIcon,
   XIcon,
 } from '../components/SocialIcons';
+import { Text } from '../components/Text';
 import { APP_VERSION, AppConfig } from '../config';
 import { useStrings } from '../i18n';
 import { edgePadding, layout, useTabSceneColumns } from '../layout';

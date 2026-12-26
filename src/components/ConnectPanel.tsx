@@ -17,7 +17,6 @@ import {
   Easing,
   Pressable,
   StyleSheet,
-  Text,
   View,
   type GestureResponderEvent,
   type LayoutChangeEvent,
@@ -32,6 +31,7 @@ import { BoltIcon, ChevronRightIcon, GlobeIcon, PowerIcon } from './Icons';
 import { RelayClassBadge } from './RelayClassBadge';
 import { SessionTimer } from './SessionTimer';
 import { StatusDot } from './StatusDot';
+import { Text } from './Text';
 
 /** After this long a connect is probably walking through several relays; say so. */
 const SLOW_CONNECT_MS = 12_000;

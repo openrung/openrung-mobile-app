@@ -7,10 +7,11 @@
  * can come from fragments or conditional sections without the group knowing about them.
  */
 import React from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { palette, tokens, type } from '../theme';
 import { CheckIcon, ChevronRightIcon, ExternalIcon, type Icon } from './Icons';
+import { Text } from './Text';
 
 /**
  * Role of a control that opens the browser. react-native-web leaves Enter on a link to the

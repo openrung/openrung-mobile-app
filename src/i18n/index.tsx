@@ -145,12 +145,15 @@ interface LanguageContextValue {
   strings: Strings;
   /** The stored tag: '' = system default. */
   languageTag: string;
+  /** The language shown: the stored tag with the system default resolved. */
+  language: SupportedTag;
   setLanguage: (tag: string) => void;
 }
 
 const LanguageContext = createContext<LanguageContextValue>({
   strings: stringsForTag(''),
   languageTag: '',
+  language: resolveLanguage(''),
   setLanguage: setLanguageTag,
 });
 
@@ -168,6 +171,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }): R
     () => ({
       strings: stringsForTag(languageTag),
       languageTag,
+      language: resolveLanguage(languageTag),
       setLanguage: setLanguageTag,
     }),
     [languageTag],

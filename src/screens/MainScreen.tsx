@@ -12,7 +12,7 @@
  * except the actual controls.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaFrame } from 'react-native-safe-area-context';
 
 import { ConnectPanel, type ConnectedRelay } from '../components/ConnectPanel';
@@ -20,6 +20,7 @@ import { EdgeFade } from '../components/EdgeFade';
 import { ExitNodeMap } from '../components/ExitNodeMap';
 import { LocationList, type CountryFocus } from '../components/LocationList';
 import { MapStatusChip } from '../components/MapStatusChip';
+import { Text } from '../components/Text';
 import { UpdateBanner } from '../components/UpdateBanner';
 import { nativeErrorText, resolveLanguage, useLanguage, useStrings } from '../i18n';
 import { homeSidePanelWidth, layout, useTabSceneInsets, useWideLayout } from '../layout';

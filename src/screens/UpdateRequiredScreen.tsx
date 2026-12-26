@@ -1,7 +1,8 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Text } from '../components/Text';
 import { APP_VERSION } from '../config';
 import { useStrings } from '../i18n';
 import { edgePadding, layout } from '../layout';
