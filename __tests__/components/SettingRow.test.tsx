@@ -1,6 +1,11 @@
 import React from 'react';
 import type { Platform } from 'react-native';
 
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  __esModule: true,
+  default: { getItem: jest.fn(async () => null), setItem: jest.fn(async () => {}) },
+}));
+
 async function externalRowRole(os: typeof Platform.OS): Promise<string> {
   let role = '';
   await jest.isolateModulesAsync(async () => {

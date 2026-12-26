@@ -6,10 +6,11 @@
  * after an 8dp spacer.
  */
 import React from 'react';
-import { ScrollView, StyleSheet, StyleProp, Text, View, ViewStyle } from 'react-native';
+import { ScrollView, StyleSheet, StyleProp, View, ViewStyle } from 'react-native';
 
 import { useStrings } from '../i18n';
 import { monoFont, palette } from '../theme';
+import { Text } from './Text';
 
 export interface ConsolePanelProps {
   logLines: string[];

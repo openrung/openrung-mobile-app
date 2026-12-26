@@ -21,7 +21,6 @@ import {
   Pressable,
   RefreshControl,
   StyleSheet,
-  Text,
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -44,6 +43,7 @@ import { monoFont, palette, tokens, type } from '../theme';
 import { countryFlag } from './countryFlag';
 import { BoltIcon, CheckIcon, ChevronDownIcon, ChevronUpIcon, RefreshIcon } from './Icons';
 import { RelayClassBadge } from './RelayClassBadge';
+import { Text } from './Text';
 
 /** Enough for quick switching; the full history would push the locations off the first screen. */
 const MAX_RECENTS = 3;

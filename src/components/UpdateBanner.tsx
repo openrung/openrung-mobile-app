@@ -1,7 +1,8 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { palette, tokens } from '../theme';
+import { Text } from './Text';
 
 /**
  * Dismissible glass card for the home-screen overlay: the "update available" banner (notify tier)

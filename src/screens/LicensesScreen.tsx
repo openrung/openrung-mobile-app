@@ -3,11 +3,12 @@
  * license of every bundled component.
  */
 import React, { useCallback } from 'react';
-import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ScreenHeader } from '../components/ScreenHeader';
 import { RowGroup, SettingRow } from '../components/SettingRow';
+import { Text } from '../components/Text';
 import { APP_SOURCE_URL } from '../config';
 import { useStrings } from '../i18n';
 import { edgePadding, layout } from '../layout';

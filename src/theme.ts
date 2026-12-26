@@ -39,7 +39,8 @@ export const monoFont = Platform.select({ ios: 'Menlo', default: 'monospace' });
 
 /**
  * Text roles. No letter spacing anywhere: it pulls the joined letters of Arabic and Persian apart.
- * No fixed line heights on one-line roles either: stacked Burmese letters would be clipped.
+ * No fixed line heights on one-line roles either: stacked Burmese letters would be clipped. Text
+ * with one is drawn by `components/Text`, which leaves it out in Burmese.
  * Labels start where their row starts ('left' is the start edge; React Native mirrors it), even
  * when a Persian or Arabic one sits in a left-to-right layout. Paragraphs follow their script.
  */
