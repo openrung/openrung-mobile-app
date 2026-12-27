@@ -115,6 +115,8 @@ capability and the app group `group.com.openrung.app`. Bundle ids are
 `com.openrung.app` (app) and `com.openrung.app.PacketTunnel` (extension). The
 home-screen widget, `com.openrung.app.OpenRungWidget`, needs the app group only —
 see [IOS_WIDGET.md](IOS_WIDGET.md) for its provisioning and device checklist.
+The app alone also needs **Apple Pay** with the merchant ID `merchant.com.openrung.app`,
+for donations.
 
 > [!NOTE]
 > **Simulator limitation:** the iOS simulator runs the UI, map, and relay
@@ -160,6 +162,18 @@ With the generated AAR and Android prerequisites installed, run
 `./gradlew --no-daemon :app:testDebugUnitTest --stacktrace` from `android/`.
 JavaScript tests do not validate VPN behavior; see the
 [engine binding guide](ENGINE_BINDING.md) for native and device checks.
+
+## Donations with Apple Pay (iOS)
+
+The simulator's Wallet has test cards, so the donate screen and the payment sheet work there
+without a merchant ID. A Debug build sends donations to `OPENRUNG_DONATE_URL` when that is
+set. To test a whole donation without charging a card, point it at a preview deployment of the
+website, which uses Stripe's test mode:
+
+```sh
+SIMCTL_CHILD_OPENRUNG_DONATE_URL=https://<preview>/api/donate \
+  xcrun simctl launch booted com.openrung.app
+```
 
 ## Contract vectors
 

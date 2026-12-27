@@ -1,0 +1,293 @@
+/**
+ * Donating with Apple Pay. The About tab opens this screen where Apple Pay can be used, and
+ * Every.org everywhere else; this screen links to Every.org too, for the gifts it cannot take.
+ */
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Linking,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+  type KeyboardTypeOptions,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { ApplePayDonateButton } from '../components/ApplePayDonateButton';
+import { HeartIcon } from '../components/Icons';
+import { ScreenHeader } from '../components/ScreenHeader';
+import { RowGroup, SettingRow } from '../components/SettingRow';
+import { Text } from '../components/Text';
+import { AppConfig } from '../config';
+import { useStrings } from '../i18n';
+import { edgePadding, layout } from '../layout';
+import { donateWithApplePay } from '../native/OpenRungDonation';
+import { palette, tokens, type } from '../theme';
+
+export interface DonateScreenProps {
+  onBack: () => void;
+}
+
+/** Whole US dollars, like the limits, which the website's donation endpoint shares. */
+const AMOUNTS = [5, 10, 25, 50, 100];
+const MIN_AMOUNT = 1;
+const MAX_AMOUNT = 2500;
+
+/** Western digits in every language. React Native supports it, but its types leave it out. */
+const DIGITS_KEYBOARD = 'ascii-capable-number-pad' as KeyboardTypeOptions;
+
+/**
+ * The amount in the text field, or null unless it is a plain whole number within the limits.
+ * Arabic, Persian and Burmese digits count too: other keyboards and pasted text can bring them.
+ */
+function parseAmount(text: string): number | null {
+  const digits = text.trim().replace(/[٠-٩۰-۹၀-၉]/g, digit => String(digit.charCodeAt(0) % 16));
+  const amount = /^\d+$/.test(digits) ? Number(digits) : 0;
+  return amount >= MIN_AMOUNT && amount <= MAX_AMOUNT ? amount : null;
+}
+
+function openEveryOrg(): void {
+  Linking.openURL(AppConfig.DONATE_URL).catch(() => {
+    // Ignore: no browser available.
+  });
+}
+
+export function DonateScreen({ onBack }: DonateScreenProps): React.JSX.Element {
+  const s = useStrings();
+  const insets = useSafeAreaInsets();
+  /** One of AMOUNTS, or null for the amount in the text field. */
+  const [choice, setChoice] = useState<number | null>(10);
+  const [other, setOther] = useState('');
+  const [isPaid, setIsPaid] = useState(false);
+  /** Until the outcome is known: the payment sheet can close while the charge is still running. */
+  const [isPending, setIsPending] = useState(false);
+  const isOpen = useRef(true);
+  useEffect(() => {
+    isOpen.current = true;
+    return () => {
+      isOpen.current = false;
+    };
+  }, []);
+
+  const onDonate = async () => {
+    const amount = choice ?? parseAmount(other);
+    if (amount == null) {
+      Alert.alert(s.donateAmountRange);
+      return;
+    }
+    setIsPending(true);
+    const outcome = await donateWithApplePay(amount, s.donateItem);
+    setIsPending(false);
+    switch (outcome) {
+      case 'paid':
+        if (isOpen.current) {
+          setIsPaid(true);
+        } else {
+          Alert.alert(s.donateThanksTitle, s.donateThanksBody);
+        }
+        break;
+      case 'failed':
+        Alert.alert(s.donateFailedTitle, s.donateFailedBody);
+        break;
+      case 'unknown':
+        Alert.alert(s.donateUnknownTitle, s.donateUnknownBody);
+        break;
+      case 'cancelled':
+        break;
+    }
+  };
+
+  const amountButton = (value: number | null) => {
+    const selected = choice === value;
+    return (
+      <Pressable
+        key={value}
+        accessibilityRole="radio"
+        accessibilityState={{ checked: selected, disabled: isPending }}
+        disabled={isPending}
+        onPress={() => setChoice(value)}
+        style={({ pressed }) => [
+          styles.amount,
+          selected && styles.amountSelected,
+          pressed && styles.pressed,
+        ]}
+      >
+        {/* On one line at any text size: "$100" must not break into "$10" and "0". */}
+        <Text
+          style={[styles.amountLabel, selected && styles.amountLabelSelected]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+        >
+          {value == null ? s.donateOther : `$${value}`}
+        </Text>
+      </Pressable>
+    );
+  };
+
+  return (
+    <ScrollView
+      style={styles.root}
+      contentContainerStyle={edgePadding(insets, 8)}
+      automaticallyAdjustKeyboardInsets
+      keyboardShouldPersistTaps="handled"
+    >
+      <View style={[styles.content, layout.column]}>
+        <ScreenHeader title={s.donateTitle} onBack={onBack} />
+
+        {isPaid ? (
+          <View style={styles.thanks}>
+            <HeartIcon color={palette.terminalGreen} size={40} />
+            <Text style={type.headline} accessibilityRole="header">
+              {s.donateThanksTitle}
+            </Text>
+            <Text style={type.paragraph}>{s.donateThanksBody}</Text>
+          </View>
+        ) : (
+          <>
+            <Text style={type.paragraph}>{s.donateUse}</Text>
+
+            <View style={styles.section}>
+              <Text style={styles.header} accessibilityRole="header">
+                {s.donateAmountHeader}
+              </Text>
+              <View style={styles.amounts} accessibilityRole="radiogroup">
+                {AMOUNTS.map(amountButton)}
+                {amountButton(null)}
+              </View>
+              {choice == null ? (
+                <>
+                  <View style={styles.other}>
+                    <Text style={styles.otherText}>$</Text>
+                    <TextInput
+                      style={[styles.otherText, styles.otherInput]}
+                      value={other}
+                      onChangeText={setOther}
+                      editable={!isPending}
+                      autoFocus
+                      keyboardType={DIGITS_KEYBOARD}
+                      keyboardAppearance="dark"
+                      selectionColor={palette.terminalGreen}
+                      accessibilityLabel={s.donateAmountHeader}
+                    />
+                  </View>
+                  <Text style={styles.note}>{s.donateAmountRange}</Text>
+                </>
+              ) : null}
+            </View>
+
+            {isPending ? (
+              <ActivityIndicator style={styles.pending} color={palette.terminalGreen} />
+            ) : (
+              <ApplePayDonateButton onPress={onDonate} />
+            )}
+
+            <View style={styles.section}>
+              <Text style={styles.note}>{s.donateTaxNote}</Text>
+              <Text style={styles.note}>{s.donatePrivacyNote}</Text>
+            </View>
+
+            {/* Not while a donation may still go through: it could be given twice. */}
+            {isPending ? null : (
+              <RowGroup>
+                <SettingRow
+                  title={s.donateMoreTitle}
+                  subtitle={s.donateMoreSubtitle}
+                  onPress={openEveryOrg}
+                  external
+                />
+              </RowGroup>
+            )}
+          </>
+        )}
+      </View>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: palette.screen,
+  },
+  content: {
+    gap: 20,
+  },
+  section: {
+    gap: 8,
+  },
+  header: {
+    ...type.sectionHeader,
+    paddingHorizontal: 4,
+  },
+  note: {
+    ...type.rowDetail,
+    lineHeight: 19,
+    paddingHorizontal: 4,
+  },
+  amounts: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  // Three to a row.
+  amount: {
+    flexBasis: '30%',
+    flexGrow: 1,
+    minHeight: 52,
+    paddingHorizontal: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: tokens.radiusMd,
+    borderWidth: 1,
+    borderColor: tokens.glassBorder,
+    backgroundColor: palette.panel,
+  },
+  amountSelected: {
+    borderColor: palette.terminalGreen,
+    backgroundColor: tokens.accentFill,
+  },
+  amountLabel: {
+    ...type.button,
+    color: palette.bodyText,
+  },
+  amountLabelSelected: {
+    color: palette.terminalGreen,
+  },
+  pressed: {
+    opacity: 0.7,
+  },
+  // Left to right in every language, like the "$10" on the buttons.
+  other: {
+    direction: 'ltr',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 2,
+    paddingHorizontal: 16,
+    borderRadius: tokens.radiusMd,
+    borderWidth: 1,
+    borderColor: palette.terminalGreen,
+    backgroundColor: palette.panel,
+  },
+  otherText: {
+    color: palette.bodyText,
+    fontSize: 20,
+    fontWeight: '600',
+  },
+  otherInput: {
+    flex: 1,
+    minHeight: 52,
+    textAlign: 'left',
+  },
+  // As tall as the button it stands in for.
+  pending: {
+    height: 52,
+  },
+  thanks: {
+    gap: 12,
+    paddingTop: 24,
+  },
+});

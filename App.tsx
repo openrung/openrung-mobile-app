@@ -11,9 +11,9 @@
  * Settings/About render as opaque overlays above it.
  *
  * On every platform, deep screens (locations, language, split tunneling, debug
- * console, licenses, license full text) push over everything including the tab
- * bar, with hardware back (Escape in the desktop client) mapped exactly like
- * their in-header back arrows: LICENSE_TEXT -> LICENSES, every other one ->
+ * console, donate, licenses, license full text) push over everything including
+ * the tab bar, with hardware back (Escape in the desktop client) mapped exactly
+ * like their in-header back arrows: LICENSE_TEXT -> LICENSES, every other one ->
  * the tab it was opened from, any tab -> HOME, HOME -> system default (exit).
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -35,6 +35,7 @@ import { LanguageProvider, layoutDirection, useLanguage } from './src/i18n';
 import { subscribeBackPress } from './src/native/backPress';
 import { AboutScreen } from './src/screens/AboutScreen';
 import { DebugScreen } from './src/screens/DebugScreen';
+import { DonateScreen } from './src/screens/DonateScreen';
 import { LanguageScreen } from './src/screens/LanguageScreen';
 import { LicenseTextScreen } from './src/screens/LicenseTextScreen';
 import { LicensesScreen } from './src/screens/LicensesScreen';
@@ -57,6 +58,7 @@ type SubRoute =
   | 'LANGUAGE'
   | 'SPLIT_TUNNELING'
   | 'DEBUG'
+  | 'DONATE'
   | 'LICENSES'
   | 'LICENSE_TEXT'
   | null;
@@ -152,6 +154,9 @@ function AppRoutes(): React.JSX.Element {
     case 'SPLIT_TUNNELING':
       subScreen = <SplitTunnelingScreen onBack={closeSubRoute} />;
       break;
+    case 'DONATE':
+      subScreen = <DonateScreen onBack={closeSubRoute} />;
+      break;
     case 'LICENSES':
       subScreen = (
         <LicensesScreen
@@ -181,7 +186,12 @@ function AppRoutes(): React.JSX.Element {
             />
           );
         case 'about':
-          return <AboutScreen onOpenLicenses={() => setSubRoute('LICENSES')} />;
+          return (
+            <AboutScreen
+              onOpenDonate={() => setSubRoute('DONATE')}
+              onOpenLicenses={() => setSubRoute('LICENSES')}
+            />
+          );
       }
     },
     [onOpenLocations],

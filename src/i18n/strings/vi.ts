@@ -100,6 +100,27 @@ export const vi: Partial<Strings> = {
   donateTitle: 'Quyên góp',
   donateSubtitle:
     'Giúp chiếc thang luôn đứng vững. Các khoản quyên góp được chuyển đến OpenRung Foundation.',
+  donateUse:
+    'Khoản quyên góp của bạn chi trả cho máy chủ relay và băng thông, công tác bảo mật, công cụ cho tình nguyện viên và hỗ trợ người dùng.',
+  donateAmountHeader: 'Số tiền (đô la Mỹ)',
+  donateOther: 'Khác',
+  donateAmountRange: 'Hãy nhập một số nguyên từ 1 đến 2500 đô la.',
+  donateTaxNote:
+    'OpenRung Foundation là tổ chức phi lợi nhuận 501(c)(3) của Hoa Kỳ, EIN 42-3594292. Người nộp thuế tại Hoa Kỳ có thể khấu trừ khoản quyên góp trong phạm vi pháp luật cho phép. Bạn không nhận lại hàng hóa hay dịch vụ nào.',
+  donatePrivacyNote:
+    'Stripe trừ tiền từ thẻ của bạn và gửi biên nhận qua email. Chúng tôi không bao giờ liên kết khoản quyên góp với việc bạn sử dụng ứng dụng.',
+  donateMoreTitle: 'Cách quyên góp khác',
+  donateMoreSubtitle:
+    'Quyên góp hằng tháng, số tiền lớn hơn và các phương thức thanh toán khác trên Every.org.',
+  donateThanksTitle: 'Cảm ơn bạn!',
+  donateThanksBody:
+    'Khoản quyên góp của bạn giúp mọi người truy cập internet mở. Biên nhận sẽ sớm được gửi đến email của bạn.',
+  donateFailedTitle: 'Quyên góp chưa hoàn tất',
+  donateFailedBody: 'Thẻ của bạn chưa bị trừ tiền. Hãy thử lại hoặc chọn cách quyên góp khác.',
+  donateUnknownTitle: 'Chưa xác nhận được khoản quyên góp',
+  donateUnknownBody:
+    'Thẻ của bạn có thể đã bị trừ tiền. Trước khi thử lại, hãy kiểm tra biên nhận trong email hoặc xem giao dịch của thẻ.',
+  donateItem: 'Quyên góp',
   mentionTitle: 'Nhắc đến chúng tôi trên X',
   mentionSubtitle: 'Nhắc đến @OpenRung trong một bài đăng để giúp nhiều người biết đến chúng tôi hơn.',
   aboutLegalHeader: 'Pháp lý',

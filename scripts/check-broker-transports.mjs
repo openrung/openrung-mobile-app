@@ -294,8 +294,8 @@ requirePolicy(
 );
 
 // B3 delegates physical networking and geo to connectcore. Swift only opens
-// explicit provider-through-tunnel probes.
-const iosUrlSessionAllowlist = new Set();
+// explicit provider-through-tunnel probes, and sends donations to the website.
+const iosUrlSessionAllowlist = new Set(['ios/OpenRung/DonationCharge.swift']);
 const iosFiles = ['ios/OpenRung', 'ios/PacketTunnel', 'ios/Shared'].flatMap(directory =>
   walk(directory, ['.swift', '.m', '.mm']),
 );

@@ -43,9 +43,11 @@ import {
   isApkShareAvailable,
   shareInstalledApk,
 } from '../native/OpenRungApkShare';
+import { canDonateWithApplePay } from '../native/OpenRungDonation';
 import { monoFont, palette, tokens, type } from '../theme';
 
 export interface AboutScreenProps {
+  onOpenDonate: () => void;
   onOpenLicenses: () => void;
 }
 
@@ -104,11 +106,22 @@ function openUrl(url: string): void {
   });
 }
 
-export function AboutScreen({ onOpenLicenses }: AboutScreenProps): React.JSX.Element {
+export function AboutScreen({
+  onOpenDonate,
+  onOpenLicenses,
+}: AboutScreenProps): React.JSX.Element {
   const s = useStrings();
   const { insets, twoColumns, contentWidth, columnWidth } = useTabSceneColumns();
   const columnStyle = { width: columnWidth };
   const [storyOpen, setStoryOpen] = useState(false);
+
+  const onDonate = async () => {
+    if (await canDonateWithApplePay()) {
+      onOpenDonate();
+    } else {
+      openUrl(AppConfig.DONATE_URL);
+    }
+  };
 
   const onShareApk = useCallback(() => {
     shareInstalledApk(s.shareApkTitle).catch(error => {
@@ -164,8 +177,8 @@ export function AboutScreen({ onOpenLicenses }: AboutScreenProps): React.JSX.Ele
               {s.aboutSupportHeader}
             </Text>
             <Pressable
-              accessibilityRole={EXTERNAL_LINK_ROLE}
-              onPress={() => openUrl(AppConfig.DONATE_URL)}
+              accessibilityRole={Platform.OS === 'ios' ? 'button' : EXTERNAL_LINK_ROLE}
+              onPress={onDonate}
               style={({ pressed }) => [styles.donate, pressed && styles.pressed]}
             >
               <HeartIcon color={palette.onGreenText} size={24} strokeWidth={2.2} />

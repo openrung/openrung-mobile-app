@@ -323,8 +323,8 @@ checks, Go test/vet/race checks, iOS hostless tests/builds, and both artifact
 symbol/slice checks. The ordinary HTTP exceptions are deliberately narrow:
 the exact redirecting GitHub manifest URL, non-broker GeoIP checks, the
 through-tunnel probes (dedicated `probe.openrung.org` plus the Cloudflare
-fallback), and Android's physical-Network-bound gstatic/Cloudflare
-connectivity probe. The broker and CloudFront manifest candidates use
+fallback), Android's physical-Network-bound gstatic/Cloudflare
+connectivity probe, and iOS donations to the website. The broker and CloudFront manifest candidates use
 brokerapi.
 
 Before release, perform these checks on physical devices and do not infer them
@@ -387,6 +387,8 @@ answers must match [`ios/OpenRung/PrivacyInfo.xcprivacy`](ios/OpenRung/PrivacyIn
 | Performance Data | Broker, relay, tunnel, and probe timings | Yes | App Functionality; Analytics |
 | Other Diagnostic Data | Failure details plus app, OS, device, and network diagnostics | Yes | App Functionality; Analytics |
 | Other Data Types | Public/source IP, provider/organization/ASN, locale, time zone, and network state | Yes | App Functionality; Analytics |
+| Email Address | Donor's address for the receipt, only with an Apple Pay donation | Yes | App Functionality |
+| Payment Info | Amount, card network, card name (usually with its last four digits) and Apple's encrypted payment token, only with an Apple Pay donation | Yes | App Functionality |
 
 All current types are **not used for tracking**. Also set the App Store Connect
 Privacy Policy URL to `https://www.openrung.org/privacy`. If the telemetry
@@ -398,6 +400,13 @@ Store Connect together before distributing the new build.
 App Store, TestFlight and Google Play builds follow the same
 corresponding-source steps as every other channel (§1–4). Do not use the
 sing-box name in store listings or imply association with SagerNet.
+
+**Donations with Apple Pay (iOS).** App Review accepts them only from a nonprofit that Apple
+has approved (guideline 3.2.1(vi)), so the Foundation's approval comes before the first build
+that contains them. The app ID needs the Apple Pay capability with the merchant ID
+`merchant.com.openrung.app`, and that merchant ID needs a payment processing certificate made
+from Stripe's signing request. The certificate expires after 25 months; renew it before then,
+or donations stop working in every installed app.
 
 **Google Play.** The release workflow builds the Play bundle (`bundleRelease`)
 next to the APK, from the same commit, flag and upload key. It checks the

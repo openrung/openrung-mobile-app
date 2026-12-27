@@ -104,6 +104,27 @@ export const tr: Partial<Strings> = {
   donateTitle: 'Bağış yap',
   donateSubtitle:
     'Merdivenin ayakta kalmasına yardım edin. Bağışlar OpenRung Vakfı’na gider.',
+  donateUse:
+    'Bağışınız röle sunucularına ve bant genişliğine, güvenlik çalışmalarına, gönüllü araçlarına ve kullanıcı desteğine harcanır.',
+  donateAmountHeader: 'ABD doları olarak tutar',
+  donateOther: 'Diğer',
+  donateAmountRange: '1 ile 2500 dolar arasında küsuratsız bir tutar girin.',
+  donateTaxNote:
+    'OpenRung Vakfı, ABD’de 501(c)(3) statüsünde, kâr amacı gütmeyen bir kuruluştur (EIN 42-3594292). ABD’deki vergi mükellefleri, bağışlarını yasaların izin verdiği ölçüde vergiden düşebilir. Bağış karşılığında mal veya hizmet verilmez.',
+  donatePrivacyNote:
+    'Ödemeyi kartınızdan Stripe alır ve makbuzu e-postayla gönderir. Bağışınızı asla uygulamayı kullanımınızla ilişkilendirmeyiz.',
+  donateMoreTitle: 'Bağış yapmanın diğer yolları',
+  donateMoreSubtitle:
+    'Aylık bağışlar, daha yüksek tutarlar ve diğer ödeme yöntemleri Every.org’da.',
+  donateThanksTitle: 'Teşekkür ederiz!',
+  donateThanksBody:
+    'Bağışınız insanların açık internete ulaşmasına yardımcı oluyor. Makbuzunuz kısa süre içinde e-postanıza gelecek.',
+  donateFailedTitle: 'Bağış tamamlanmadı',
+  donateFailedBody: 'Kartınızdan ödeme alınmadı. Tekrar deneyin veya başka bir bağış yolu seçin.',
+  donateUnknownTitle: 'Bağış doğrulanamadı',
+  donateUnknownBody:
+    'Kartınızdan ödeme alınmış olabilir. Yeniden denemeden önce e-postanızda makbuz olup olmadığına veya kart hareketlerinize bakın.',
+  donateItem: 'Bağış',
   mentionTitle: 'X’te bizden bahsedin',
   mentionSubtitle: 'Bir gönderide @OpenRung’dan bahsedin, başkalarının bizi bulmasına yardım edin.',
   aboutLegalHeader: 'Yasal',

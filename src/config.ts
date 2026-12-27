@@ -39,7 +39,8 @@ export const AppConfig = {
 
   /**
    * Every.org donation page for the OpenRung Foundation, opened in the system browser from the
-   * About screen's donate button. The `code` query param attributes donations to the mobile app.
+   * About screen's donate button where Apple Pay cannot be used, and from the donate screen. The
+   * `code` query param attributes donations to the mobile app.
    */
   DONATE_URL: 'https://www.every.org/openrung-foundation?code=af922628#/donate',
 

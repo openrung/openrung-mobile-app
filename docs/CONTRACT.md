@@ -67,6 +67,7 @@ blocks traffic or fails a connect.
 | iOS app group | `group.com.openrung.app` |
 | iOS app-group keys | `connection_state` (PacketTunnel writes, app + widget read), `split_tunnel_config` (app writes, PacketTunnel reads), `widget_language_tag` (app writes, widget reads), `widget_last_face` + `widget_last_face_at` (PacketTunnel's reload gate writes; widget reads the pair to pace its own refresh), `widget_last_relay` (PacketTunnel's reload gate writes and reads the connected relay it last asked the widget to show), `widget_rendered_face` (widget writes the face of the last timeline it built; app + PacketTunnel read), `widget_disconnect_request` (widget writes the time of a Disconnect tap; PacketTunnel consumes it, ignoring one older than 15 s, and clears it at tunnel start), `widget_system_tunnel_down` (app sets when the OS reports no tunnel against a live snapshot; PacketTunnel removes it on every snapshot write; widget reads), `widget_background_connect` (app writes whether a saved VPN profile exists; widget reads it to choose between its background and app-opening Connect) |
 | iOS VPN profile localizedDescription | `OpenRung VPN` |
+| iOS Apple Pay merchant ID | `merchant.com.openrung.app` (app only) |
 | iOS deployment target | 16.0 |
 | DEVELOPMENT_TEAM | `9VLV9A7KS9` |
 | Darwin notification (ext→app) | `com.openrung.app.state-changed` |
@@ -186,6 +187,31 @@ when it changed: iOS writes the app group's `widget_language_tag` and asks Widge
 reload; Android writes `language_tag` in the `openrung_widget` preferences. Like the
 Android-only modules, it is separate so the VPN surface stays at six methods; TS no-ops
 when the module is absent.
+
+### Dedicated donation module (iOS only)
+
+Module name: **`OpenRungDonation`** — donations to the OpenRung Foundation with Apple Pay:
+
+```ts
+canDonate(): Promise<boolean>; // Wallet has a card that can pay
+donate(dollars: number, label: string): Promise<'paid' | 'cancelled' | 'failed' | 'unknown'>;
+```
+
+`donate` opens the payment sheet for a whole number of US dollars, on which `label` names the
+donation, and resolves once the sheet has closed. Neither method rejects. `failed` is a
+promise that the card was not charged; `unknown` means that it may have been, and TS says so
+before the donor tries again.
+
+The app sends the amount, the donor's email address, the card's network and display name (usually
+with its last four digits), and Apple's payment token, which only the payment processor can
+decrypt, to `https://openrung.org/api/donate`, where the Foundation's website charges the card
+through Stripe. Never add anything about the installation, a session
+or the tunnel to that request, and never report a donation in telemetry.
+
+The native view `OpenRungDonateButton` (`onPress`, `cornerRadius`) is Apple's own button. TS
+opens the donate screen only where `canDonate()` resolves true and the device's region is
+neither mainland China nor Iran. Everywhere else, as on Android and desktop, donating opens
+Every.org, which the donate screen links to as well.
 
 ### Dedicated broker module
 
@@ -432,7 +458,8 @@ src/
   screens/
     MainScreen.tsx, SettingsScreen.tsx, AboutScreen.tsx          # the tabs
     LocationsScreen.tsx, LanguageScreen.tsx, SplitTunnelingScreen.tsx,
-    DebugScreen.tsx, LicensesScreen.tsx, LicenseTextScreen.tsx   # pushed over them
+    DebugScreen.tsx, DonateScreen.tsx, LicensesScreen.tsx,
+    LicenseTextScreen.tsx                                        # pushed over them
   components/
     ExitNodeMap.tsx, MapStatusChip.tsx, ConnectPanel.tsx, LocationList.tsx,
     SettingRow.tsx, ToggleSwitch.tsx, ConsolePanel.tsx, ScreenHeader.tsx
