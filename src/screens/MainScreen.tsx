@@ -16,6 +16,7 @@ import { Animated, Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaFrame } from 'react-native-safe-area-context';
 
 import { ConnectPanel, type ConnectedRelay } from '../components/ConnectPanel';
+import { DonateButton } from '../components/DonateButton';
 import { EdgeFade } from '../components/EdgeFade';
 import { ExitNodeMap } from '../components/ExitNodeMap';
 import { LocationList, type CountryFocus } from '../components/LocationList';
@@ -52,8 +53,16 @@ function Wordmark(): React.JSX.Element {
 
   return (
     <View style={styles.wordmarkRow}>
-      <Text style={styles.wordmark}>{s.appName}</Text>
-      <Animated.Text style={[styles.cursor, { opacity: blink }]}>▍</Animated.Text>
+      {/* A logo: it stops growing where it would push the Donate button off a narrow phone. */}
+      <Text style={styles.wordmark} maxFontSizeMultiplier={1.4}>
+        {s.appName}
+      </Text>
+      <Animated.Text
+        style={[styles.cursor, { opacity: blink }]}
+        maxFontSizeMultiplier={1.4}
+      >
+        ▍
+      </Animated.Text>
     </View>
   );
 }
@@ -84,9 +93,10 @@ function selectMainScreenState(current: AppState) {
 export interface MainScreenProps {
   /** Opens the location list, on one country when a map marker was tapped. */
   onOpenLocations: (countryCode: string | null) => void;
+  onDonate: () => void;
 }
 
-export function MainScreen({ onOpenLocations }: MainScreenProps): React.JSX.Element {
+export function MainScreen({ onOpenLocations, onDonate }: MainScreenProps): React.JSX.Element {
   const insets = useTabSceneInsets();
   const wide = useWideLayout();
   const frame = useSafeAreaFrame();
@@ -180,14 +190,16 @@ export function MainScreen({ onOpenLocations }: MainScreenProps): React.JSX.Elem
     <>
       <View style={styles.header} pointerEvents="box-none">
         <Wordmark />
-        <MapStatusChip
-          directoryStatus={directoryStatus}
-          relayCount={relayCount}
-          onRetry={onRefreshDirectory}
-          style={styles.headerChip}
-        />
+        <DonateButton onPress={onDonate} />
       </View>
       <Text style={styles.slogan}>{s.homeSlogan}</Text>
+      {/* On its own line: a narrow phone has no room for it beside the wordmark. */}
+      <MapStatusChip
+        directoryStatus={directoryStatus}
+        relayCount={relayCount}
+        onRetry={onRefreshDirectory}
+        style={styles.headerChip}
+      />
     </>
   );
 
@@ -361,13 +373,13 @@ const styles = StyleSheet.create({
   },
   header: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
   },
   headerChip: {
-    marginTop: 4,
-    maxWidth: 180,
+    alignSelf: 'flex-start',
+    marginTop: 10,
   },
   wordmarkRow: {
     flexDirection: 'row',
@@ -392,7 +404,7 @@ const styles = StyleSheet.create({
   // and wrap onto a second line where even that is not enough.
   slogan: {
     ...type.rowDetail,
-    marginTop: 4,
+    marginTop: 6,
     lineHeight: 19,
   },
   spacer: {

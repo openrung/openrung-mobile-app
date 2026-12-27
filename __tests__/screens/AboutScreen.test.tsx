@@ -3,7 +3,6 @@ import ReactTestRenderer from 'react-test-renderer';
 import { Alert, Linking, Share, Text } from 'react-native';
 
 const mockShareInstalledApk = jest.fn<Promise<void>, [string]>();
-const mockCanDonateWithApplePay = jest.fn<Promise<boolean>, []>();
 
 // Jest's react-native preset resolves Platform.OS to 'ios', so giving the config an App Store
 // link is all it takes to make the iOS sharing row available.
@@ -42,19 +41,15 @@ jest.mock('../../src/native/OpenRungApkShare', () => ({
       : null,
 }));
 
-jest.mock('../../src/native/OpenRungDonation', () => ({
-  canDonateWithApplePay: () => mockCanDonateWithApplePay(),
-}));
-
 import { AboutScreen } from '../../src/screens/AboutScreen';
 
 async function renderAbout(
-  onOpenDonate = jest.fn(),
+  onDonate = jest.fn(),
 ): Promise<ReactTestRenderer.ReactTestRenderer> {
   let tree: ReactTestRenderer.ReactTestRenderer | undefined;
   await ReactTestRenderer.act(async () => {
     tree = ReactTestRenderer.create(
-      <AboutScreen onOpenDonate={onOpenDonate} onOpenLicenses={jest.fn()} />,
+      <AboutScreen onDonate={onDonate} onOpenLicenses={jest.fn()} />,
     );
   });
   return tree!;
@@ -197,27 +192,12 @@ describe('AboutScreen links', () => {
   });
 });
 
-describe('AboutScreen donate button', () => {
-  it.each([
-    [true, 'the donate screen'],
-    [false, 'Every.org'],
-  ])('with Apple Pay available: %s, opens %s', async available => {
-    mockCanDonateWithApplePay.mockResolvedValue(available);
-    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
-    const onOpenDonate = jest.fn();
-    const tree = await renderAbout(onOpenDonate);
-
-    await ReactTestRenderer.act(async () => {
-      await findButton(tree, 'Donate').props.onPress();
-    });
-
-    expect(onOpenDonate).toHaveBeenCalledTimes(available ? 1 : 0);
-    expect(openURL.mock.calls).toEqual(
-      available ? [] : [['https://www.every.org/openrung-foundation?code=af922628#/donate']],
-    );
-    openURL.mockRestore();
-    await unmount(tree);
-  });
+it('AboutScreen passes on a press of its Donate button', async () => {
+  const onDonate = jest.fn();
+  const tree = await renderAbout(onDonate);
+  await ReactTestRenderer.act(async () => findButton(tree, 'Donate').props.onPress());
+  expect(onDonate).toHaveBeenCalledTimes(1);
+  await unmount(tree);
 });
 
 describe('AboutScreen story', () => {

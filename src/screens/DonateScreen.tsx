@@ -1,9 +1,10 @@
 /**
- * Donating with Apple Pay. The About tab opens this screen where Apple Pay can be used, and
+ * Donating with Apple Pay. The Donate buttons open this screen where Apple Pay can be used, and
  * Every.org everywhere else; this screen links to Every.org too, for the gifts it cannot take.
  */
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  AccessibilityInfo,
   ActivityIndicator,
   Alert,
   Linking,
@@ -17,7 +18,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ApplePayDonateButton } from '../components/ApplePayDonateButton';
-import { HeartIcon } from '../components/Icons';
+import { Confetti } from '../components/Confetti';
+import { LadderLogo } from '../components/LadderLogo';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { RowGroup, SettingRow } from '../components/SettingRow';
 import { Text } from '../components/Text';
@@ -25,6 +27,7 @@ import { AppConfig } from '../config';
 import { useStrings } from '../i18n';
 import { edgePadding, layout } from '../layout';
 import { donateWithApplePay } from '../native/OpenRungDonation';
+import { useReduceMotion } from '../reduceMotion';
 import { palette, tokens, type } from '../theme';
 
 export interface DonateScreenProps {
@@ -49,7 +52,7 @@ function parseAmount(text: string): number | null {
   return amount >= MIN_AMOUNT && amount <= MAX_AMOUNT ? amount : null;
 }
 
-function openEveryOrg(): void {
+export function openEveryOrg(): void {
   Linking.openURL(AppConfig.DONATE_URL).catch(() => {
     // Ignore: no browser available.
   });
@@ -64,6 +67,8 @@ export function DonateScreen({ onBack }: DonateScreenProps): React.JSX.Element {
   const [isPaid, setIsPaid] = useState(false);
   /** Until the outcome is known: the payment sheet can close while the charge is still running. */
   const [isPending, setIsPending] = useState(false);
+  /** Asked for when the screen opens, so that the answer is there long before the thank-you. */
+  const reduceMotion = useReduceMotion();
   const isOpen = useRef(true);
   useEffect(() => {
     isOpen.current = true;
@@ -85,6 +90,11 @@ export function DonateScreen({ onBack }: DonateScreenProps): React.JSX.Element {
       case 'paid':
         if (isOpen.current) {
           setIsPaid(true);
+          // Every other outcome is an alert, which screen readers read out by themselves.
+          AccessibilityInfo.announceForAccessibilityWithOptions(
+            `${s.donateThanksTitle} ${s.donateThanksBody}`,
+            { queue: true },
+          );
         } else {
           Alert.alert(s.donateThanksTitle, s.donateThanksBody);
         }
@@ -128,82 +138,89 @@ export function DonateScreen({ onBack }: DonateScreenProps): React.JSX.Element {
   };
 
   return (
-    <ScrollView
-      style={styles.root}
-      contentContainerStyle={edgePadding(insets, 8)}
-      automaticallyAdjustKeyboardInsets
-      keyboardShouldPersistTaps="handled"
-    >
-      <View style={[styles.content, layout.column]}>
-        <ScreenHeader title={s.donateTitle} onBack={onBack} />
+    <View style={styles.root}>
+      {/* Before the content, to fall behind it. */}
+      {isPaid && !reduceMotion ? <Confetti /> : null}
+      <ScrollView
+        // Starts the thank-you at the top, wherever the form was scrolled to.
+        key={isPaid ? 'thanks' : 'form'}
+        contentContainerStyle={edgePadding(insets, 8)}
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={[styles.content, layout.column]}>
+          <ScreenHeader title={s.donateTitle} onBack={onBack} />
 
-        {isPaid ? (
-          <View style={styles.thanks}>
-            <HeartIcon color={palette.terminalGreen} size={40} />
-            <Text style={type.headline} accessibilityRole="header">
-              {s.donateThanksTitle}
-            </Text>
-            <Text style={type.paragraph}>{s.donateThanksBody}</Text>
-          </View>
-        ) : (
-          <>
-            <Text style={type.paragraph}>{s.donateUse}</Text>
-
-            <View style={styles.section}>
-              <Text style={styles.header} accessibilityRole="header">
-                {s.donateAmountHeader}
-              </Text>
-              <View style={styles.amounts} accessibilityRole="radiogroup">
-                {AMOUNTS.map(amountButton)}
-                {amountButton(null)}
+          {isPaid ? (
+            <>
+              <View style={styles.thanks}>
+                <Text style={type.headline} accessibilityRole="header">
+                  {s.donateThanksTitle}
+                </Text>
+                <Text style={type.paragraph}>{s.donateThanksBody}</Text>
               </View>
-              {choice == null ? (
-                <>
-                  <View style={styles.other}>
-                    <Text style={styles.otherText}>$</Text>
-                    <TextInput
-                      style={[styles.otherText, styles.otherInput]}
-                      value={other}
-                      onChangeText={setOther}
-                      editable={!isPending}
-                      autoFocus
-                      keyboardType={DIGITS_KEYBOARD}
-                      keyboardAppearance="dark"
-                      selectionColor={palette.terminalGreen}
-                      accessibilityLabel={s.donateAmountHeader}
-                    />
-                  </View>
-                  <Text style={styles.note}>{s.donateAmountRange}</Text>
-                </>
-              ) : null}
-            </View>
+              <LadderLogo still={reduceMotion} />
+            </>
+          ) : (
+            <>
+              <Text style={type.paragraph}>{s.donateUse}</Text>
 
-            {isPending ? (
-              <ActivityIndicator style={styles.pending} color={palette.terminalGreen} />
-            ) : (
-              <ApplePayDonateButton onPress={onDonate} />
-            )}
+              <View style={styles.section}>
+                <Text style={styles.header} accessibilityRole="header">
+                  {s.donateAmountHeader}
+                </Text>
+                <View style={styles.amounts} accessibilityRole="radiogroup">
+                  {AMOUNTS.map(amountButton)}
+                  {amountButton(null)}
+                </View>
+                {choice == null ? (
+                  <>
+                    <View style={styles.other}>
+                      <Text style={styles.otherText}>$</Text>
+                      <TextInput
+                        style={[styles.otherText, styles.otherInput]}
+                        value={other}
+                        onChangeText={setOther}
+                        editable={!isPending}
+                        autoFocus
+                        keyboardType={DIGITS_KEYBOARD}
+                        keyboardAppearance="dark"
+                        selectionColor={palette.terminalGreen}
+                        accessibilityLabel={s.donateAmountHeader}
+                      />
+                    </View>
+                    <Text style={styles.note}>{s.donateAmountRange}</Text>
+                  </>
+                ) : null}
+              </View>
 
-            <View style={styles.section}>
-              <Text style={styles.note}>{s.donateTaxNote}</Text>
-              <Text style={styles.note}>{s.donatePrivacyNote}</Text>
-            </View>
+              {isPending ? (
+                <ActivityIndicator style={styles.pending} color={palette.terminalGreen} />
+              ) : (
+                <ApplePayDonateButton onPress={onDonate} />
+              )}
 
-            {/* Not while a donation may still go through: it could be given twice. */}
-            {isPending ? null : (
-              <RowGroup>
-                <SettingRow
-                  title={s.donateMoreTitle}
-                  subtitle={s.donateMoreSubtitle}
-                  onPress={openEveryOrg}
-                  external
-                />
-              </RowGroup>
-            )}
-          </>
-        )}
-      </View>
-    </ScrollView>
+              <View style={styles.section}>
+                <Text style={styles.note}>{s.donateTaxNote}</Text>
+                <Text style={styles.note}>{s.donatePrivacyNote}</Text>
+              </View>
+
+              {/* Not while a donation may still go through: it could be given twice. */}
+              {isPending ? null : (
+                <RowGroup>
+                  <SettingRow
+                    title={s.donateMoreTitle}
+                    subtitle={s.donateMoreSubtitle}
+                    onPress={openEveryOrg}
+                    external
+                  />
+                </RowGroup>
+              )}
+            </>
+          )}
+        </View>
+      </ScrollView>
+    </View>
   );
 }
 
@@ -288,6 +305,6 @@ const styles = StyleSheet.create({
   },
   thanks: {
     gap: 12,
-    paddingTop: 24,
+    paddingTop: 4,
   },
 });

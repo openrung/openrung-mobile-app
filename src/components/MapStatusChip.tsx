@@ -32,6 +32,7 @@ export const MapStatusChip = React.memo(function MapStatusChipComponent({
   return (
     <Pressable
       onPress={onRetry}
+      hitSlop={6}
       style={({ pressed }) => [styles.chip, pressed && styles.pressed, style]}
       accessibilityRole="button"
     >
