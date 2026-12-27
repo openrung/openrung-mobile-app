@@ -59,21 +59,22 @@ function openEveryOrg(): void {
  * The donation whose outcome is not known yet. Kept outside the screen, which the donor can leave
  * and open again while the card is being charged.
  */
-let running: Promise<DonationOutcome> | null = null;
+let running: { amount: number; outcome: Promise<DonationOutcome> } | null = null;
 
 export function DonateScreen({ onBack }: DonateScreenProps): React.JSX.Element {
   const s = useStrings();
   const insets = useSafeAreaInsets();
+  const firstAmount = running?.amount ?? 10;
   /** One of AMOUNTS, or null for the amount in the text field. */
-  const [choice, setChoice] = useState<number | null>(10);
-  const [other, setOther] = useState('');
+  const [choice, setChoice] = useState(AMOUNTS.includes(firstAmount) ? firstAmount : null);
+  const [other, setOther] = useState(choice == null ? String(firstAmount) : '');
   const [isPaid, setIsPaid] = useState(false);
   /** Until the outcome is known: the payment sheet can close while the charge is still running. */
   const [isPending, setIsPending] = useState(running != null);
   const isOpen = useRef(true);
   useEffect(() => {
     isOpen.current = true;
-    running?.then(() => setIsPending(false));
+    running?.outcome.then(() => setIsPending(false));
     return () => {
       isOpen.current = false;
     };
@@ -90,10 +91,13 @@ export function DonateScreen({ onBack }: DonateScreenProps): React.JSX.Element {
       return;
     }
     setIsPending(true);
-    running = donateWithApplePay(amount, s.donateItem).finally(() => {
-      running = null;
-    });
-    const outcome = await running;
+    running = {
+      amount,
+      outcome: donateWithApplePay(amount, s.donateItem).finally(() => {
+        running = null;
+      }),
+    };
+    const outcome = await running.outcome;
     setIsPending(false);
     switch (outcome) {
       case 'paid':

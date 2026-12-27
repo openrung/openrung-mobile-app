@@ -156,12 +156,16 @@ it('starts one donation for two quick taps', async () => {
   await ReactTestRenderer.act(async () => settle('cancelled'));
 });
 
-it('still waits for the donation when the donor leaves and comes back', async () => {
-  const settle = await startDonation();
+async function leaveAndComeBack(): Promise<void> {
   await ReactTestRenderer.act(async () => tree.unmount());
   await ReactTestRenderer.act(async () => {
     tree = ReactTestRenderer.create(<DonateScreen onBack={jest.fn()} />);
   });
+}
+
+it('still waits for the donation when the donor leaves and comes back', async () => {
+  const settle = await startDonation();
+  await leaveAndComeBack();
   expect(tree.root.findAllByType(ApplePayDonateButton)).toHaveLength(0);
   expect(texts()).not.toContain('Other ways to give');
 
@@ -170,6 +174,24 @@ it('still waits for the donation when the donor leaves and comes back', async ()
   expect(alert).toHaveBeenCalledWith('Donation not completed', expect.anything());
   expect(tree.root.findAllByType(ApplePayDonateButton)).toHaveLength(1);
   expect(texts()).toContain('Other ways to give');
+});
+
+it('keeps the amount of the donation when the donor leaves and comes back', async () => {
+  await press('$100');
+  let settle = await startDonation();
+  await leaveAndComeBack();
+  await ReactTestRenderer.act(async () => settle('failed'));
+  await pressApplePay();
+  expect(mockDonate).toHaveBeenLastCalledWith(100, 'Donation');
+
+  await press('Other');
+  await type('75');
+  settle = await startDonation();
+  await leaveAndComeBack();
+  expect(tree.root.findByType(TextInput).props.value).toBe('75');
+  await ReactTestRenderer.act(async () => settle('failed'));
+  await pressApplePay();
+  expect(mockDonate).toHaveBeenLastCalledWith(75, 'Donation');
 });
 
 it('still thanks a donor who has left the screen', async () => {
