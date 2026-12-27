@@ -138,6 +138,40 @@ it('offers no second donation until the first is settled', async () => {
   expect(texts()).toContain('Other ways to give');
 });
 
+it('starts one donation for two quick taps', async () => {
+  let settle!: (outcome: DonationOutcome) => void;
+  // As the native module does: it refuses a second donation at once while the first is running.
+  mockDonate.mockResolvedValue('cancelled').mockReturnValueOnce(
+    new Promise(resolve => {
+      settle = resolve;
+    }),
+  );
+  const { onPress } = tree.root.findByType(ApplePayDonateButton).props;
+  await ReactTestRenderer.act(async () => {
+    onPress();
+    onPress();
+  });
+  expect(mockDonate).toHaveBeenCalledTimes(1);
+  expect(tree.root.findAllByType(ApplePayDonateButton)).toHaveLength(0);
+  await ReactTestRenderer.act(async () => settle('cancelled'));
+});
+
+it('still waits for the donation when the donor leaves and comes back', async () => {
+  const settle = await startDonation();
+  await ReactTestRenderer.act(async () => tree.unmount());
+  await ReactTestRenderer.act(async () => {
+    tree = ReactTestRenderer.create(<DonateScreen onBack={jest.fn()} />);
+  });
+  expect(tree.root.findAllByType(ApplePayDonateButton)).toHaveLength(0);
+  expect(texts()).not.toContain('Other ways to give');
+
+  await ReactTestRenderer.act(async () => settle('failed'));
+  expect(alert).toHaveBeenCalledTimes(1);
+  expect(alert).toHaveBeenCalledWith('Donation not completed', expect.anything());
+  expect(tree.root.findAllByType(ApplePayDonateButton)).toHaveLength(1);
+  expect(texts()).toContain('Other ways to give');
+});
+
 it('still thanks a donor who has left the screen', async () => {
   const settle = await startDonation();
   await ReactTestRenderer.act(async () => tree.unmount());
