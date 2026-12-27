@@ -6,6 +6,6 @@
     "desktop": "1.0.0"
   },
   "ios_latest": "1.2.1",
-  "promote": "silent",
+  "promote": "notify",
   "notice": null
 }
