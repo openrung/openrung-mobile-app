@@ -26,7 +26,7 @@ import { Text } from '../components/Text';
 import { AppConfig } from '../config';
 import { useStrings } from '../i18n';
 import { edgePadding, layout } from '../layout';
-import { donateWithApplePay } from '../native/OpenRungDonation';
+import { donateWithApplePay, type DonationOutcome } from '../native/OpenRungDonation';
 import { useReduceMotion } from '../reduceMotion';
 import { palette, tokens, type } from '../theme';
 
@@ -58,6 +58,12 @@ export function openEveryOrg(): void {
   });
 }
 
+/**
+ * The donation whose outcome is not known yet. Kept outside the screen, which the donor can leave
+ * and open again while the card is being charged.
+ */
+let running: Promise<DonationOutcome> | null = null;
+
 export function DonateScreen({ onBack }: DonateScreenProps): React.JSX.Element {
   const s = useStrings();
   const insets = useSafeAreaInsets();
@@ -66,25 +72,33 @@ export function DonateScreen({ onBack }: DonateScreenProps): React.JSX.Element {
   const [other, setOther] = useState('');
   const [isPaid, setIsPaid] = useState(false);
   /** Until the outcome is known: the payment sheet can close while the charge is still running. */
-  const [isPending, setIsPending] = useState(false);
+  const [isPending, setIsPending] = useState(running != null);
   /** Asked for when the screen opens, so that the answer is there long before the thank-you. */
   const reduceMotion = useReduceMotion();
   const isOpen = useRef(true);
   useEffect(() => {
     isOpen.current = true;
+    running?.then(() => setIsPending(false));
     return () => {
       isOpen.current = false;
     };
   }, []);
 
   const onDonate = async () => {
+    // A second tap before the button is gone.
+    if (running != null) {
+      return;
+    }
     const amount = choice ?? parseAmount(other);
     if (amount == null) {
       Alert.alert(s.donateAmountRange);
       return;
     }
     setIsPending(true);
-    const outcome = await donateWithApplePay(amount, s.donateItem);
+    running = donateWithApplePay(amount, s.donateItem).finally(() => {
+      running = null;
+    });
+    const outcome = await running;
     setIsPending(false);
     switch (outcome) {
       case 'paid':

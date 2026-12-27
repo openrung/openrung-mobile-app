@@ -40,13 +40,16 @@ struct DonationCharge: Encodable {
         let status: DonationOutcome
     }
 
-    /// Keeps no cookies or cache.
+    /// Keeps no cookies or cache, and sends a donation to no other address than the one it is given.
     private static let session: URLSession = {
         let configuration = URLSessionConfiguration.ephemeral
+        // An ephemeral session still keeps both in memory.
+        configuration.httpCookieStorage = nil
+        configuration.urlCache = nil
         // Just over the website's own limit, and short enough for two attempts while the payment
         // sheet is waiting.
         configuration.timeoutIntervalForResource = 13
-        return URLSession(configuration: configuration)
+        return URLSession(configuration: configuration, delegate: RedirectRefusal(), delegateQueue: nil)
     }()
 
     /// Sends the donation, and once more if the answer is lost or unclear.
@@ -63,7 +66,7 @@ struct DonationCharge: Encodable {
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
             }
             let (outcome, wasSent) = await Self.attempt(request)
-            if let outcome, outcome != .unknown { return outcome }
+            if let outcome { return outcome }
             mayBeCharged = mayBeCharged || wasSent
         }
         return mayBeCharged ? .unknown : .failed
@@ -72,11 +75,29 @@ struct DonationCharge: Encodable {
     private static func attempt(_ request: URLRequest) async -> (outcome: DonationOutcome?, wasSent: Bool) {
         await withCheckedContinuation { continuation in
             var task: URLSessionDataTask?
-            task = session.dataTask(with: request) { data, _, _ in
+            task = session.dataTask(with: request) { data, response, _ in
                 let answer = data.flatMap { try? JSONDecoder().decode(Answer.self, from: $0) }
-                continuation.resume(returning: (answer?.status, (task?.countOfBytesSent ?? 0) > 0))
+                // Only what the website sends for a clear outcome (contract §3) counts as one.
+                let outcome: DonationOutcome? = switch ((response as? HTTPURLResponse)?.statusCode, answer?.status) {
+                case (200, .paid): .paid
+                case (400, .failed), (402, .failed): .failed
+                default: nil
+                }
+                continuation.resume(returning: (outcome, (task?.countOfBytesSent ?? 0) > 0))
             }
             task?.resume()
         }
+    }
+}
+
+/// A redirect would hand the donor's email address and payment token to another address.
+private final class RedirectRefusal: NSObject, URLSessionTaskDelegate {
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest
+    ) async -> URLRequest? {
+        nil
     }
 }

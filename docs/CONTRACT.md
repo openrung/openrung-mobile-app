@@ -205,7 +205,10 @@ before the donor tries again.
 The app sends the amount, the donor's email address, the card's network and display name (usually
 with its last four digits), and Apple's payment token, which only the payment processor can
 decrypt, to `https://openrung.org/api/donate`, where the Foundation's website charges the card
-through Stripe. Never add anything about the installation, a session
+through Stripe. The website answers `{"status": …}`, and the app believes only `paid` with HTTP 200
+and `failed` with 400 or 402. It repeats the request once, with the same id, after anything else,
+and then reports `unknown` (`failed` only if nothing was sent). It follows no redirect, so for as long as installed apps use it that
+address must answer by itself, with those codes. Never add anything about the installation, a session
 or the tunnel to that request, and never report a donation in telemetry.
 
 The native view `OpenRungDonateButton` (`onPress`, `cornerRadius`) is Apple's own button. TS
