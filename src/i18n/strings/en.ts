@@ -98,6 +98,27 @@ export const en = {
   donateTitle: 'Donate',
   donateSubtitle:
     'Help keep the ladder standing. Donations go to the OpenRung Foundation.',
+  // Donate screen (Apple Pay).
+  donateUse:
+    'Your donation pays for relay servers and bandwidth, security work, tools for volunteers and user support.',
+  donateAmountHeader: 'Amount in US dollars',
+  donateOther: 'Other',
+  donateAmountRange: 'Enter a whole amount from $1 to $2,500.',
+  donateTaxNote:
+    'The OpenRung Foundation is a US 501(c)(3) nonprofit, EIN 42-3594292. Donations from US taxpayers are tax-deductible to the extent the law allows. No goods or services are given in return.',
+  donatePrivacyNote:
+    'Stripe charges your card and emails you a receipt. We never connect a donation with your use of the app.',
+  donateMoreTitle: 'Other ways to give',
+  donateMoreSubtitle: 'Monthly gifts, larger gifts and other payment methods, on Every.org.',
+  donateThanksTitle: 'Thank you!',
+  donateThanksBody:
+    'Your donation helps people reach the open internet. A receipt is on its way to your email.',
+  donateFailedTitle: 'Donation not completed',
+  donateFailedBody: 'Your card was not charged. Try again, or choose another way to give.',
+  donateUnknownTitle: 'Donation not confirmed',
+  donateUnknownBody:
+    'Your card may have been charged. Before you try again, look for a receipt in your email or check your card account.',
+  donateItem: 'Donation',
   mentionTitle: 'Give us a shoutout on X',
   mentionSubtitle: 'Mention @OpenRung in a post and help others find us.',
   aboutLegalHeader: 'Legal',

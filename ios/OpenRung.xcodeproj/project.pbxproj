@@ -21,13 +21,11 @@
 		101812ACF2D87E69B666B516 /* DeviceAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4E77D10C22E8939116D44BD /* DeviceAttributes.swift */; };
 		1184B9B71AB9E1AFDD657EE4 /* PacketTunnelInternetProbeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAC6D89892DE900192CBBBA5 /* PacketTunnelInternetProbeTests.swift */; };
 		12B3138E1EE8B89060DADBBE /* OpenRungUIModule.m in Sources */ = {isa = PBXBuildFile; fileRef = D522591564E4F28A8B58D15A /* OpenRungUIModule.m */; };
-		1688E26406D6F8E93575AFCA /* RecentNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2570C01745DA49558877810 /* RecentNode.swift */; };
 		198250BBFD67BBEFEAFAD263 /* WidgetStrings.generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0E4A2CAE0A2D7131ABECFF1 /* WidgetStrings.generated.swift */; };
 		1CC83F47B8559B4A4D254EBA /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E76929187A3E869B62657678 /* WidgetKit.framework */; };
 		1EDB4A7BB627F8E02D246BC1 /* OpenRungWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 70843BA8EB610C465D973B82 /* OpenRungWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		21FE1A3D627446ABB0D038FA /* LibboxKit.m in Sources */ = {isa = PBXBuildFile; fileRef = 950A6D203D0D99231E812DF9 /* LibboxKit.m */; };
 		222330B436631DBC88BFDDA2 /* WidgetSharedState.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB6607308098AD3AAE7E4597 /* WidgetSharedState.swift */; };
-		2226FA02DA3CF06280AA3D27 /* RecentNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2570C01745DA49558877810 /* RecentNode.swift */; };
 		2367D4EBC8213B6D57E65A0E /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A07146C137269D283F062DB /* AppDelegate.swift */; };
 		24C39D7A664E5D5B930380C2 /* WidgetDisconnectIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF920411822BB14A21F63E45 /* WidgetDisconnectIntent.swift */; };
 		2809AA415FE496DE7FF7A72C /* DnsProbeMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D55BA84C5D35B80DFF05F1A /* DnsProbeMessage.swift */; };
@@ -41,7 +39,6 @@
 		2E0156D4F82558FA780E5EFD /* ClientIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD4088394FB9EBCF808F81C2 /* ClientIdentity.swift */; };
 		304A2FEF600E1876E02BB428 /* OpenRungBrokerModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A5941A8CF4A810D424C4147 /* OpenRungBrokerModule.swift */; };
 		31647E0E220A1670227200B8 /* WidgetSharedState.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB6607308098AD3AAE7E4597 /* WidgetSharedState.swift */; };
-		319DAB39FFB8E6FA40C411B9 /* RecentNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2570C01745DA49558877810 /* RecentNode.swift */; };
 		33C2943725973D77742264FD /* PacketTunnelDnsProbeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECC225DFB311B748621B135B /* PacketTunnelDnsProbeTests.swift */; };
 		36CB8CEB6F2E0530F9D82FEA /* ProbeTargets.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9C369738D2565177A979FAC /* ProbeTargets.swift */; };
 		37E387687DC99F5DB16627FF /* OpenRungWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 967C1A7DE9DEEC33E72C6F62 /* OpenRungWidgetBundle.swift */; };
@@ -72,15 +69,16 @@
 		62AE36E16F5E162B6C7921DF /* SingBoxConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = D156734F7F68151301FEF878 /* SingBoxConfiguration.swift */; };
 		63F4601CF297170FC3EA5408 /* NetworkPathMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0C127CAD14278743A1BD298 /* NetworkPathMonitor.swift */; };
 		6531CAFFDE106455D238BF18 /* OpenRungBrokerCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 069A5BBA8E1C40AC3EABFD68 /* OpenRungBrokerCoordinatorTests.swift */; };
-		6900F9BE989C182F81DAA766 /* libPods-OpenRung.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5B12DD81FCADE6AA916F5388 /* libPods-OpenRung.a */; };
 		6E5B5403BAEE8ABB107291FE /* EngineOperationRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 721B540194A297878ADC76BE /* EngineOperationRunner.swift */; };
 		6F79A2D91A14A48D88AB7A99 /* PacketTunnelDnsProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F02C36295E0BF915B4B9736 /* PacketTunnelDnsProbe.swift */; };
 		709A9385BBD22960A6922F77 /* PacketTunnelInternetProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BEE51EC45A891A7FD184DFB /* PacketTunnelInternetProbe.swift */; };
 		767680B070BBDB21811EA1F0 /* LibboxKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AB8C9F2F42E47E0E9E9AA47E /* LibboxKit.framework */; };
+		7897E95F7E82A0CF669A030A /* OpenRungDonationModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = B17D8A00993F0959E45099D6 /* OpenRungDonationModule.swift */; };
 		7AD3CF8197D457CDDC3CCBCE /* RelayDescriptor.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC6AEF8D510DD407C368119F /* RelayDescriptor.swift */; };
 		7B4D3DC05BA1AE1A2F069C94 /* LibboxKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AB8C9F2F42E47E0E9E9AA47E /* LibboxKit.framework */; };
 		7BA2BB158A3143887B1DE5BC /* LibboxBrokerTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 274F2564F2D6019FBBD3B92A /* LibboxBrokerTransport.swift */; };
 		7CB2622B1AF9054F3A3CC5EA /* OpenRungBrokerModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 9AA34278398F5C3F677BC7A6 /* OpenRungBrokerModule.m */; };
+		7EC87BA5F73D8ECAC01DB677 /* RecentNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = C388A287EEBC9C7695172606 /* RecentNode.swift */; };
 		81C2338B54BA856645F46A5E /* PacketTunnelProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9D3B66E26E617B7B00140A4 /* PacketTunnelProvider.swift */; };
 		81F002DD43F0F387A03CEF5B /* TunnelShutdownTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35DF061A3BF0057CF27B9F01 /* TunnelShutdownTests.swift */; };
 		8303ECEDB0CCCA93FE4DD4BC /* WidgetSharedState.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB6607308098AD3AAE7E4597 /* WidgetSharedState.swift */; };
@@ -92,6 +90,8 @@
 		8D1D4EC5B2EFEC345BF34DBB /* WidgetSharedStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63569585CE8E2256E0B3CAB1 /* WidgetSharedStateTests.swift */; };
 		8D2D12D8D1E490D44FE18310 /* ConnectWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A395A6018929AC74C7C04BE /* ConnectWidget.swift */; };
 		8D46C1405D94CC96AFBC54A4 /* PacketTunnelEngineHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = 687FF2AE15E31BCE38EF9073 /* PacketTunnelEngineHost.swift */; };
+		8DB794D8CA23B6C791D969B1 /* DonationCharge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99B63F035B8E85C5DFFF0771 /* DonationCharge.swift */; };
+		9099121CBA295D6B4D98D492 /* OpenRungDonationModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 4A64C5EE8EEA55CDE01A0F9D /* OpenRungDonationModule.m */; };
 		90B9A36390F2C655269DD3DA /* OpenRungUIModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 699A3A5E385A1D2620A0541B /* OpenRungUIModule.swift */; };
 		91DF94A8B176C8B90DCFF6A5 /* EngineDirectories.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25CB8E64CF645C0DD1375294 /* EngineDirectories.swift */; };
 		91F8463281E62F45B690DD6D /* WidgetConnectHandoffTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 307968A6136909A19C25D586 /* WidgetConnectHandoffTests.swift */; };
@@ -115,7 +115,9 @@
 		AB06A29F0FACEEA87021256C /* WidgetStringsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C74CCF66CDEA752E0829CDB /* WidgetStringsTests.swift */; };
 		B399CE98F2A1BE3D97D45856 /* NativeBrokerTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66C3AC37AF7128A85A7F7CC7 /* NativeBrokerTransport.swift */; };
 		B434A0C0E679EE9A6A8ED7AE /* NativeBrokerTestDoubles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44DD4C9CB725E92B8F423EC7 /* NativeBrokerTestDoubles.swift */; };
+		B8DD9CA554797CD7B1ACB6AA /* DonationChargeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A48603D86D2770BF154C6B4F /* DonationChargeTests.swift */; };
 		BC893FD3741A777B0F4E7FC8 /* OpenRungBrokerModule+Invalidating.m in Sources */ = {isa = PBXBuildFile; fileRef = 3E549FCD792915F653D67D89 /* OpenRungBrokerModule+Invalidating.m */; };
+		BCEDA0F4F671B6F7BE95281C /* RecentNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = C388A287EEBC9C7695172606 /* RecentNode.swift */; };
 		BF55D9C9334181B84F1D36EC /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 83209B5DF847F742A280CD21 /* LaunchScreen.storyboard */; };
 		C27D37D3F725F36D253CEB88 /* DnsProbeMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D55BA84C5D35B80DFF05F1A /* DnsProbeMessage.swift */; };
 		C30EDE383463DB3F401D317E /* SharedConnectionState.swift in Sources */ = {isa = PBXBuildFile; fileRef = D11601E153A60E8B30351E20 /* SharedConnectionState.swift */; };
@@ -132,11 +134,13 @@
 		D2021049A4947FDF31F8DB88 /* ConnectionStateSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC60C417C2C56A9F45E90C8D /* ConnectionStateSnapshotTests.swift */; };
 		D222D8CD2611D57559062B89 /* NetworkPathMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0C127CAD14278743A1BD298 /* NetworkPathMonitor.swift */; };
 		D2C1FC7BD898957136C5BFD4 /* EngineStateProjection.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE547651E9653919D1996F25 /* EngineStateProjection.swift */; };
+		D3BCA3B3549DDE2A85780BE4 /* libPods-OpenRung.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 338F4FC5687DCC788405F79A /* libPods-OpenRung.a */; };
 		D3F68267EBF9F65D35224383 /* Libbox.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = F19AE6300C331CB6C7B2B9E8 /* Libbox.xcframework */; };
 		D420784479B66EB7456E650F /* LibboxBrokerTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 274F2564F2D6019FBBD3B92A /* LibboxBrokerTransport.swift */; };
 		D9C12055B37783B2F772A5A6 /* EngineStateProjection.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE547651E9653919D1996F25 /* EngineStateProjection.swift */; };
 		DA63F6EDE23966103B89E919 /* DnsConfigurationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF68A64E6FB095B8FD6A3F3F /* DnsConfigurationTests.swift */; };
 		DB776EA0CB28A8D6A698A6D7 /* SingBoxConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = D156734F7F68151301FEF878 /* SingBoxConfiguration.swift */; };
+		DEE94AC6CF2D31EE9961EB0B /* RecentNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = C388A287EEBC9C7695172606 /* RecentNode.swift */; };
 		DF53A82708136D7117C3492F /* EngineProbeFailure.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14A9747132FEF5151EC8466B /* EngineProbeFailure.swift */; };
 		E2C945F0A942AE0E937369EC /* OpenRungVpnModule.m in Sources */ = {isa = PBXBuildFile; fileRef = ED28831CA960E8B89D5D7D04 /* OpenRungVpnModule.m */; };
 		E7C6E459612A410CC3489D91 /* WidgetStrings.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5E0974D4A99562D6F1BFAC5 /* WidgetStrings.swift */; };
@@ -148,6 +152,7 @@
 		EF8CE538934411D218F97C39 /* WidgetConnectIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA495C20D19173E7E2E7F54A /* WidgetConnectIntent.swift */; };
 		F0B0199CB0FDAB6A7AB99276 /* InstallationKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD0D3EACE57271647CC8BC05 /* InstallationKey.swift */; };
 		F24CCDAB26257BD7D24DF4A4 /* EngineMemoryMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CC98A48B39730FB55671728 /* EngineMemoryMonitor.swift */; };
+		F2FCB6B485A39DC5A084A1B9 /* DonationCharge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99B63F035B8E85C5DFFF0771 /* DonationCharge.swift */; };
 		F394E6F8661ECC0CFB89B18F /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 81CC00C2F7324111F25D07A0 /* UIKit.framework */; };
 		F4A85CA2F691B7FEB1634174 /* EngineOperationRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 721B540194A297878ADC76BE /* EngineOperationRunner.swift */; };
 		F4DA54C40E6ECAC61D8FE7F6 /* WidgetConnectIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA495C20D19173E7E2E7F54A /* WidgetConnectIntent.swift */; };
@@ -230,7 +235,6 @@
 		069A5BBA8E1C40AC3EABFD68 /* OpenRungBrokerCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenRungBrokerCoordinatorTests.swift; sourceTree = "<group>"; };
 		08940D8064F149D1231B5996 /* VpnProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VpnProfile.swift; sourceTree = "<group>"; };
 		091BB47D3F7E77446C73342D /* Network.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Network.framework; path = System/Library/Frameworks/Network.framework; sourceTree = SDKROOT; };
-		0C44B67FC40C1095A1AFDFD0 /* Pods-OpenRung.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-OpenRung.debug.xcconfig"; path = "Target Support Files/Pods-OpenRung/Pods-OpenRung.debug.xcconfig"; sourceTree = "<group>"; };
 		11E1EF79FDA717F2ED5A32F0 /* NativeBrokerTransportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeBrokerTransportTests.swift; sourceTree = "<group>"; };
 		14A9747132FEF5151EC8466B /* EngineProbeFailure.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineProbeFailure.swift; sourceTree = "<group>"; };
 		174E944F053F54F691E59C74 /* OpenRungTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = OpenRungTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -244,17 +248,19 @@
 		293D5236C6FC627E5993262E /* SplitTunnelConfigurationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplitTunnelConfigurationTests.swift; sourceTree = "<group>"; };
 		2D55BA84C5D35B80DFF05F1A /* DnsProbeMessage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DnsProbeMessage.swift; sourceTree = "<group>"; };
 		307968A6136909A19C25D586 /* WidgetConnectHandoffTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetConnectHandoffTests.swift; sourceTree = "<group>"; };
+		338F4FC5687DCC788405F79A /* libPods-OpenRung.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-OpenRung.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		35DF061A3BF0057CF27B9F01 /* TunnelShutdownTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunnelShutdownTests.swift; sourceTree = "<group>"; };
+		3AEF2B05E3F68E5EC53A5C7F /* Pods-OpenRung.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-OpenRung.debug.xcconfig"; path = "Target Support Files/Pods-OpenRung/Pods-OpenRung.debug.xcconfig"; sourceTree = "<group>"; };
 		3B04CC982440EBB0C449CA5A /* OpenRungBrokerCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenRungBrokerCoordinator.swift; sourceTree = "<group>"; };
 		3BEE51EC45A891A7FD184DFB /* PacketTunnelInternetProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacketTunnelInternetProbe.swift; sourceTree = "<group>"; };
 		3C401882CB8CF6382E1F4488 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		3E549FCD792915F653D67D89 /* OpenRungBrokerModule+Invalidating.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = "OpenRungBrokerModule+Invalidating.m"; sourceTree = "<group>"; };
 		44DD4C9CB725E92B8F423EC7 /* NativeBrokerTestDoubles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeBrokerTestDoubles.swift; sourceTree = "<group>"; };
+		4A64C5EE8EEA55CDE01A0F9D /* OpenRungDonationModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = OpenRungDonationModule.m; sourceTree = "<group>"; };
 		4B17994DB0863944B2ADA70E /* WidgetConnectPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetConnectPolicy.swift; sourceTree = "<group>"; };
 		562FD4CF69F951F57EB9811E /* OpenRungWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = OpenRungWidget.entitlements; sourceTree = "<group>"; };
 		584A04475F28B3CAC39B501E /* ConnectionStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionStatus.swift; sourceTree = "<group>"; };
 		5A5941A8CF4A810D424C4147 /* OpenRungBrokerModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenRungBrokerModule.swift; sourceTree = "<group>"; };
-		5B12DD81FCADE6AA916F5388 /* libPods-OpenRung.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-OpenRung.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		608D9A44A52A6055A226285D /* InstallationKeyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstallationKeyTests.swift; sourceTree = "<group>"; };
 		63569585CE8E2256E0B3CAB1 /* WidgetSharedStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSharedStateTests.swift; sourceTree = "<group>"; };
 		66C3AC37AF7128A85A7F7CC7 /* NativeBrokerTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeBrokerTransport.swift; sourceTree = "<group>"; };
@@ -267,6 +273,7 @@
 		77C0ADAE13A64A7038DFE0A6 /* ContractBrokerFrontsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContractBrokerFrontsTests.swift; sourceTree = "<group>"; };
 		7A07146C137269D283F062DB /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		7CC98A48B39730FB55671728 /* EngineMemoryMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineMemoryMonitor.swift; sourceTree = "<group>"; };
+		7F1E464895F8A511E32B0C29 /* Pods-OpenRung.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-OpenRung.release.xcconfig"; path = "Target Support Files/Pods-OpenRung/Pods-OpenRung.release.xcconfig"; sourceTree = "<group>"; };
 		81B10868A3F7FA99A84696A4 /* OpenRung.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = OpenRung.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		81CC00C2F7324111F25D07A0 /* UIKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UIKit.framework; path = System/Library/Frameworks/UIKit.framework; sourceTree = SDKROOT; };
 		83209B5DF847F742A280CD21 /* LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = "<group>"; };
@@ -281,12 +288,14 @@
 		950A6D203D0D99231E812DF9 /* LibboxKit.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = LibboxKit.m; sourceTree = "<group>"; };
 		967C1A7DE9DEEC33E72C6F62 /* OpenRungWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenRungWidgetBundle.swift; sourceTree = "<group>"; };
 		97D23B885595CDD6DD259A85 /* LibboxPacketTunnelPlatformInterface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibboxPacketTunnelPlatformInterface.swift; sourceTree = "<group>"; };
+		99B63F035B8E85C5DFFF0771 /* DonationCharge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DonationCharge.swift; sourceTree = "<group>"; };
 		9A395A6018929AC74C7C04BE /* ConnectWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectWidget.swift; sourceTree = "<group>"; };
 		9AA34278398F5C3F677BC7A6 /* OpenRungBrokerModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = OpenRungBrokerModule.m; sourceTree = "<group>"; };
 		9BC66DD3C62AD97C887525AA /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		9C27022D3D9D7FEEC839F406 /* ActivityLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityLog.swift; sourceTree = "<group>"; };
 		9F02C36295E0BF915B4B9736 /* PacketTunnelDnsProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacketTunnelDnsProbe.swift; sourceTree = "<group>"; };
 		A025739761D97ABD7227B8DA /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		A48603D86D2770BF154C6B4F /* DonationChargeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DonationChargeTests.swift; sourceTree = "<group>"; };
 		A690E6E33BDDACFBD9C3FF32 /* EngineTunnelSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineTunnelSettings.swift; sourceTree = "<group>"; };
 		A6F95759BC1B006D4A82F4A5 /* EngineAdapterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineAdapterTests.swift; sourceTree = "<group>"; };
 		A9B3E3F0BA7E28C5D05A1731 /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Images.xcassets; sourceTree = "<group>"; };
@@ -296,11 +305,12 @@
 		AE547651E9653919D1996F25 /* EngineStateProjection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineStateProjection.swift; sourceTree = "<group>"; };
 		B0C127CAD14278743A1BD298 /* NetworkPathMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkPathMonitor.swift; sourceTree = "<group>"; };
 		B0E4A2CAE0A2D7131ABECFF1 /* WidgetStrings.generated.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetStrings.generated.swift; sourceTree = "<group>"; };
+		B17D8A00993F0959E45099D6 /* OpenRungDonationModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenRungDonationModule.swift; sourceTree = "<group>"; };
 		B9D3B66E26E617B7B00140A4 /* PacketTunnelProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacketTunnelProvider.swift; sourceTree = "<group>"; };
 		C28E2B488D1B810BD0BB8AA1 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		C324645C0EDF2D567E9B361D /* OpenRungWidgetModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = OpenRungWidgetModule.m; sourceTree = "<group>"; };
+		C388A287EEBC9C7695172606 /* RecentNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecentNode.swift; sourceTree = "<group>"; };
 		C4E77D10C22E8939116D44BD /* DeviceAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceAttributes.swift; sourceTree = "<group>"; };
-		C579D097E8A1E48704E822C4 /* Pods-OpenRung.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-OpenRung.release.xcconfig"; path = "Target Support Files/Pods-OpenRung/Pods-OpenRung.release.xcconfig"; sourceTree = "<group>"; };
 		C86E239B778F6D082F7A9603 /* PacketTunnelDeviceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacketTunnelDeviceTests.swift; sourceTree = "<group>"; };
 		C9657758A00C98E294119901 /* DnsProbeMessageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DnsProbeMessageTests.swift; sourceTree = "<group>"; };
 		CA495C20D19173E7E2E7F54A /* WidgetConnectIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetConnectIntent.swift; sourceTree = "<group>"; };
@@ -317,7 +327,6 @@
 		DD4088394FB9EBCF808F81C2 /* ClientIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClientIdentity.swift; sourceTree = "<group>"; };
 		DF920411822BB14A21F63E45 /* WidgetDisconnectIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetDisconnectIntent.swift; sourceTree = "<group>"; };
 		E015EBBA482879150C779611 /* OpenRung.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = OpenRung.entitlements; sourceTree = "<group>"; };
-		E2570C01745DA49558877810 /* RecentNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecentNode.swift; sourceTree = "<group>"; };
 		E4783169BE46FEE9B0472504 /* AppConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppConfig.swift; sourceTree = "<group>"; };
 		E5E0974D4A99562D6F1BFAC5 /* WidgetStrings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetStrings.swift; sourceTree = "<group>"; };
 		E76929187A3E869B62657678 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
@@ -360,7 +369,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				767680B070BBDB21811EA1F0 /* LibboxKit.framework in Frameworks */,
-				6900F9BE989C182F81DAA766 /* libPods-OpenRung.a in Frameworks */,
+				D3BCA3B3549DDE2A85780BE4 /* libPods-OpenRung.a in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -377,10 +386,21 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		1E9E19EAC597BDADFD0BF6AE /* Pods */ = {
+			isa = PBXGroup;
+			children = (
+				3AEF2B05E3F68E5EC53A5C7F /* Pods-OpenRung.debug.xcconfig */,
+				7F1E464895F8A511E32B0C29 /* Pods-OpenRung.release.xcconfig */,
+			);
+			name = Pods;
+			path = Pods;
+			sourceTree = "<group>";
+		};
 		2407F79AC36C68D7F2761D5C /* OpenRung */ = {
 			isa = PBXGroup;
 			children = (
 				7A07146C137269D283F062DB /* AppDelegate.swift */,
+				99B63F035B8E85C5DFFF0771 /* DonationCharge.swift */,
 				A9B3E3F0BA7E28C5D05A1731 /* Images.xcassets */,
 				03703C68A02344020716751A /* Info.plist */,
 				83209B5DF847F742A280CD21 /* LaunchScreen.storyboard */,
@@ -389,6 +409,8 @@
 				9AA34278398F5C3F677BC7A6 /* OpenRungBrokerModule.m */,
 				5A5941A8CF4A810D424C4147 /* OpenRungBrokerModule.swift */,
 				3E549FCD792915F653D67D89 /* OpenRungBrokerModule+Invalidating.m */,
+				4A64C5EE8EEA55CDE01A0F9D /* OpenRungDonationModule.m */,
+				B17D8A00993F0959E45099D6 /* OpenRungDonationModule.swift */,
 				D522591564E4F28A8B58D15A /* OpenRungUIModule.m */,
 				699A3A5E385A1D2620A0541B /* OpenRungUIModule.swift */,
 				ED28831CA960E8B89D5D7D04 /* OpenRungVpnModule.m */,
@@ -435,7 +457,7 @@
 				66C3AC37AF7128A85A7F7CC7 /* NativeBrokerTransport.swift */,
 				B0C127CAD14278743A1BD298 /* NetworkPathMonitor.swift */,
 				F9C369738D2565177A979FAC /* ProbeTargets.swift */,
-				E2570C01745DA49558877810 /* RecentNode.swift */,
+				C388A287EEBC9C7695172606 /* RecentNode.swift */,
 				DC6AEF8D510DD407C368119F /* RelayDescriptor.swift */,
 				D11601E153A60E8B30351E20 /* SharedConnectionState.swift */,
 				D156734F7F68151301FEF878 /* SingBoxConfiguration.swift */,
@@ -456,16 +478,6 @@
 			path = LibboxKit;
 			sourceTree = "<group>";
 		};
-		8304103A3981A72E35363F6C /* Pods */ = {
-			isa = PBXGroup;
-			children = (
-				0C44B67FC40C1095A1AFDFD0 /* Pods-OpenRung.debug.xcconfig */,
-				C579D097E8A1E48704E822C4 /* Pods-OpenRung.release.xcconfig */,
-			);
-			name = Pods;
-			path = Pods;
-			sourceTree = "<group>";
-		};
 		837FBBD5687C0AB326CC593E /* OpenRungTests */ = {
 			isa = PBXGroup;
 			children = (
@@ -473,6 +485,7 @@
 				77C0ADAE13A64A7038DFE0A6 /* ContractBrokerFrontsTests.swift */,
 				CF68A64E6FB095B8FD6A3F3F /* DnsConfigurationTests.swift */,
 				C9657758A00C98E294119901 /* DnsProbeMessageTests.swift */,
+				A48603D86D2770BF154C6B4F /* DonationChargeTests.swift */,
 				A6F95759BC1B006D4A82F4A5 /* EngineAdapterTests.swift */,
 				D31D432475D7CD185403F2F1 /* EngineHostTests.swift */,
 				608D9A44A52A6055A226285D /* InstallationKeyTests.swift */,
@@ -514,7 +527,7 @@
 				E789126DDC379EFD5A79ED5E /* SwiftUI.framework */,
 				81CC00C2F7324111F25D07A0 /* UIKit.framework */,
 				E76929187A3E869B62657678 /* WidgetKit.framework */,
-				5B12DD81FCADE6AA916F5388 /* libPods-OpenRung.a */,
+				338F4FC5687DCC788405F79A /* libPods-OpenRung.a */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -576,7 +589,7 @@
 				3F24A472F75132572E2891A1 /* Shared */,
 				A1C815B9A63C637692C1C541 /* Frameworks */,
 				E73A5155909F9EFE9F13A6A1 /* Products */,
-				8304103A3981A72E35363F6C /* Pods */,
+				1E9E19EAC597BDADFD0BF6AE /* Pods */,
 			);
 			sourceTree = "<group>";
 		};
@@ -638,16 +651,16 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = F19D0D1C8CB7FB1B6B178E82 /* Build configuration list for PBXNativeTarget "OpenRung" */;
 			buildPhases = (
-				0B6A0081A9A33765235C197B /* [CP] Check Pods Manifest.lock */,
+				19074E8009667B620066A1B2 /* [CP] Check Pods Manifest.lock */,
 				BC3282E3662088C7CF8F8BC7 /* Sources */,
 				7272F5C7D4F2765DAB69942D /* Resources */,
 				6E9C330AAB907426FF017F77 /* Frameworks */,
 				141D130B421160859A220937 /* Embed Foundation Extensions */,
 				E5A73D1935A290882F2E847C /* Embed Frameworks */,
 				7645E65DA025354651549041 /* Bundle React Native code and images */,
-				FA13D82D6EBB517B775611A7 /* [MapLibre React Native] Remove MapLibre.xcframework-ios.signature */,
-				B86AEFFFEA40EBF5EA6A3E38 /* [CP] Embed Pods Frameworks */,
-				5582A73DA96C550883EE1D39 /* [CP] Copy Pods Resources */,
+				76184D00EE89860144DC8B1C /* [MapLibre React Native] Remove MapLibre.xcframework-ios.signature */,
+				3631EE97F01A58A7B6247ADA /* [CP] Embed Pods Frameworks */,
+				CEF490758585B7C59C79D5B9 /* [CP] Copy Pods Resources */,
 			);
 			buildRules = (
 			);
@@ -658,7 +671,7 @@
 			);
 			name = OpenRung;
 			packageProductDependencies = (
-				427C8F92F0FD52027902E8F8 /* MapLibre */,
+				7E87888C1CD28B3EBF355641 /* MapLibre */,
 			);
 			productName = OpenRung;
 			productReference = 81B10868A3F7FA99A84696A4 /* OpenRung.app */;
@@ -740,7 +753,7 @@
 			mainGroup = F4646C7E57CBAA9E0DF5661F;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				E6C28224D2CD1F789A1A0FE4 /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */,
+				CB40B5F71ABC1AD0937937A7 /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = E73A5155909F9EFE9F13A6A1 /* Products */;
@@ -790,7 +803,7 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		0B6A0081A9A33765235C197B /* [CP] Check Pods Manifest.lock */ = {
+		19074E8009667B620066A1B2 /* [CP] Check Pods Manifest.lock */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -812,22 +825,41 @@
 			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
 			showEnvVarsInLog = 0;
 		};
-		5582A73DA96C550883EE1D39 /* [CP] Copy Pods Resources */ = {
+		3631EE97F01A58A7B6247ADA /* [CP] Embed Pods Frameworks */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			inputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-OpenRung/Pods-OpenRung-resources-${CONFIGURATION}-input-files.xcfilelist",
+				"${PODS_ROOT}/Target Support Files/Pods-OpenRung/Pods-OpenRung-frameworks-${CONFIGURATION}-input-files.xcfilelist",
 			);
-			name = "[CP] Copy Pods Resources";
+			name = "[CP] Embed Pods Frameworks";
 			outputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-OpenRung/Pods-OpenRung-resources-${CONFIGURATION}-output-files.xcfilelist",
+				"${PODS_ROOT}/Target Support Files/Pods-OpenRung/Pods-OpenRung-frameworks-${CONFIGURATION}-output-files.xcfilelist",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-OpenRung/Pods-OpenRung-resources.sh\"\n";
+			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-OpenRung/Pods-OpenRung-frameworks.sh\"\n";
 			showEnvVarsInLog = 0;
+		};
+		76184D00EE89860144DC8B1C /* [MapLibre React Native] Remove MapLibre.xcframework-ios.signature */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "[MapLibre React Native] Remove MapLibre.xcframework-ios.signature";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "rm -rf \"$CONFIGURATION_BUILD_DIR/MapLibre.xcframework-ios.signature\"";
 		};
 		7645E65DA025354651549041 /* Bundle React Native code and images */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -849,41 +881,22 @@
 			shellPath = /bin/sh;
 			shellScript = "set -e\n\nWITH_ENVIRONMENT=\"$REACT_NATIVE_PATH/scripts/xcode/with-environment.sh\"\nREACT_NATIVE_XCODE=\"$REACT_NATIVE_PATH/scripts/react-native-xcode.sh\"\n\n/bin/sh -c \"\\\"$WITH_ENVIRONMENT\\\" \\\"$REACT_NATIVE_XCODE\\\"\"\n";
 		};
-		B86AEFFFEA40EBF5EA6A3E38 /* [CP] Embed Pods Frameworks */ = {
+		CEF490758585B7C59C79D5B9 /* [CP] Copy Pods Resources */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			inputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-OpenRung/Pods-OpenRung-frameworks-${CONFIGURATION}-input-files.xcfilelist",
+				"${PODS_ROOT}/Target Support Files/Pods-OpenRung/Pods-OpenRung-resources-${CONFIGURATION}-input-files.xcfilelist",
 			);
-			name = "[CP] Embed Pods Frameworks";
+			name = "[CP] Copy Pods Resources";
 			outputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-OpenRung/Pods-OpenRung-frameworks-${CONFIGURATION}-output-files.xcfilelist",
+				"${PODS_ROOT}/Target Support Files/Pods-OpenRung/Pods-OpenRung-resources-${CONFIGURATION}-output-files.xcfilelist",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-OpenRung/Pods-OpenRung-frameworks.sh\"\n";
+			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-OpenRung/Pods-OpenRung-resources.sh\"\n";
 			showEnvVarsInLog = 0;
-		};
-		FA13D82D6EBB517B775611A7 /* [MapLibre React Native] Remove MapLibre.xcframework-ios.signature */ = {
-			isa = PBXShellScriptBuildPhase;
-			alwaysOutOfDate = 1;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-			);
-			name = "[MapLibre React Native] Remove MapLibre.xcframework-ios.signature";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "rm -rf \"$CONFIGURATION_BUILD_DIR/MapLibre.xcframework-ios.signature\"";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -904,7 +917,6 @@
 				952EFF368D06083B89F5EE8D /* AppConfig.swift in Sources */,
 				2E0156D4F82558FA780E5EFD /* ClientIdentity.swift in Sources */,
 				395673F4F22F8D43200B404C /* ConnectionStatus.swift in Sources */,
-				2226FA02DA3CF06280AA3D27 /* RecentNode.swift in Sources */,
 				01FB4615E4C3105E861CBAA4 /* DeviceAttributes.swift in Sources */,
 				C27D37D3F725F36D253CEB88 /* DnsProbeMessage.swift in Sources */,
 				91DF94A8B176C8B90DCFF6A5 /* EngineDirectories.swift in Sources */,
@@ -928,6 +940,7 @@
 				709A9385BBD22960A6922F77 /* PacketTunnelInternetProbe.swift in Sources */,
 				81C2338B54BA856645F46A5E /* PacketTunnelProvider.swift in Sources */,
 				36CB8CEB6F2E0530F9D82FEA /* ProbeTargets.swift in Sources */,
+				7EC87BA5F73D8ECAC01DB677 /* RecentNode.swift in Sources */,
 				D095482C735B4750F9AC99BB /* RelayDescriptor.swift in Sources */,
 				C30EDE383463DB3F401D317E /* SharedConnectionState.swift in Sources */,
 				62AE36E16F5E162B6C7921DF /* SingBoxConfiguration.swift in Sources */,
@@ -952,11 +965,12 @@
 				D2021049A4947FDF31F8DB88 /* ConnectionStateSnapshotTests.swift in Sources */,
 				006F36ED698121FA8DA045C3 /* ConnectionStatus.swift in Sources */,
 				08F12A1BB6BE2540FEF05AEB /* ContractBrokerFrontsTests.swift in Sources */,
-				319DAB39FFB8E6FA40C411B9 /* RecentNode.swift in Sources */,
 				C434209DCAFA9B2D3BA91E84 /* DeviceAttributes.swift in Sources */,
 				DA63F6EDE23966103B89E919 /* DnsConfigurationTests.swift in Sources */,
 				2809AA415FE496DE7FF7A72C /* DnsProbeMessage.swift in Sources */,
 				C6FCD962AA91B42B888ADC16 /* DnsProbeMessageTests.swift in Sources */,
+				8DB794D8CA23B6C791D969B1 /* DonationCharge.swift in Sources */,
+				B8DD9CA554797CD7B1ACB6AA /* DonationChargeTests.swift in Sources */,
 				4848380AF5BAABE5EC7A73DB /* EngineAdapterTests.swift in Sources */,
 				286ECE0BFC324EBCF884B342 /* EngineEventDispatcher.swift in Sources */,
 				468C4693D9D5CFC60054F987 /* EngineHostTests.swift in Sources */,
@@ -980,11 +994,12 @@
 				8D1616AEAACF90DD9E955B23 /* PacketTunnelInternetProbe.swift in Sources */,
 				1184B9B71AB9E1AFDD657EE4 /* PacketTunnelInternetProbeTests.swift in Sources */,
 				9806DF1AA177A05D22FA2708 /* ProbeTargets.swift in Sources */,
+				BCEDA0F4F671B6F7BE95281C /* RecentNode.swift in Sources */,
 				EB4BB9C6B76C65809224DF35 /* RelayDescriptor.swift in Sources */,
 				04E6EC731317368212246134 /* RelayDescriptorDisplayNameTests.swift in Sources */,
+				2A49A398D43CC8B5747C7699 /* SingBoxBindingFixtures.swift in Sources */,
 				DB776EA0CB28A8D6A698A6D7 /* SingBoxConfiguration.swift in Sources */,
 				84468A6D600DC1F02F4A0E08 /* SplitTunnelConfig.swift in Sources */,
-				2A49A398D43CC8B5747C7699 /* SingBoxBindingFixtures.swift in Sources */,
 				9B3097DAD33017F59D7B0774 /* SplitTunnelConfigurationTests.swift in Sources */,
 				9559B77393196A971B4C8923 /* TunnelShutdown.swift in Sources */,
 				81F002DD43F0F387A03CEF5B /* TunnelShutdownTests.swift in Sources */,
@@ -1009,9 +1024,9 @@
 				2367D4EBC8213B6D57E65A0E /* AppDelegate.swift in Sources */,
 				ED0AA86BCFC9211195B7081E /* ClientIdentity.swift in Sources */,
 				3CF707854EB1FBBCFC3E354F /* ConnectionStatus.swift in Sources */,
-				1688E26406D6F8E93575AFCA /* RecentNode.swift in Sources */,
 				101812ACF2D87E69B666B516 /* DeviceAttributes.swift in Sources */,
 				582566C8B59E519B2D10CD5B /* DnsProbeMessage.swift in Sources */,
+				F2FCB6B485A39DC5A084A1B9 /* DonationCharge.swift in Sources */,
 				929CFA1B533CC91BEAF124F9 /* EngineEventDispatcher.swift in Sources */,
 				D9C12055B37783B2F772A5A6 /* EngineStateProjection.swift in Sources */,
 				7BA2BB158A3143887B1DE5BC /* LibboxBrokerTransport.swift in Sources */,
@@ -1021,6 +1036,8 @@
 				BC893FD3741A777B0F4E7FC8 /* OpenRungBrokerModule+Invalidating.m in Sources */,
 				7CB2622B1AF9054F3A3CC5EA /* OpenRungBrokerModule.m in Sources */,
 				304A2FEF600E1876E02BB428 /* OpenRungBrokerModule.swift in Sources */,
+				9099121CBA295D6B4D98D492 /* OpenRungDonationModule.m in Sources */,
+				7897E95F7E82A0CF669A030A /* OpenRungDonationModule.swift in Sources */,
 				12B3138E1EE8B89060DADBBE /* OpenRungUIModule.m in Sources */,
 				90B9A36390F2C655269DD3DA /* OpenRungUIModule.swift in Sources */,
 				E2C945F0A942AE0E937369EC /* OpenRungVpnModule.m in Sources */,
@@ -1028,6 +1045,7 @@
 				3EEA599460C3CAB9FAE83B23 /* OpenRungWidgetModule.m in Sources */,
 				CE8E44C62079C5965FD29051 /* OpenRungWidgetModule.swift in Sources */,
 				982E14D3077355EF8F7F3DB5 /* ProbeTargets.swift in Sources */,
+				DEE94AC6CF2D31EE9961EB0B /* RecentNode.swift in Sources */,
 				7AD3CF8197D457CDDC3CCBCE /* RelayDescriptor.swift in Sources */,
 				443F0D3CD95FA939AFB970DA /* SceneDelegate.swift in Sources */,
 				9E3FE5CDA11DD5EEC1F54942 /* SharedConnectionState.swift in Sources */,
@@ -1090,7 +1108,7 @@
 /* Begin XCBuildConfiguration section */
 		0D953B3D127C0BB08E644293 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = C579D097E8A1E48704E822C4 /* Pods-OpenRung.release.xcconfig */;
+			baseConfigurationReference = 7F1E464895F8A511E32B0C29 /* Pods-OpenRung.release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES = YES;
@@ -1336,7 +1354,7 @@
 		};
 		73BE8C16CB91640112F4357A /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 0C44B67FC40C1095A1AFDFD0 /* Pods-OpenRung.debug.xcconfig */;
+			baseConfigurationReference = 3AEF2B05E3F68E5EC53A5C7F /* Pods-OpenRung.debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES = YES;
@@ -1617,7 +1635,7 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		E6C28224D2CD1F789A1A0FE4 /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */ = {
+		CB40B5F71ABC1AD0937937A7 /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/maplibre/maplibre-gl-native-distribution";
 			requirement = {
@@ -1628,9 +1646,9 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		427C8F92F0FD52027902E8F8 /* MapLibre */ = {
+		7E87888C1CD28B3EBF355641 /* MapLibre */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = E6C28224D2CD1F789A1A0FE4 /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */;
+			package = CB40B5F71ABC1AD0937937A7 /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */;
 			productName = MapLibre;
 		};
 /* End XCSwiftPackageProductDependency section */

@@ -247,6 +247,7 @@ targets:
     platform: iOS
     sources:
       - path: OpenRungTests
+      - path: OpenRung/DonationCharge.swift
       - path: OpenRung/OpenRungBrokerCoordinator.swift
       - path: OpenRung/TunnelShutdown.swift
       - path: PacketTunnel/PacketTunnelEngineHost.swift
