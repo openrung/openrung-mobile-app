@@ -37,7 +37,7 @@ import { subscribeBackPress } from './src/native/backPress';
 import { canDonateWithApplePay } from './src/native/OpenRungDonation';
 import { AboutScreen } from './src/screens/AboutScreen';
 import { DebugScreen } from './src/screens/DebugScreen';
-import { DonateScreen, openEveryOrg } from './src/screens/DonateScreen';
+import { DonateScreen, isDonationRunning, openEveryOrg } from './src/screens/DonateScreen';
 import { LanguageScreen } from './src/screens/LanguageScreen';
 import { LicenseTextScreen } from './src/screens/LicenseTextScreen';
 import { LicensesScreen } from './src/screens/LicensesScreen';
@@ -142,7 +142,8 @@ function AppRoutes(): React.JSX.Element {
   }, []);
   /** Every Donate button: the donate screen where Apple Pay can be used, Every.org elsewhere. */
   const onDonate = useCallback(async () => {
-    if (await canDonateWithApplePay()) {
+    // A running donation comes first: on Every.org it could be given a second time.
+    if (isDonationRunning() || (await canDonateWithApplePay())) {
       setSubRoute('DONATE');
     } else {
       openEveryOrg();

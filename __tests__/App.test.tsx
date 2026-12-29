@@ -150,12 +150,16 @@ jest.mock('../src/native/OpenRungBroker', () => {
 });
 
 const mockCanDonateWithApplePay = jest.fn(async () => false);
+const mockDonateWithApplePay = jest.fn<Promise<DonationOutcome>, []>();
 jest.mock('../src/native/OpenRungDonation', () => ({
   canDonateWithApplePay: () => mockCanDonateWithApplePay(),
+  donateWithApplePay: () => mockDonateWithApplePay(),
 }));
 
 import App from '../App';
+import { ApplePayDonateButton } from '../src/components/ApplePayDonateButton';
 import { layoutDirection } from '../src/i18n';
+import type { DonationOutcome } from '../src/native/OpenRungDonation';
 import { AboutScreen } from '../src/screens/AboutScreen';
 import { DonateScreen } from '../src/screens/DonateScreen';
 import { setLanguageTag } from '../src/state/store';
@@ -293,6 +297,42 @@ describe('the Donate buttons', () => {
       expect(tree.root.findAllByType(DonateScreen)).toHaveLength(0);
       expect(tree.root.findAllByType(AboutScreen)).toHaveLength(tab === 'About us' ? 1 : 0);
     }
+  });
+
+  test('go back to a running donation even where Apple Pay is no longer available', async () => {
+    Platform.OS = 'android';
+    let settle!: (outcome: DonationOutcome) => void;
+    mockDonateWithApplePay.mockReturnValueOnce(
+      new Promise(resolve => {
+        settle = resolve;
+      }),
+    );
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    const donateScreens = () => tree.root.findAllByType(DonateScreen);
+    await renderApp();
+    mockCanDonateWithApplePay.mockResolvedValueOnce(true).mockResolvedValue(false);
+    await press('Donate');
+    await ReactTestRenderer.act(async () => {
+      tree.root.findByType(ApplePayDonateButton).props.onPress();
+    });
+    await press('Back');
+    expect(donateScreens()).toHaveLength(0);
+
+    await press('Donate');
+    expect(donateScreens()).toHaveLength(1);
+    await press('Back');
+    await press('About us');
+    const donateOnAbout = () =>
+      ReactTestRenderer.act(async () => tree.root.findByType(AboutScreen).props.onDonate());
+    await donateOnAbout();
+    expect(donateScreens()).toHaveLength(1);
+    expect(openURL).not.toHaveBeenCalled();
+
+    await ReactTestRenderer.act(async () => settle('cancelled'));
+    await press('Back');
+    await donateOnAbout();
+    expect(donateScreens()).toHaveLength(0);
+    expect(openURL).toHaveBeenCalledTimes(1);
   });
 
   test.each(['ios', 'android', 'web'] as const)(
