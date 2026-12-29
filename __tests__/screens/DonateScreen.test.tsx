@@ -194,6 +194,16 @@ it('keeps the amount of the donation when the donor leaves and comes back', asyn
   expect(mockDonate).toHaveBeenLastCalledWith(75, 'Donation');
 });
 
+it('thanks a donor who left and came back on the screen, not over the form', async () => {
+  const settle = await startDonation();
+  await leaveAndComeBack();
+  await ReactTestRenderer.act(async () => settle('paid'));
+  expect(texts()).toContain('Thank you!');
+  expect(tree.root.findAllByType(ApplePayDonateButton)).toHaveLength(0);
+  expect(texts()).not.toContain('Other ways to give');
+  expect(alert).not.toHaveBeenCalled();
+});
+
 it('still thanks a donor who has left the screen', async () => {
   const settle = await startDonation();
   await ReactTestRenderer.act(async () => tree.unmount());

@@ -2,8 +2,11 @@ import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import { Alert, Linking, Share, Text } from 'react-native';
 
+import type { DonationOutcome } from '../../src/native/OpenRungDonation';
+
 const mockShareInstalledApk = jest.fn<Promise<void>, [string]>();
 const mockCanDonateWithApplePay = jest.fn<Promise<boolean>, []>();
+const mockDonateWithApplePay = jest.fn<Promise<DonationOutcome>, []>();
 
 // Jest's react-native preset resolves Platform.OS to 'ios', so giving the config an App Store
 // link is all it takes to make the iOS sharing row available.
@@ -44,9 +47,12 @@ jest.mock('../../src/native/OpenRungApkShare', () => ({
 
 jest.mock('../../src/native/OpenRungDonation', () => ({
   canDonateWithApplePay: () => mockCanDonateWithApplePay(),
+  donateWithApplePay: () => mockDonateWithApplePay(),
 }));
 
+import { ApplePayDonateButton } from '../../src/components/ApplePayDonateButton';
 import { AboutScreen } from '../../src/screens/AboutScreen';
+import { DonateScreen } from '../../src/screens/DonateScreen';
 
 async function renderAbout(
   onOpenDonate = jest.fn(),
@@ -215,6 +221,42 @@ describe('AboutScreen donate button', () => {
     expect(openURL.mock.calls).toEqual(
       available ? [] : [['https://www.every.org/openrung-foundation?code=af922628#/donate']],
     );
+    openURL.mockRestore();
+    await unmount(tree);
+  });
+
+  it('goes back to a running donation even where Apple Pay is no longer available', async () => {
+    mockCanDonateWithApplePay.mockResolvedValue(false);
+    let settle!: (outcome: DonationOutcome) => void;
+    mockDonateWithApplePay.mockReturnValue(
+      new Promise(resolve => {
+        settle = resolve;
+      }),
+    );
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    let donateScreen!: ReactTestRenderer.ReactTestRenderer;
+    await ReactTestRenderer.act(async () => {
+      donateScreen = ReactTestRenderer.create(<DonateScreen onBack={jest.fn()} />);
+    });
+    await ReactTestRenderer.act(async () => {
+      donateScreen.root.findByType(ApplePayDonateButton).props.onPress();
+    });
+    await unmount(donateScreen);
+
+    const onOpenDonate = jest.fn();
+    const tree = await renderAbout(onOpenDonate);
+    const donate = () =>
+      ReactTestRenderer.act(async () => {
+        await findButton(tree, 'Donate').props.onPress();
+      });
+    await donate();
+    expect(onOpenDonate).toHaveBeenCalledTimes(1);
+    expect(openURL).not.toHaveBeenCalled();
+
+    await ReactTestRenderer.act(async () => settle('cancelled'));
+    await donate();
+    expect(onOpenDonate).toHaveBeenCalledTimes(1);
+    expect(openURL).toHaveBeenCalledTimes(1);
     openURL.mockRestore();
     await unmount(tree);
   });

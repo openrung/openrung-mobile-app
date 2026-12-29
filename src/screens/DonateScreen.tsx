@@ -2,7 +2,7 @@
  * Donating with Apple Pay. The About tab opens this screen where Apple Pay can be used, and
  * Every.org everywhere else; this screen links to Every.org too, for the gifts it cannot take.
  */
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -61,6 +61,13 @@ function openEveryOrg(): void {
  */
 let running: { amount: number; outcome: Promise<DonationOutcome> } | null = null;
 
+export function isDonationRunning(): boolean {
+  return running != null;
+}
+
+/** Turns the open donate screen into the thank-you, whichever screen the donation began on. */
+let showThanks: (() => void) | null = null;
+
 export function DonateScreen({ onBack }: DonateScreenProps): React.JSX.Element {
   const s = useStrings();
   const insets = useSafeAreaInsets();
@@ -71,12 +78,11 @@ export function DonateScreen({ onBack }: DonateScreenProps): React.JSX.Element {
   const [isPaid, setIsPaid] = useState(false);
   /** Until the outcome is known: the payment sheet can close while the charge is still running. */
   const [isPending, setIsPending] = useState(running != null);
-  const isOpen = useRef(true);
   useEffect(() => {
-    isOpen.current = true;
+    showThanks = () => setIsPaid(true);
     running?.outcome.then(() => setIsPending(false));
     return () => {
-      isOpen.current = false;
+      showThanks = null;
     };
   }, []);
 
@@ -101,8 +107,8 @@ export function DonateScreen({ onBack }: DonateScreenProps): React.JSX.Element {
     setIsPending(false);
     switch (outcome) {
       case 'paid':
-        if (isOpen.current) {
-          setIsPaid(true);
+        if (showThanks != null) {
+          showThanks();
         } else {
           Alert.alert(s.donateThanksTitle, s.donateThanksBody);
         }

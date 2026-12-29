@@ -45,6 +45,7 @@ import {
 } from '../native/OpenRungApkShare';
 import { canDonateWithApplePay } from '../native/OpenRungDonation';
 import { monoFont, palette, tokens, type } from '../theme';
+import { isDonationRunning } from './DonateScreen';
 
 export interface AboutScreenProps {
   onOpenDonate: () => void;
@@ -116,7 +117,8 @@ export function AboutScreen({
   const [storyOpen, setStoryOpen] = useState(false);
 
   const onDonate = async () => {
-    if (await canDonateWithApplePay()) {
+    // A running donation comes first: on Every.org it could be given a second time.
+    if (isDonationRunning() || (await canDonateWithApplePay())) {
       onOpenDonate();
     } else {
       openUrl(AppConfig.DONATE_URL);

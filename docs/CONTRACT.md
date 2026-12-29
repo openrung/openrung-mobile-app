@@ -214,8 +214,8 @@ donation in telemetry.
 
 The native view `OpenRungDonateButton` (`onPress`, `cornerRadius`) is Apple's own button. TS
 opens the donate screen only where `canDonate()` resolves true and the device's region is
-neither mainland China nor Iran. Everywhere else, as on Android and desktop, donating opens
-Every.org, which the donate screen links to as well.
+neither mainland China nor Iran, or while a donation is still running. Everywhere else, as on
+Android and desktop, donating opens Every.org, which the donate screen links to as well.
 
 ### Dedicated broker module
 
