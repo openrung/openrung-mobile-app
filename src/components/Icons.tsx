@@ -10,6 +10,8 @@ export interface IconProps {
   color: string;
   size?: number;
   strokeWidth?: number;
+  /** Fills the shape, for the solid heart. Outlined by default. */
+  fill?: string;
 }
 
 export type Icon = (props: IconProps) => React.JSX.Element;
@@ -18,9 +20,9 @@ export type Icon = (props: IconProps) => React.JSX.Element;
 const dot = (x: number, y: number) => `M${x} ${y}h.01`;
 
 function strokeIcon(...paths: string[]): Icon {
-  return function StrokeIcon({ color, size = 22, strokeWidth = 1.8 }) {
+  return function StrokeIcon({ color, size = 22, strokeWidth = 1.8, fill = 'none' }) {
     return (
-      <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Svg width={size} height={size} viewBox="0 0 24 24" fill={fill}>
         {paths.map(d => (
           <Path
             key={d}

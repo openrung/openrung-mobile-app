@@ -14,7 +14,7 @@
 
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
-import { Platform, StyleSheet } from 'react-native';
+import { Animated, Linking, Platform, StyleSheet, Text } from 'react-native';
 
 jest.mock('@maplibre/maplibre-react-native', () => {
   const ReactActual = require('react');
@@ -149,8 +149,19 @@ jest.mock('../src/native/OpenRungBroker', () => {
   };
 });
 
+const mockCanDonateWithApplePay = jest.fn(async () => false);
+const mockDonateWithApplePay = jest.fn<Promise<DonationOutcome>, []>();
+jest.mock('../src/native/OpenRungDonation', () => ({
+  canDonateWithApplePay: () => mockCanDonateWithApplePay(),
+  donateWithApplePay: () => mockDonateWithApplePay(),
+}));
+
 import App from '../App';
+import { ApplePayDonateButton } from '../src/components/ApplePayDonateButton';
 import { layoutDirection } from '../src/i18n';
+import type { DonationOutcome } from '../src/native/OpenRungDonation';
+import { AboutScreen } from '../src/screens/AboutScreen';
+import { DonateScreen } from '../src/screens/DonateScreen';
 import { setLanguageTag } from '../src/state/store';
 
 // GitHub's redirecting release asset is the sole manifest path intentionally left on JS fetch.
@@ -225,6 +236,128 @@ describe('screens under another screen', () => {
     expect(isCovered(labelled(tree, 'Settings'))).toBe(false);
     await ReactTestRenderer.act(async () => tree.unmount());
   });
+});
+
+describe('the Donate buttons', () => {
+  const originalOS = Platform.OS;
+  const { frame } = jest.requireMock('react-native-safe-area-context').initialWindowMetrics;
+  let tree: ReactTestRenderer.ReactTestRenderer;
+  afterEach(async () => {
+    await ReactTestRenderer.act(async () => tree.unmount());
+    jest.clearAllMocks();
+    jest.restoreAllMocks();
+    Platform.OS = originalOS;
+    frame.width = 320;
+  });
+
+  const renderApp = () =>
+    ReactTestRenderer.act(async () => {
+      tree = ReactTestRenderer.create(<App />);
+    });
+  /** Presses the control with this label, or with this text on it. */
+  const press = (label: string) =>
+    ReactTestRenderer.act(async () =>
+      tree.root
+        .findAll(node => typeof node.props.onPress === 'function')
+        .find(
+          node =>
+            String(node.props.accessibilityLabel).startsWith(label) ||
+            node.findAllByType(Text).some(text => text.props.children === label),
+        )!
+        .props.onPress(),
+    );
+
+  // Android, because the stand-in for the iOS tabs has no tab bar to press.
+  test.each([
+    ['Home', 320, true],
+    ['Home', 1280, false],
+    ['About us', 320, true],
+    ['About us', 320, false],
+  ])('on %s, %s wide, with Apple Pay available: %s', async (tab, width, available) => {
+    Platform.OS = 'android';
+    frame.width = width;
+    mockCanDonateWithApplePay.mockResolvedValueOnce(available);
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await renderApp();
+    if (tab === 'About us') {
+      await press(tab);
+      // Home is still mounted, and its button comes first in the tree.
+      await ReactTestRenderer.act(async () =>
+        tree.root.findByType(AboutScreen).props.onDonate(),
+      );
+    } else {
+      await press('Donate');
+    }
+    expect(tree.root.findAllByType(DonateScreen)).toHaveLength(available ? 1 : 0);
+    expect(openURL.mock.calls).toEqual(
+      available ? [] : [['https://www.every.org/openrung-foundation?code=af922628#/donate']],
+    );
+    if (available) {
+      await press('Back');
+      expect(tree.root.findAllByType(DonateScreen)).toHaveLength(0);
+      expect(tree.root.findAllByType(AboutScreen)).toHaveLength(tab === 'About us' ? 1 : 0);
+    }
+  });
+
+  test('go back to a running donation even where Apple Pay is no longer available', async () => {
+    Platform.OS = 'android';
+    let settle!: (outcome: DonationOutcome) => void;
+    mockDonateWithApplePay.mockReturnValueOnce(
+      new Promise(resolve => {
+        settle = resolve;
+      }),
+    );
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    const donateScreens = () => tree.root.findAllByType(DonateScreen);
+    await renderApp();
+    mockCanDonateWithApplePay.mockResolvedValueOnce(true).mockResolvedValue(false);
+    await press('Donate');
+    await ReactTestRenderer.act(async () => {
+      tree.root.findByType(ApplePayDonateButton).props.onPress();
+    });
+    await press('Back');
+    expect(donateScreens()).toHaveLength(0);
+
+    await press('Donate');
+    expect(donateScreens()).toHaveLength(1);
+    await press('Back');
+    await press('About us');
+    const donateOnAbout = () =>
+      ReactTestRenderer.act(async () => tree.root.findByType(AboutScreen).props.onDonate());
+    await donateOnAbout();
+    expect(donateScreens()).toHaveLength(1);
+    expect(openURL).not.toHaveBeenCalled();
+
+    await ReactTestRenderer.act(async () => settle('cancelled'));
+    await press('Back');
+    await donateOnAbout();
+    expect(donateScreens()).toHaveLength(0);
+    expect(openURL).toHaveBeenCalledTimes(1);
+  });
+
+  test.each(['ios', 'android', 'web'] as const)(
+    'stop glowing while the home screen is covered on %s',
+    async os => {
+      Platform.OS = os;
+      const running = new Set<object>();
+      jest.spyOn(Animated, 'loop').mockImplementation(() => {
+        const loop = { start: () => running.add(loop), stop: () => running.delete(loop) };
+        return loop as unknown as Animated.CompositeAnimation;
+      });
+      await renderApp();
+      // The glow and the wordmark's cursor, which blinks on.
+      expect(running.size).toBe(2);
+      await press('Change location');
+      expect(running.size).toBe(1);
+      await press('Back');
+      expect(running.size).toBe(2);
+      // The stand-in for the iOS tabs has no tab bar.
+      if (os !== 'ios') {
+        await press('Settings');
+        expect(running.size).toBe(1);
+      }
+    },
+  );
 });
 
 describe('layout direction', () => {

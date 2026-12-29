@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
-import { Alert, Linking, Text, TextInput } from 'react-native';
+import { AccessibilityInfo, Alert, Linking, Text, TextInput } from 'react-native';
 
 import type { DonationOutcome } from '../../src/native/OpenRungDonation';
 
@@ -24,6 +24,8 @@ jest.mock('../../src/native/OpenRungDonation', () => ({
 }));
 
 import { ApplePayDonateButton } from '../../src/components/ApplePayDonateButton';
+import { Confetti } from '../../src/components/Confetti';
+import { LadderLogo } from '../../src/components/LadderLogo';
 import { DonateScreen } from '../../src/screens/DonateScreen';
 
 let tree: ReactTestRenderer.ReactTestRenderer;
@@ -31,6 +33,7 @@ let alert: jest.SpyInstance;
 
 beforeEach(async () => {
   mockDonate.mockReset().mockResolvedValue('cancelled');
+  (AccessibilityInfo.announceForAccessibilityWithOptions as jest.Mock).mockClear();
   alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   await ReactTestRenderer.act(async () => {
     tree = ReactTestRenderer.create(<DonateScreen onBack={jest.fn()} />);
@@ -41,6 +44,12 @@ afterEach(async () => {
   alert.mockRestore();
   await ReactTestRenderer.act(async () => tree.unmount());
 });
+
+/** The test renderer knows a memoized component only by the component inside it. */
+const findMemoized = (component: object) =>
+  tree.root.findAllByType((component as { type: React.ElementType }).type);
+const confetti = () => findMemoized(Confetti);
+const logos = () => findMemoized(LadderLogo);
 
 const texts = () => tree.root.findAllByType(Text).map(text => text.props.children);
 
@@ -114,8 +123,24 @@ it('thanks the donor once the donation is paid', async () => {
   mockDonate.mockResolvedValue('paid');
   await pressApplePay();
   expect(texts()).toContain('Thank you!');
+  expect(texts()).toContainEqual(expect.stringContaining('receipt'));
+  expect(logos().map(logo => logo.props.still)).toEqual([false]);
+  expect(confetti()).toHaveLength(1);
+  expect(AccessibilityInfo.announceForAccessibilityWithOptions).toHaveBeenCalledWith(
+    expect.stringContaining('receipt'),
+    { queue: true },
+  );
   expect(tree.root.findAllByType(ApplePayDonateButton)).toHaveLength(0);
   expect(alert).not.toHaveBeenCalled();
+});
+
+it('shows the logo without confetti with Reduce Motion', async () => {
+  const [, changed] = (AccessibilityInfo.addEventListener as jest.Mock).mock.calls.at(-1);
+  await ReactTestRenderer.act(async () => changed(true));
+  mockDonate.mockResolvedValue('paid');
+  await pressApplePay();
+  expect(logos().map(logo => logo.props.still)).toEqual([true]);
+  expect(confetti()).toHaveLength(0);
 });
 
 it.each([
@@ -126,6 +151,7 @@ it.each([
   await pressApplePay();
   expect(alert).toHaveBeenCalledWith(title, expect.stringContaining(body));
   expect(texts()).not.toContain('Thank you!');
+  expect(confetti()).toHaveLength(0);
 });
 
 it('offers no second donation until the first is settled', async () => {
@@ -201,6 +227,9 @@ it('thanks a donor who left and came back on the screen, not over the form', asy
   expect(texts()).toContain('Thank you!');
   expect(tree.root.findAllByType(ApplePayDonateButton)).toHaveLength(0);
   expect(texts()).not.toContain('Other ways to give');
+  expect(confetti()).toHaveLength(1);
+  expect(logos().map(logo => logo.props.still)).toEqual([false]);
+  expect(AccessibilityInfo.announceForAccessibilityWithOptions).toHaveBeenCalledTimes(1);
   expect(alert).not.toHaveBeenCalled();
 });
 
@@ -215,6 +244,7 @@ it('says nothing when the donor closes the payment sheet', async () => {
   await pressApplePay();
   expect(alert).not.toHaveBeenCalled();
   expect(texts()).not.toContain('Thank you!');
+  expect(confetti()).toHaveLength(0);
 });
 
 it('links to Every.org for other gifts', async () => {

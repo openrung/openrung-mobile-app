@@ -43,12 +43,10 @@ import {
   isApkShareAvailable,
   shareInstalledApk,
 } from '../native/OpenRungApkShare';
-import { canDonateWithApplePay } from '../native/OpenRungDonation';
 import { monoFont, palette, tokens, type } from '../theme';
-import { isDonationRunning } from './DonateScreen';
 
 export interface AboutScreenProps {
-  onOpenDonate: () => void;
+  onDonate: () => void;
   onOpenLicenses: () => void;
 }
 
@@ -108,22 +106,13 @@ function openUrl(url: string): void {
 }
 
 export function AboutScreen({
-  onOpenDonate,
+  onDonate,
   onOpenLicenses,
 }: AboutScreenProps): React.JSX.Element {
   const s = useStrings();
   const { insets, twoColumns, contentWidth, columnWidth } = useTabSceneColumns();
   const columnStyle = { width: columnWidth };
   const [storyOpen, setStoryOpen] = useState(false);
-
-  const onDonate = async () => {
-    // A running donation comes first: on Every.org it could be given a second time.
-    if (isDonationRunning() || (await canDonateWithApplePay())) {
-      onOpenDonate();
-    } else {
-      openUrl(AppConfig.DONATE_URL);
-    }
-  };
 
   const onShareApk = useCallback(() => {
     shareInstalledApk(s.shareApkTitle).catch(error => {

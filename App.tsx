@@ -29,13 +29,15 @@ import {
 } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { HomeInView } from './src/components/DonateButton';
 import { NativeTabs } from './src/components/NativeTabs';
 import { TabBar, type AppTab } from './src/components/TabBar';
 import { LanguageProvider, layoutDirection, useLanguage } from './src/i18n';
 import { subscribeBackPress } from './src/native/backPress';
+import { canDonateWithApplePay } from './src/native/OpenRungDonation';
 import { AboutScreen } from './src/screens/AboutScreen';
 import { DebugScreen } from './src/screens/DebugScreen';
-import { DonateScreen } from './src/screens/DonateScreen';
+import { DonateScreen, isDonationRunning, openEveryOrg } from './src/screens/DonateScreen';
 import { LanguageScreen } from './src/screens/LanguageScreen';
 import { LicenseTextScreen } from './src/screens/LicenseTextScreen';
 import { LicensesScreen } from './src/screens/LicensesScreen';
@@ -138,6 +140,15 @@ function AppRoutes(): React.JSX.Element {
     setLocationsCountry(countryCode);
     setSubRoute('LOCATIONS');
   }, []);
+  /** Every Donate button: the donate screen where Apple Pay can be used, Every.org elsewhere. */
+  const onDonate = useCallback(async () => {
+    // A running donation comes first: on Every.org it could be given a second time.
+    if (isDonationRunning() || (await canDonateWithApplePay())) {
+      setSubRoute('DONATE');
+    } else {
+      openEveryOrg();
+    }
+  }, []);
   const closeSubRoute = useCallback(() => setSubRoute(null), []);
 
   let subScreen: React.JSX.Element | null = null;
@@ -176,7 +187,7 @@ function AppRoutes(): React.JSX.Element {
     (scene: AppTab): React.JSX.Element => {
       switch (scene) {
         case 'home':
-          return <MainScreen onOpenLocations={onOpenLocations} />;
+          return <MainScreen onOpenLocations={onOpenLocations} onDonate={onDonate} />;
         case 'settings':
           return (
             <SettingsScreen
@@ -188,13 +199,13 @@ function AppRoutes(): React.JSX.Element {
         case 'about':
           return (
             <AboutScreen
-              onOpenDonate={() => setSubRoute('DONATE')}
+              onDonate={onDonate}
               onOpenLicenses={() => setSubRoute('LICENSES')}
             />
           );
       }
     },
-    [onOpenLocations],
+    [onOpenLocations, onDonate],
   );
   const renderScene = useCallback(
     (scene: AppTab): React.JSX.Element => <View style={styles.scene}>{renderTab(scene)}</View>,
@@ -203,6 +214,7 @@ function AppRoutes(): React.JSX.Element {
 
   const blocked = update.tier === 'blocked';
   const tabsCovered = blocked || subScreen != null;
+  const homeCovered = tabsCovered || tab !== 'home';
 
   return (
     // React Native takes the direction from the phone's language on iOS; the one chosen in the app
@@ -210,21 +222,23 @@ function AppRoutes(): React.JSX.Element {
     <View
       style={[styles.root, Platform.OS === 'ios' && { direction: layoutDirection(languageTag) }]}
     >
-      {Platform.OS === 'ios' ? (
-        // The screens over it are accessibility-modal, which is all iOS needs to skip the tabs.
-        <NativeTabs active={tab} onSelect={onSelectTab} renderScene={renderScene} />
-      ) : (
-        <>
-          {/* Home stays mounted so the map keeps its camera and loaded tiles. */}
-          <View style={styles.layer} {...coveredProps(tabsCovered || tab !== 'home')}>
-            {renderTab('home')}
-          </View>
-          <View style={styles.layer} pointerEvents="box-none" {...coveredProps(tabsCovered)}>
-            {tab !== 'home' ? <View style={styles.overlay}>{renderTab(tab)}</View> : null}
-            <TabBar active={tab} onSelect={onSelectTab} />
-          </View>
-        </>
-      )}
+      <HomeInView value={!homeCovered}>
+        {Platform.OS === 'ios' ? (
+          // The screens over it are accessibility-modal, which is all iOS needs to skip the tabs.
+          <NativeTabs active={tab} onSelect={onSelectTab} renderScene={renderScene} />
+        ) : (
+          <>
+            {/* Home stays mounted so the map keeps its camera and loaded tiles. */}
+            <View style={styles.layer} {...coveredProps(homeCovered)}>
+              {renderTab('home')}
+            </View>
+            <View style={styles.layer} pointerEvents="box-none" {...coveredProps(tabsCovered)}>
+              {tab !== 'home' ? <View style={styles.overlay}>{renderTab(tab)}</View> : null}
+              <TabBar active={tab} onSelect={onSelectTab} />
+            </View>
+          </>
+        )}
+      </HomeInView>
       {subScreen != null ? (
         <PushedScreen key={subRoute} covered={blocked}>
           {subScreen}
