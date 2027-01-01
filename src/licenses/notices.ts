@@ -1140,8 +1140,9 @@ GPL-3.0-or-later (see \`LICENSE\`), same as the production OpenRung project.
 **Modified source:** the apps link a modified sing-box. The release build
 applies the patches in \`scripts/singbox-patches/\` to the pinned commit
 (currently: the Reality client keeps the uTLS fingerprint's full key-share
-list, plus a regression test). These modifications are licensed under
-GPL-3.0-or-later and carry the same additional term.
+list, and the traffic totals leave out direct connections, each with a
+regression test). These modifications are licensed under GPL-3.0-or-later and
+carry the same additional term.
 
 OpenRung is **not affiliated with or endorsed by** sing-box or SagerNet; the
 sing-box name is used only descriptively.

@@ -1049,6 +1049,8 @@ It exposes no URL or filesystem parameters to JavaScript.
   so Iranian bypass traffic still takes the direct path but resolves through the
   proxied chain.
 - Apps excluded at the OS level (Android `exclude_package`) bypass the TUN
-  entirely and are invisible to telemetry/traffic counters; sing-box-routed
-  direct flows (LAN/country bypass) remain counted.
+  entirely and are invisible to telemetry/traffic counters. `bytes_sent` and
+  `bytes_received` hold relayed traffic only: direct flows routed by sing-box
+  (LAN/country bypass) are left out of them on both platforms. The health
+  monitor reads the same totals, so only relayed downlink can postpone a probe.
 - License: GPL-3.0-or-later (statically links sing-box), same as production.
