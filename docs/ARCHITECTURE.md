@@ -518,5 +518,6 @@ the desktop client's normal window; iOS keeps its system tab bar there.
   currently valid encrypted resolver, so it resolves through the proxied chain
   while its traffic still takes the direct path.
 - Android apps excluded at the OS level are invisible to telemetry/traffic
-  counters; sing-box-routed direct flows (LAN/country bypass) remain counted.
+  counters. The traffic totals hold relayed traffic only, so direct flows routed
+  by sing-box (LAN/country bypass) are left out of them.
 - License: GPL-3.0-or-later (statically links sing-box), same as production.

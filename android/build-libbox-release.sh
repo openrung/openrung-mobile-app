@@ -345,9 +345,12 @@ done
   # Match upstream build_libbox: oomprofile uses runtime linknames on Linux.
   GOMODCACHE="$module_cache" GOWORK=off \
     go test -race -ldflags=-checklinkname=0 -tags with_gvisor,with_quic,with_clash_api ./experimental/libbox -run TestOpenRungLibbox
-  # Regression test shipped with the sing-box patches (Reality key shares).
+  # Regression tests shipped with the sing-box patches (Reality key shares,
+  # relay-only traffic totals).
   GOMODCACHE="$module_cache" GOWORK=off \
     go test -race -tags with_utls ./common/tls -run TestOpenRung
+  GOMODCACHE="$module_cache" GOWORK=off \
+    go test -race -tags with_clash_api ./common/trafficcontrol -run TestOpenRung
   GOMODCACHE="$module_cache" GOWORK=off go run ./cmd/internal/build_libbox \
     -target android \
     -platform android

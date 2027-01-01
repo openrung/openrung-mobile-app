@@ -25,7 +25,8 @@ Both build scripts apply OpenRung's sing-box source patches,
 [`scripts/singbox-patches/*.patch`](scripts/singbox-patches), to the pinned
 tree through [`scripts/patch-singbox-source.sh`](scripts/patch-singbox-source.sh),
 then run the regression tests the patches add
-(`go test -tags with_utls ./common/tls -run TestOpenRung`). Every hunk must
+(`go test -tags with_utls ./common/tls -run TestOpenRung` and
+`go test -tags with_clash_api ./common/trafficcontrol -run TestOpenRung`). Every hunk must
 apply exactly, so a `SINGBOX_VERSION` bump that moves the patched code fails the
 build until the patch is rebased. The patches are part of the corresponding
 source: keep them with the tagged commit, and list each one in

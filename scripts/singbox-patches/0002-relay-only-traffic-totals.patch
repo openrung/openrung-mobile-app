@@ -1,0 +1,294 @@
+trafficcontrol: leave direct connections out of the traffic totals
+
+OpenRung reports these totals as the traffic its relay carried. With split
+tunneling on, connections to the local network or to bypassed countries use
+the direct outbound and never reach the relay. Each connection still keeps
+its own counts.
+
+--- a/common/trafficcontrol/tracker.go
++++ b/common/trafficcontrol/tracker.go
+@@ -7,6 +7,7 @@
+ 	"time"
+ 
+ 	"github.com/sagernet/sing-box/adapter"
++	C "github.com/sagernet/sing-box/constant"
+ 	"github.com/sagernet/sing/common"
+ 	"github.com/sagernet/sing/common/bufio"
+ 	N "github.com/sagernet/sing/common/network"
+@@ -35,16 +36,12 @@
+ func (m *Manager) RoutedConnection(ctx context.Context, conn net.Conn, metadata adapter.InboundContext, matchedRule adapter.Rule, matchOutbound adapter.Outbound) net.Conn {
+ 	upload := new(atomic.Int64)
+ 	download := new(atomic.Int64)
++	trackerMetadata := m.newTrackerMetadata(metadata, matchedRule, matchOutbound, upload, download)
++	uploadCounters, downloadCounters := m.counters(trackerMetadata.OutboundType, upload, download)
+ 	tracker := &connTracker{
+-		ExtendedConn: bufio.NewCounterConn(conn, []N.CountFunc{func(n int64) {
+-			upload.Add(n)
+-			m.uploadTotal.Add(n)
+-		}}, []N.CountFunc{func(n int64) {
+-			download.Add(n)
+-			m.downloadTotal.Add(n)
+-		}}),
+-		metadata: m.newTrackerMetadata(metadata, matchedRule, matchOutbound, upload, download),
+-		manager:  m,
++		ExtendedConn: bufio.NewCounterConn(conn, uploadCounters, downloadCounters),
++		metadata:     trackerMetadata,
++		manager:      m,
+ 	}
+ 	m.join(tracker)
+ 	return tracker
+@@ -53,19 +50,31 @@
+ func (m *Manager) RoutedPacketConnection(ctx context.Context, conn N.PacketConn, metadata adapter.InboundContext, matchedRule adapter.Rule, matchOutbound adapter.Outbound) N.PacketConn {
+ 	upload := new(atomic.Int64)
+ 	download := new(atomic.Int64)
++	trackerMetadata := m.newTrackerMetadata(metadata, matchedRule, matchOutbound, upload, download)
++	uploadCounters, downloadCounters := m.counters(trackerMetadata.OutboundType, upload, download)
+ 	tracker := &packetConnTracker{
+-		PacketConn: bufio.NewCounterPacketConn(conn, []N.CountFunc{func(n int64) {
++		PacketConn: bufio.NewCounterPacketConn(conn, uploadCounters, downloadCounters),
++		metadata:   trackerMetadata,
++		manager:    m,
++	}
++	m.join(tracker)
++	return tracker
++}
++
++// counters returns the byte counters of one connection. The manager's totals
++// leave out the direct outbound: OpenRung reports them as the traffic its relay
++// carried, and split tunneling sends direct connections past the relay.
++func (m *Manager) counters(outboundType string, upload *atomic.Int64, download *atomic.Int64) ([]N.CountFunc, []N.CountFunc) {
++	if outboundType == C.TypeDirect {
++		return []N.CountFunc{func(n int64) { upload.Add(n) }}, []N.CountFunc{func(n int64) { download.Add(n) }}
++	}
++	return []N.CountFunc{func(n int64) {
+ 			upload.Add(n)
+ 			m.uploadTotal.Add(n)
+ 		}}, []N.CountFunc{func(n int64) {
+ 			download.Add(n)
+ 			m.downloadTotal.Add(n)
+-		}}),
+-		metadata: m.newTrackerMetadata(metadata, matchedRule, matchOutbound, upload, download),
+-		manager:  m,
+-	}
+-	m.join(tracker)
+-	return tracker
++		}}
+ }
+ 
+ func (m *Manager) newTrackerMetadata(metadata adapter.InboundContext, matchedRule adapter.Rule, matchOutbound adapter.Outbound, upload *atomic.Int64, download *atomic.Int64) TrackerMetadata {
+--- /dev/null
++++ b/common/trafficcontrol/openrung_total_test.go
+@@ -0,0 +1,213 @@
++package trafficcontrol_test
++
++import (
++	"bytes"
++	"context"
++	"fmt"
++	"io"
++	"net"
++	"testing"
++	"time"
++
++	box "github.com/sagernet/sing-box"
++	"github.com/sagernet/sing-box/common/trafficcontrol"
++	"github.com/sagernet/sing-box/include"
++	"github.com/sagernet/sing-box/option"
++	"github.com/sagernet/sing/common/json"
++	M "github.com/sagernet/sing/common/metadata"
++	N "github.com/sagernet/sing/common/network"
++	"github.com/sagernet/sing/protocol/socks"
++	"github.com/sagernet/sing/service"
++)
++
++// The totals must hold the traffic the relay carried and nothing that split
++// tunneling sent directly, over TCP and UDP, while each connection keeps its
++// own counts. A second sing-box instance stands in for the relay.
++func TestOpenRungTotalLeavesOutDirectTraffic(t *testing.T) {
++	relayPort := freePort(t)
++	startBox(t, fmt.Sprintf(`{
++		"log": {"disabled": true},
++		"inbounds": [{"type": "mixed", "listen": "127.0.0.1", "listen_port": %d}]
++	}`, relayPort))
++
++	tcpDirect, udpDirect := startServer(t)
++	tcpRelayed, udpRelayed := startServer(t)
++	clientPort := freePort(t)
++	manager := startBox(t, fmt.Sprintf(`{
++		"log": {"disabled": true},
++		"inbounds": [{"type": "mixed", "listen": "127.0.0.1", "listen_port": %d}],
++		"outbounds": [
++			{"type": "socks", "tag": "proxy", "server": "127.0.0.1", "server_port": %d},
++			{"type": "direct", "tag": "direct"}
++		],
++		"route": {
++			"rules": [
++				{"network": "tcp", "port": %d, "outbound": "direct"},
++				{"network": "udp", "port": %d, "outbound": "direct"}
++			],
++			"final": "proxy"
++		},
++		"experimental": {"clash_api": {}}
++	}`, clientPort, relayPort, tcpDirect.Port, udpDirect.Port))
++	if manager == nil {
++		t.Fatal("clash_api did not enable traffic accounting")
++	}
++	events, _, err := manager.SubscribeEvents()
++	if err != nil {
++		t.Fatal(err)
++	}
++	client := socks.NewClient(N.SystemDialer, M.ParseSocksaddrHostPort("127.0.0.1", clientPort), socks.Version5, "", "")
++
++	// Every answer is twice the size of its request, so that mixing up the two
++	// directions shows.
++	const directSize, relayedSize = 256 << 10, 64 << 10
++	const packetSize = 1000
++	for _, step := range []struct {
++		name    string
++		request func()
++		upload  int64
++	}{
++		{"direct TCP", func() { requestTCP(t, client, tcpDirect, directSize) }, 0},
++		{"direct UDP", func() { requestUDP(t, client, udpDirect, packetSize) }, 0},
++		{"relayed TCP", func() { requestTCP(t, client, tcpRelayed, relayedSize) }, relayedSize},
++		{"relayed UDP", func() { requestUDP(t, client, udpRelayed, packetSize) }, relayedSize + packetSize},
++	} {
++		step.request()
++		// Bytes are counted after they are forwarded, so the answer can
++		// arrive first. Direct bytes counted late would break the relayed steps.
++		waitFor(t, func() (bool, string) {
++			upload, download := manager.Total()
++			return upload == step.upload && download == 2*step.upload,
++				fmt.Sprintf("after %s: totals = %d up, %d down, want %d and %d", step.name, upload, download, step.upload, 2*step.upload)
++		})
++	}
++
++	// Follow the events: garbage collection clears ClosedConnections.
++	connections := make(map[string][]*trafficcontrol.TrackerMetadata)
++	for outbound, want := range map[string]int64{"direct": directSize + packetSize, "proxy": relayedSize + packetSize} {
++		waitFor(t, func() (bool, string) {
++			for len(events) > 0 {
++				event := <-events
++				if event.Type == trafficcontrol.ConnectionEventNew {
++					connections[event.Metadata.Outbound] = append(connections[event.Metadata.Outbound], event.Metadata)
++				}
++			}
++			var upload, download int64
++			for _, metadata := range connections[outbound] {
++				upload += metadata.Upload.Load()
++				download += metadata.Download.Load()
++			}
++			return upload == want && download == 2*want,
++				fmt.Sprintf("%d %s connections counted %d up, %d down of their own, want %d and %d", len(connections[outbound]), outbound, upload, download, want, 2*want)
++		})
++	}
++}
++
++func waitFor(t *testing.T, check func() (bool, string)) {
++	t.Helper()
++	for deadline := time.Now().Add(5 * time.Second); ; time.Sleep(10 * time.Millisecond) {
++		ok, state := check()
++		if ok {
++			return
++		}
++		if time.Now().After(deadline) {
++			t.Fatal(state)
++		}
++	}
++}
++
++func startBox(t *testing.T, config string) *trafficcontrol.Manager {
++	t.Helper()
++	ctx := include.Context(context.Background())
++	options, err := json.UnmarshalExtendedContext[option.Options](ctx, []byte(config))
++	if err != nil {
++		t.Fatal(err)
++	}
++	instance, err := box.New(box.Options{Context: ctx, Options: options})
++	if err != nil {
++		t.Fatal(err)
++	}
++	t.Cleanup(func() { instance.Close() })
++	if err = instance.Start(); err != nil {
++		t.Fatal(err)
++	}
++	return service.PtrFromContext[trafficcontrol.Manager](ctx)
++}
++
++func freePort(t *testing.T) uint16 {
++	t.Helper()
++	listener, err := net.Listen("tcp", "127.0.0.1:0")
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer listener.Close()
++	return M.SocksaddrFromNet(listener.Addr()).Port
++}
++
++// startServer answers every byte with two, over TCP and UDP.
++func startServer(t *testing.T) (M.Socksaddr, M.Socksaddr) {
++	t.Helper()
++	listener, err := net.Listen("tcp", "127.0.0.1:0")
++	if err != nil {
++		t.Fatal(err)
++	}
++	t.Cleanup(func() { listener.Close() })
++	go func() {
++		for {
++			conn, err := listener.Accept()
++			if err != nil {
++				return
++			}
++			go func() {
++				defer conn.Close()
++				io.Copy(io.MultiWriter(conn, conn), conn)
++			}()
++		}
++	}()
++	packetConn, err := net.ListenPacket("udp", "127.0.0.1:0")
++	if err != nil {
++		t.Fatal(err)
++	}
++	t.Cleanup(func() { packetConn.Close() })
++	go func() {
++		buffer := make([]byte, 2048)
++		for {
++			n, addr, err := packetConn.ReadFrom(buffer)
++			if err != nil {
++				return
++			}
++			packetConn.WriteTo(bytes.Repeat(buffer[:n], 2), addr)
++		}
++	}()
++	return M.SocksaddrFromNet(listener.Addr()), M.SocksaddrFromNet(packetConn.LocalAddr())
++}
++
++func requestTCP(t *testing.T, client *socks.Client, destination M.Socksaddr, size int) {
++	t.Helper()
++	conn, err := client.DialContext(context.Background(), N.NetworkTCP, destination)
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer conn.Close()
++	conn.SetDeadline(time.Now().Add(10 * time.Second))
++	go conn.Write(make([]byte, size))
++	if _, err = io.ReadFull(conn, make([]byte, 2*size)); err != nil {
++		t.Fatalf("TCP request failed: %v", err)
++	}
++}
++
++func requestUDP(t *testing.T, client *socks.Client, destination M.Socksaddr, size int) {
++	t.Helper()
++	conn, err := client.DialContext(context.Background(), N.NetworkUDP, destination)
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer conn.Close()
++	conn.SetDeadline(time.Now().Add(10 * time.Second))
++	if _, err = conn.Write(make([]byte, size)); err != nil {
++		t.Fatal(err)
++	}
++	if n, err := conn.Read(make([]byte, 2048)); err != nil || n != 2*size {
++		t.Fatalf("UDP request got %d bytes: %v", n, err)
++	}
++}

@@ -419,6 +419,7 @@ type openRungMobileStats struct {
 }
 
 func (s *openRungMobileStats) Send(status *daemon.Status) error {
+	// Relayed traffic only: OpenRung's sing-box patch leaves direct flows out.
 	if status.TrafficAvailable && s.service.telemetry != nil {
 		s.service.telemetry.UpdateTraffic(status.UplinkTotal, status.DownlinkTotal)
 	}
